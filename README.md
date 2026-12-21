@@ -36,7 +36,8 @@ npm run dev
 ```
 
 Then open http://localhost:5173. Add `?debug=1` to the address for the debug panel (add gold and
-fame, skip time, spawn parties, trigger letters, summon Kevin).
+fame, skip time, spawn parties, trigger letters, summon Kevin). `?debug=1&play=1` also skips the
+title screen when there's a save, which is handy while editing code.
 
 On Windows, if PowerShell says running scripts is disabled, use `npm.cmd` instead of `npm`:
 
@@ -74,7 +75,8 @@ This writes a static site to `dist/` with relative paths, so it runs from any fo
 - **GitHub Pages:** publish `dist/` (for example with an Action that uploads it as the Pages
   artifact). It works from a project subpath like `https://you.github.io/dungeon-landlord/`.
 - **Anywhere else:** any static file server. `npm run preview` serves the build on
-  http://localhost:4173.
+  http://localhost:4173, and `npx tsx tools/serve.ts` serves it from a sub-folder
+  (http://localhost:4173/games/dungeon-landlord/) the way itch.io and GitHub Pages do.
 
 The game saves to the browser's localStorage, so each address keeps its own save. Use Settings → Save
 tools to export a save as text and import it somewhere else.
@@ -87,9 +89,10 @@ no server, no network calls and relative paths only.
 | Command | Does |
 |---|---|
 | `npm test` | Unit tests (Vitest) |
-| `npm run test:e2e` | Browser smoke test (Playwright, uses your installed Edge) |
+| `npm run test:e2e` | Browser smoke test (Playwright, uses your installed Edge): builds the game, serves it from a sub-folder, plays a raid at desktop and phone widths, fails on any console error, and saves screenshots to `test-results/screens/` |
 | `npm run sim` | Balance bot: plays hours of game in seconds and checks the pacing targets |
 | `npm run docs` | Refreshes the generated tables in DESIGN.md |
+| `npx tsx tools/sim/perf.ts` | Times twelve hours of offline catch-up on a late-game save (target: about two seconds) |
 | `npm run lint`, `npm run typecheck` | ESLint and TypeScript |
 
 [DESIGN.md](DESIGN.md) is the design document: pillars, systems, formulas, content tables, pacing

@@ -16,23 +16,37 @@ else is written by hand.
 
 See the milestone table. If work stops part-way, this section says exactly where to resume.
 
-**Resume here:** the simulation is complete and balanced, and the browser game is playable: title
-screen, Phaser map (src/render/scene.ts), every panel and dialog (src/ui), saves with migrations and
-export/import (src/sim/save, src/app/game.ts), sound (src/audio/sfx.ts). Next: play each system in the
-browser (tenants, shop, upgrades, Guild Board, letters, prestige) and fix what's rough, then the
-Playwright smoke test, the long playthrough with debug time-skip, performance checks and docs.
+**Resume here:** all nine milestones are done and the brief's definition of done is met. Every
+system has been played in the browser at desktop, tablet and phone widths: building, raids, tenants,
+shop, upgrades, Guild Board, letters, offline report, eviction, Deeds, perks, Charters and a second
+run, plus save export, import and hard reset. `npm run test:e2e` builds the game, serves it from a
+sub-folder and plays a raid at desktop and phone widths. Next steps are in [Known issues](#known-issues)
+and the [Ideas backlog](#ideas-backlog).
 
 | # | Milestone | State |
 |---|---|---|
 | 1 | Design, scaffold, sim core with a text raid log | done |
 | 2 | Economy, shop, gear recovery, Buzz, ledger, first bot | done: all pacing targets pass |
 | 3 | Map and building: first playable in a browser | done: map, Build panel, room card, log, goals, title, settings, saves |
-| 4 | Tenants: listings, needs, neighbours, happiness, rent | |
-| 5 | Floors, upgrade tree, automation, goals | |
-| 6 | Saves, migrations, export/import, offline progress | sim side done (v3 format, 2 migrations, tests); UI written |
-| 7 | Regulars, Guild Board, Kevin, prestige, Charters | |
-| 8 | Events, contracts, collections, reviews, sound, juice, phone layout | |
-| 9 | Balance, performance, final checks, docs | |
+| 4 | Tenants: listings, needs, neighbours, happiness, rent | done, played in the browser |
+| 5 | Floors, upgrade tree, automation, goals | done, played in the browser |
+| 6 | Saves, migrations, export/import, offline progress | done: v3 format, 2 migrations, tests; export, import, reset and away report played |
+| 7 | Regulars, Guild Board, Kevin, prestige, Charters | done: eviction to second run played in the browser |
+| 8 | Events, contracts, collections, reviews, sound, juice, phone layout | done; Playwright smoke test at desktop and phone widths |
+| 9 | Balance, performance, final checks, docs | done: 12 h offline in about 1.1 s, 80+ heroes at 60 fps, all pacing targets pass |
+
+### Known issues
+
+- **Deeds at the first prestige vary a lot** between seeds (24 to 56 in the sim), mostly with how fast
+  floors 3 and 4 open. It reads as luck plus skill, but it's worth watching with real players.
+- **Run two is quick:** it reaches the same depth in 37% of run one's time (target: at most 60%). The
+  Charters make it play differently, but the bigger perks may make it feel too easy.
+- **Kevin's timing is tuned for the bot.** A player who builds very differently could meet him early
+  or late; appeals and the Legal Team perk are the safety valves.
+- **The map is a canvas,** so screen readers get the panels, the room card and the live raid log, not
+  the map itself.
+- **Sound is synthesised effects only;** there's no music.
+- **No licence** has been chosen.
 
 ---
 
@@ -169,7 +183,22 @@ luring people, not walling them in.
 ### Offline
 
 The same simulation runs for the time away, up to a cap. Chores you haven't automated are done by the
-intern, slowly. Kevin waits for you before finishing the job, and no letters arrive.
+intern, slowly. Kevin waits for you before finishing the job, and no letters arrive. Nobody is
+watching moods while you're out, so tenant moods are worked out every 15 seconds instead of every 5,
+in steps three times the size.
+
+### Performance
+
+Measured on the development PC (Windows 11, Node 24, Edge), with nothing else busy:
+
+| Check | Result | Target |
+|---|---|---|
+| Twelve hours of offline catch-up on a late-game save (4 floors, 18 tenants, cap raised to 14 h): `npx tsx tools/sim/perf.ts` | 1.10–1.15 s for 6,750 parties | about 2 s |
+| Production build, 81 heroes inside the dungeon and 3 queuing, all on one floor | 60 fps; median frame 16.7 ms, worst 17.3 ms over 5 s | smooth with dozens of heroes |
+
+Before the offline mood change, the same catch-up took 1.5 to 2.9 s. The profile showed tenant moods
+at a quarter of the time, so they're now worked out a third as often while away; the result barely
+moved (6,750 parties against 6,700).
 
 ---
 
@@ -533,15 +562,15 @@ Targets, in real minutes. The bot plays at 1× until floor 2 unlocks 2×, then s
 ### Latest sim results
 
 <!-- BEGIN:sim -->
-Balance sim: 5 seed(s), quick mode, 55.1 s.
+Balance sim: 3 seed(s), full mode, 7.1 s.
 Times are real minutes: 1x until floor 2, then half the time at 2x (and a third each at 1x, 2x, 4x once Time Share is owned).
 
 Milestones (median across seeds)
 | Milestone | Time |
 |---|---|
 | First purchase | 6s |
-| Floor 2 (Mushroom Flats) | 11m 11s |
-| Floor 3 (The Crypt) | 39m 41s |
+| Floor 2 (Mushroom Flats) | 12m 42s |
+| Floor 3 (The Crypt) | 49m 03s |
 | Floor 4 (The Boiler Room) | 1h 03m |
 | First prestige | 2h 23m |
 
@@ -549,18 +578,16 @@ Per seed: floors 2, 3, 4 | first prestige | Deeds | longest wait for something n
 - seed 1: 12m 42s, 58m 39s, 1h 13m | 2h 23m | 24 Deeds | 4m 41s
 - seed 2: 13m 09s, 49m 03s, 1h 03m | 2h 46m | 56 Deeds | 4m 15s
 - seed 3: 9m 36s, 36m 05s, 51m 42s | 2h 15m | 47 Deeds | 4m 48s
-- seed 4: 10m 11s, 39m 41s, 1h 01m | 2h 25m | 17 Deeds | 4m 26s
-- seed 5: 11m 11s, 38m 33s, 1h 14m | 2h 03m | 19 Deeds | 3m 45s
 
 Pacing targets
 | Target | Result | |
 |---|---|---|
 | First purchase within 30 s | 6s | pass |
-| Something new every 2–5 min in the first hour | median gap 59s, longest 4m 26s (typical seed), 4m 48s (worst seed) | pass |
-| Floor 2 at 10–15 min | 11m 11s | pass |
+| Something new every 2–5 min in the first hour | median gap 56s, longest 4m 41s (typical seed), 4m 48s (worst seed) | pass |
+| Floor 2 at 10–15 min | 12m 42s | pass |
 | First prestige at 2–3 h | 2h 23m | pass |
 | Run two reaches the same depth in ≤60% of the time | 37% | pass |
-| Kill-everyone earns under half the balanced gold (90 min) | 3% | pass |
+| Kill-everyone earns under half the balanced gold (90 min) | 2% | pass |
 | Save-everyone earns under half the balanced gold (90 min) | 0% | pass |
 
 Run one, seed 1: every 15 minutes
@@ -579,7 +606,7 @@ Run one, seed 1: every 15 minutes
 | 2h 30m | 1.29K | 860 | 43 | 2 | 12 | 30% | 6.8 | 1.00 | 7 | 18 |
 | 2h 45m | 158K | 25.9K | 631 | 3 | 31 | 100% | 16.2 | 1.43 | 14 | 128 |
 
-Deeds at first prestige: 24, 56, 47, 17, 19.
+Deeds at first prestige: 24, 56, 47.
 
 Unlocks in run one, seed 1, first hour:
 18s fixture.chest · 1m 18s tab.tenants · 1m 18s fixture.lair · 3m 03s tab.shop · 3m 03s fixture.shop · 3m 24s tab.guild · 3m 24s fixture.darts · 4m 39s tab.upgrades · 4m 39s upgrade.shovels · 4m 39s upgrade.rope · 4m 39s upgrade.walls · 4m 39s upgrade.sharpen · 4m 39s upgrade.deposits · 4m 39s upgrade.flyers · 4m 39s upgrade.crier · 4m 59s upgrade.spares · 5m 08s fixture.sign · 6m 30s upgrade.occupancy · 6m 51s upgrade.doorman · 7m 14s fixture.pipe · 7m 14s upgrade.noticeboard · 8m 15s fixture.photo · 8m 47s fixture.glue · 9m 18s upgrade.firstaid · 10m 41s item.pole · 10m 45s tab.ledger · 10m 45s upgrade.brand · 11m 50s tab.collections · 12m 33s upgrade.technician · 12m 42s speed.2 · 12m 42s fixture.blade · 12m 42s upgrade.catalogue2 · 13m 02s upgrade.patter · 13m 05s upgrade.gym · 13m 20s upgrade.group · 13m 30s upgrade.shelves · 13m 53s upgrade.haggle · 14m 14s upgrade.clerk · 14m 50s upgrade.rugs · 15m 57s fixture.breakroom · 15m 57s upgrade.baskets · 16m 08s fixture.spores · 18m 41s upgrade.protein · 19m 42s upgrade.janitor · 19m 47s fixture.fountain · 19m 56s fixture.vending · 20m 26s upgrade.claws · 21m 08s upgrade.lift · 21m 48s upgrade.sparkle · 26m 29s fixture.toll · 28m 33s upgrade.baiter · 30m 02s upgrade.coffee · 30m 03s item.axe · 30m 03s item.jerkin · 30m 03s item.foot · 30m 03s item.potion2 · 30m 03s item.smoke · 30m 08s upgrade.loyalty · 30m 32s upgrade.polish · 32m 29s upgrade.thrill · 33m 17s upgrade.soundproof · 34m 18s upgrade.springs · 35m 41s upgrade.insurance · 36m 24s upgrade.antiques · 36m 26s upgrade.rates · 37m 03s upgrade.permits · 37m 33s fixture.idol · 41m 21s fixture.revolving · 44m 00s upgrade.vouchers · 44m 38s upgrade.showmanship · 47m 17s upgrade.vip · 49m 30s upgrade.screening · 51m 47s upgrade.derek · 52m 17s upgrade.buyback · 52m 18s upgrade.secretary · 55m 00s upgrade.giftshop · 55m 00s upgrade.reviews · 55m 12s upgrade.overtime · 58m 39s fixture.mirror · 58m 39s upgrade.catalogue3 · 58m 39s upgrade.foreman · 59m 32s item.insurance
@@ -613,6 +640,11 @@ Run two floors (real time from its start): 3m 20s, 10m 32s, 27m 06s.
 | Mid-game unlocks keyed to play counters, not floors | The first version unlocked a dozen things at floor 2 and then nothing for 20 minutes. Counters like "150 traps fired" spread them out and reward the style you play |
 | The bot reads floor traffic before it builds | Without it, it built traps on floors nobody visited and stalled. A player can see the traffic, so the bot should too |
 | Preact for panels | Panels have lots of live numbers, lists and sliders. It is small and saves a home-made renderer |
+| Tenant moods update a third as often while you're away | They were a quarter of the offline catch-up time. Moods drift slowly, so bigger, rarer steps give almost the same result |
+| Tips have an "until" as well as a "when" | Mort kept saying "put something unpleasant in between" after you already had. A tip now retires once you've done what it suggests |
+| One stack for every dialog | Escape used to close only some dialogs, so the next click hit the backdrop of the away report. Now Escape closes the top one, whatever it is |
+| The smoke test serves the build from a sub-folder | That's how itch.io and GitHub Pages host it, so a root-relative path would fail the test instead of a player |
+| Panels sit in an error boundary | One bad panel blanked the whole interface during testing. Now it shows "Try again" and the game keeps running |
 
 ## Ideas backlog
 

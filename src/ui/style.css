@@ -774,9 +774,17 @@ kbd {
   bottom: 8px;
 }
 
+/* On a phone the bottom row of rooms is precious; the sky over the street isn't. */
 .phone .tool-banner {
   font-size: 0.8em;
-  bottom: 6px;
+  top: 4px;
+  bottom: auto;
+  padding: 3px 4px 3px 10px;
+}
+
+.phone .tool-banner .btn {
+  min-height: 26px;
+  padding: 1px 10px;
 }
 
 .below-map {

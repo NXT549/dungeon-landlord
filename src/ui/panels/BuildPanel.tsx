@@ -39,7 +39,7 @@ function FixtureCard({ def, floor }: { def: FixtureDef; floor: number }) {
       type="button"
       class={`card fixture-card ${active ? 'active' : ''} ${broke || full ? 'dim' : ''}`}
       aria-pressed={active}
-      onClick={() => setUi({ tool: active ? null : { kind: 'build', fix: def.id }, cell: -1, sheet: !active ? ui.sheet : ui.sheet })}
+      onClick={() => setUi({ tool: active ? null : { kind: 'build', fix: def.id }, cell: -1 })}
       title={full ? (def.perFloor === 1 ? 'One per floor.' : `No more than ${def.perFloor} per floor.`) : broke ? 'You can’t afford it yet.' : `Then tap an empty room`}
     >
       <Sprite id={fixtureSprite(def.id, false, 1)} size={52} />

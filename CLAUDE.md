@@ -8,11 +8,11 @@ tenants, traps are fixtures. Design lives in [DESIGN.md](DESIGN.md), player-faci
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Vite dev server on http://localhost:5173 (`?debug=1` shows the debug panel) |
+| `npm run dev` | Vite dev server on http://localhost:5173 (`?debug=1` shows the debug panel and exposes `window.dungeon = { game, ui }`; `&play=1` skips the title screen when there's a save) |
 | `npm run build` | Static build into `dist/`, all paths relative |
 | `npm run preview` | Serves `dist/` on http://localhost:4173 |
 | `npm test` | Vitest unit tests (`tests/unit`) |
-| `npm run test:e2e` | Playwright smoke test against the built game, in installed Edge (`PW_CHANNEL=chrome` to change) |
+| `npm run test:e2e` | Playwright smoke test (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, plays a raid at desktop and phone widths, fails on console errors, writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` to change) and reuses a server already on port 4173 |
 | `npm run sim` | Balance bot: plays the first run and part of the second for 3 seeds, prints pass/fail per pacing target, writes `tools/sim/last-report.md`. `-- --seeds 5 --quick` for a wider, faster pass |
 | `npm run docs` | Rewrites the generated tables in DESIGN.md from `src/data` and the last sim report |
 | `npm run raidlog -- [seed] [minutes]` | Prints a seeded raid log as text |
@@ -20,7 +20,9 @@ tenants, traps are fixtures. Design lives in [DESIGN.md](DESIGN.md), player-faci
 
 Other tools in `tools/sim/`: `probe.ts` (one strategy, resource curves and layouts every N minutes),
 `lab.ts` (fixed layouts against fixed hero levels: death rate, fame, gold per hero), `gaps.ts`
-(longest wait for an unlock in the first hour, per seed).
+(longest wait for an unlock in the first hour, per seed), `perf.ts` (times twelve hours of offline
+catch-up on a late-game save; `--profile` writes `test-results/catchup.cpuprofile`). `tools/serve.ts`
+is a plain static server for `dist/` under `/games/dungeon-landlord/`, like itch.io.
 
 On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd` (e.g. `npm.cmd run dev`).
 
@@ -64,6 +66,12 @@ tests/unit   Vitest; tests/e2e Playwright
   breakdown into it; tooltips render those lines, so a tooltip can't disagree with the game.
 - **Unlocks, goals, achievements and tips** are `Condition`s in data, tested by `test()` in
   `src/sim/progress.ts`. Counters come from `count(sim, key)` and are readable as `{ run: key }`.
+  Tips also take an `until` condition, after which they never show.
+- **Layout:** `App.tsx` switches to the stacked layout (map on top, tabs and panel below, a Log tab)
+  at 900 px and below, via a `.phone` class; compact typography is a separate 760 px media query in
+  `style.css`. Panels render inside an error boundary (`Guard`), so one broken panel can't blank the UI.
+- **Dialogs** use `Modal` in `src/ui/modals/Dialogs.tsx`. Each registers in `src/ui/modalStack.ts`, so
+  Escape closes the top one and keyboard shortcuts pause while any dialog is open.
 
 ## Rules
 

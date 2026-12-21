@@ -63,12 +63,16 @@ function unlock(sim: Sim, key: string, name: string, what: string): void {
   emit(sim, { t: 'unlock', key, name, what });
 }
 
+// Keys worked out once: this runs every second, and thousands of times during offline catch-up.
+const FIXTURE_KEYS = FIXTURES.map((f) => [f, `fixture.${f.id}`] as const);
+const ITEM_KEYS = ITEMS.map((i) => [i, `item.${i.id}`] as const);
+const UPGRADE_KEYS = UPGRADES.map((u) => [u, `upgrade.${u.id}`] as const);
+
 export function checkUnlocks(sim: Sim): void {
   const { run, meta } = sim.s;
   const has = run.unlocked;
   for (const u of UNLOCKS) if (has[u.key] === undefined && test(sim, u.when)) unlock(sim, u.key, u.name, u.what);
-  for (const f of FIXTURES) {
-    const key = `fixture.${f.id}`;
+  for (const [f, key] of FIXTURE_KEYS) {
     if (has[key] !== undefined) continue;
     // Once you've met a fixture, later runs get it as soon as there's a floor for it.
     const known = run.n > 1 && meta.known.includes(f.id) && run.floors.length > f.zone;
@@ -76,13 +80,11 @@ export function checkUnlocks(sim: Sim): void {
     unlock(sim, key, f.name, f.desc);
     if (!meta.known.includes(f.id)) meta.known.push(f.id);
   }
-  for (const i of ITEMS) {
-    const key = `item.${i.id}`;
+  for (const [i, key] of ITEM_KEYS) {
     if (has[key] === undefined && (!i.unlock || test(sim, i.unlock))) unlock(sim, key, i.name, i.blurb);
   }
   if (has['tab.upgrades'] === undefined) return;
-  for (const u of UPGRADES) {
-    const key = `upgrade.${u.id}`;
+  for (const [u, key] of UPGRADE_KEYS) {
     if (has[key] === undefined && (!u.needs || test(sim, u.needs))) unlock(sim, key, u.name, u.desc);
   }
 }
@@ -134,4 +136,5 @@ export function checkProgress(sim: Sim): void {
 }
 
 /** The next hint worth showing, if there is one. */
-export const nextTip = (sim: Sim): TipDef | null => TIPS.find((t) => !sim.s.meta.tips.includes(t.id) && test(sim, t.when)) ?? null;
+export const nextTip = (sim: Sim): TipDef | null =>
+  TIPS.find((t) => !sim.s.meta.tips.includes(t.id) && test(sim, t.when) && !(t.until && test(sim, t.until))) ?? null;

@@ -49,13 +49,13 @@ export const CURIOS: CurioDef[] = [
 
 /** One-off hints from Mort. Each shows once, when it becomes useful. `at` is the panel it's about. */
 export const TIPS: TipDef[] = [
-  { id: 'start', at: 'build', when: { minutes: 0 }, text: 'Heroes walk from the lift to the stairs. Put something unpleasant in between.' },
-  { id: 'gates', at: 'map', when: { run: 'built.spikes', gte: 1 }, text: 'Now open the gates. They pay to come in. That’s the whole business.' },
+  { id: 'start', at: 'build', when: { minutes: 0 }, until: { run: 'built', gte: 1 }, text: 'Heroes walk from the lift to the stairs. Put something unpleasant in between.' },
+  { id: 'gates', at: 'map', when: { run: 'built.spikes', gte: 1 }, until: { run: 'raids.f1', gte: 1 }, text: 'Now open the gates. They pay to come in. That’s the whole business.' },
   { id: 'pile', at: 'map', when: { run: 'kills', gte: 1 }, text: 'That pile is yours. Tap it before the next party helps themselves.' },
   { id: 'rearm', at: 'map', when: { run: 'trapsFired', gte: 2 }, text: 'Fired traps need resetting. Tap one, or press R for the lot.' },
-  { id: 'tenants', at: 'tenants', when: { unlocked: 'tab.tenants' }, text: 'Build a Lair, then pick a lodger. They keep most of what they kill. You get rent.' },
-  { id: 'shop', at: 'shop', when: { unlocked: 'tab.shop' }, text: 'Sell them a sword. If it works, you get fame. If it doesn’t, you get the sword.' },
-  { id: 'upgrades', at: 'upgrades', when: { unlocked: 'tab.upgrades' }, text: 'Permits. I forged the first few, so act natural.' },
+  { id: 'tenants', at: 'tenants', when: { unlocked: 'tab.tenants' }, until: { run: 'hired', gte: 1 }, text: 'Build a Lair, then pick a lodger. They keep most of what they kill. You get rent.' },
+  { id: 'shop', at: 'shop', when: { unlocked: 'tab.shop' }, until: { run: 'sold', gte: 1 }, text: 'Sell them a sword. If it works, you get fame. If it doesn’t, you get the sword.' },
+  { id: 'upgrades', at: 'upgrades', when: { unlocked: 'tab.upgrades' }, until: { run: 'upgrades', gte: 1 }, text: 'Permits. I forged the first few, so act natural.' },
   { id: 'buzz', at: 'top', when: { run: 'raids', gte: 8 }, text: 'That dial is Buzz. Too safe is boring, too deadly is just a hole. Aim for the middle.' },
   { id: 'ledger', at: 'ledger', when: { unlocked: 'tab.ledger' }, text: 'The Ledger. I’ve been looking forward to this. Nobody else has.' },
   { id: 'fee', at: 'top', when: { run: 'raids', gte: 18 }, text: 'If the queue is always full, put the price up. If it’s empty, you know what you did.' },
@@ -63,7 +63,7 @@ export const TIPS: TipDef[] = [
   { id: 'neighbours', at: 'tenants', when: { run: 'hired', gte: 2 }, text: 'Lodgers who like each other help in fights. Lodgers who don’t write to me about it.' },
   { id: 'deadly', at: 'top', when: { run: 'tooDeadly', gte: 2 }, text: 'We’re killing nearly everyone. Sell potions, add a fountain, or switch a trap off for a bit.' },
   { id: 'safe', at: 'top', when: { run: 'tooSafe', gte: 2 }, text: 'Nobody’s dying. It’s embarrassing. Upgrade a trap or find a meaner lodger.' },
-  { id: 'floor2', at: 'build', when: { fame: 14 }, text: 'We’re nearly respectable enough for a second floor. The buttons are under Build.' },
+  { id: 'floor2', at: 'build', when: { fame: 14 }, until: { floors: 2 }, text: 'We’re nearly respectable enough for a second floor. The buttons are under Build.' },
   { id: 'lift', at: 'map', when: { floors: 2 }, text: 'Stronger heroes ride the lift further down. Each floor needs its own shop, traps and lodgers.' },
   { id: 'staff', at: 'upgrades', when: { run: 'raids', gte: 14 }, text: 'You can hire people to do all this clicking. Look under Staff.' },
   { id: 'letters', at: 'map', when: { run: 'letters', gte: 1 }, text: 'Letters have deadlines. Ignoring one is also an answer, just not a good one.' },

@@ -159,7 +159,7 @@ function Guard({ children, name }: { children: ComponentChildren; name: string }
   const [error, reset] = useErrorBoundary((e: unknown) => console.error(`The ${name} panel failed:`, e));
   if (error) {
     return (
-      <div class="panel">
+      <div class="panel panel-error">
         <p class="error">This panel tripped over something. The game is still running.</p>
         <button type="button" class="btn btn-plain" onClick={reset}>
           Try again
@@ -200,7 +200,8 @@ function PanelBody({ phone }: { phone: boolean }) {
 }
 
 function Dungeon() {
-  const phone = useMedia('(max-width: 760px)');
+  // Stacked layout (map on top, panel below) for phones and portrait tablets; side by side above that.
+  const phone = useMedia('(max-width: 900px)');
   const sim = game.sim!;
   if (ui.floor >= sim.s.run.floors.length) ui.floor = 0;
   // A tab can disappear with a new run.

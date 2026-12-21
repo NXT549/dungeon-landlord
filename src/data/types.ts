@@ -524,6 +524,8 @@ export interface UnlockDef {
 export interface TipDef {
   id: string;
   when: Condition;
+  /** Once this holds the tip is old news (the player already did it), so it never shows. */
+  until?: Condition;
   text: string;
   /** Panel tab or screen area the tip belongs to. */
   at: string;

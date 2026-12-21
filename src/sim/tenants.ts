@@ -111,7 +111,9 @@ export function moodTarget(sim: Sim, t: Tenant, lines?: Line[]): number {
 
   for (const id of t.traits) add(traitDef(id).name, traitDef(id).mood ?? 0);
   for (const r of floor.rooms) {
-    if (r.fix && r.on) add(fixtureDef(r.fix).name, (fixtureDef(r.fix).amenity?.mood ?? 0) * (1 + 0.15 * (r.lvl - 1)));
+    if (!r.fix || !r.on) continue;
+    const def = fixtureDef(r.fix);
+    if (def.amenity?.mood) add(def.name, def.amenity.mood * (1 + 0.15 * (r.lvl - 1)));
   }
   for (const other of sim.s.run.tenants) {
     if (other.floor !== t.floor || other.id === t.id) continue;
@@ -308,6 +310,8 @@ export function recoverySeconds(sim: Sim, t: Tenant): number {
 }
 
 const ROUND = 5;
+/** Nobody is watching moods while you're out, so they're worked out a third as often, in bigger steps. */
+const OFFLINE_ROUND = 15;
 
 /** Moods, healing and notices. Each tenant is looked at once every five seconds, in turn. */
 export function tenantsTick(sim: Sim, second: number): void {
@@ -319,12 +323,15 @@ export function tenantsTick(sim: Sim, second: number): void {
       t.ko = 0;
       t.hp = t.maxHp;
     } else if (t.ko === 0 && t.fight === 0 && t.hp < t.maxHp) t.hp = Math.min(t.maxHp, t.hp + t.maxHp * 0.07);
-    if (i % ROUND !== second % ROUND) continue;
+    const round = sim.offline ? OFFLINE_ROUND : ROUND;
+    if (i % round !== second % round) continue;
 
-    t.sore *= 0.94;
-    t.glee *= 0.94;
+    // Bruises and good days fade by 6% every five seconds, however often we look.
+    const fade = 0.94 ** (round / ROUND);
+    t.sore *= fade;
+    t.glee *= fade;
     t.target = moodTarget(sim, t);
-    const step = B.moodDrift * ROUND;
+    const step = B.moodDrift * round;
     t.mood = t.mood < t.target ? Math.min(t.target, t.mood + step) : Math.max(t.target, t.mood - step);
     refreshTenant(sim, t);
 
