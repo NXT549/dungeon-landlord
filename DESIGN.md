@@ -16,18 +16,20 @@ else is written by hand.
 
 See the milestone table. If work stops part-way, this section says exactly where to resume.
 
-**Resume here:** the whole simulation (every system in the brief) runs headless and is balanced by
-the bot. Nothing is drawn yet: milestone 3 starts the browser game (index.html, src/app, src/render,
-src/ui), then saves (src/sim/save), then the remaining interface.
+**Resume here:** the simulation is complete and balanced, and the browser game is playable: title
+screen, Phaser map (src/render/scene.ts), every panel and dialog (src/ui), saves with migrations and
+export/import (src/sim/save, src/app/game.ts), sound (src/audio/sfx.ts). Next: play each system in the
+browser (tenants, shop, upgrades, Guild Board, letters, prestige) and fix what's rough, then the
+Playwright smoke test, the long playthrough with debug time-skip, performance checks and docs.
 
 | # | Milestone | State |
 |---|---|---|
 | 1 | Design, scaffold, sim core with a text raid log | done |
 | 2 | Economy, shop, gear recovery, Buzz, ledger, first bot | done: all pacing targets pass |
-| 3 | Map and building: first playable in a browser | next |
+| 3 | Map and building: first playable in a browser | done: map, Build panel, room card, log, goals, title, settings, saves |
 | 4 | Tenants: listings, needs, neighbours, happiness, rent | |
 | 5 | Floors, upgrade tree, automation, goals | |
-| 6 | Saves, migrations, export/import, offline progress | |
+| 6 | Saves, migrations, export/import, offline progress | sim side done (v3 format, 2 migrations, tests); UI written |
 | 7 | Regulars, Guild Board, Kevin, prestige, Charters | |
 | 8 | Events, contracts, collections, reviews, sound, juice, phone layout | |
 | 9 | Balance, performance, final checks, docs | |

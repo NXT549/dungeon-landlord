@@ -8,7 +8,7 @@ export const FIXTURES: FixtureDef[] = [
     name: 'Spike Pit',
     kind: 'trap',
     blurb: 'A classic. Also a hole.',
-    desc: 'Hurts whoever is in front.',
+    desc: 'Hurts one hero at random, twice before it needs re-arming.',
     cost: 25,
     zone: 0,
     trap: { damage: 13, target: 'random', charges: 2, rearm: 0.05 },

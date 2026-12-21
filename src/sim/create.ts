@@ -10,16 +10,17 @@ import { joinQueue, makeKevin, makeParty } from './spawn';
 import { hire, indexTenants } from './tenants';
 import type { GameState, Ledger, Meta, Run, Sim } from './types';
 
-export const SAVE_VERSION = 1;
+/** Bump when the shape of GameState changes, and add a migration in src/sim/save. */
+export const SAVE_VERSION = 3;
 
 const emptyLedger = (): Ledger => ({ inn: {}, out: {}, minIn: {}, minOut: {}, history: [], rate: 0, fameRate: 0, minFame: 0 });
 
-const freshMeta = (): Meta => ({
+export const blankMeta = (): Meta => ({
   deeds: 0, deedsEarned: 0, perks: {}, runs: [], stats: {}, achievements: [], curios: {}, known: [], tips: [], between: false,
   keepsake: { tenant: null, gear: [] },
 });
 
-function blankRun(n: number, name: string, charter: string, tick: number): Run {
+export function blankRun(n: number, name: string, charter: string, tick: number): Run {
   return {
     n, name, charter,
     gold: B.startGold, fame: 0, peakFame: 0, favours: 0, fee: 1,
@@ -131,7 +132,7 @@ export function newGame(seed: number): Sim {
   const s: GameState = {
     v: SAVE_VERSION, seed, rng: seedStreams(seed), tick: 0, nextId: 1,
     run: blankRun(1, '', 'standard', 0),
-    meta: freshMeta(),
+    meta: blankMeta(),
   };
   const sim = attach(s);
   startRun(sim, 'standard', pick(s, 'text', DUNGEON_NAMES));

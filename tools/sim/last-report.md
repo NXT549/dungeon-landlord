@@ -1,4 +1,4 @@
-Balance sim: 5 seed(s), quick mode, 55.1 s.
+Balance sim: 5 seed(s), quick mode, 35.2 s.
 Times are real minutes: 1x until floor 2, then half the time at 2x (and a third each at 1x, 2x, 4x once Time Share is owned).
 
 Milestones (median across seeds)

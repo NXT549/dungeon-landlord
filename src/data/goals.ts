@@ -3,7 +3,7 @@ import type { AchievementDef, ContractDef, GoalDef } from './types';
 /** Mort's to-do list, in order. The first few unfinished ones are shown at any time. */
 export const GOALS: GoalDef[] = [
   { id: 'trap', title: 'Place a Spike Pit', hint: 'Pick it in Build, then tap an empty room on the path.', done: { run: 'built.spikes', gte: 1 }, reward: { gold: 10 } },
-  { id: 'raid1', title: 'Open the gates', hint: 'Heroes are queuing. They pay to get in. Getting out is extra.', done: { run: 'raids', gte: 1 }, reward: { gold: 15 } },
+  { id: 'raid1', title: 'Open the gates', hint: 'Heroes are queuing. They pay to get in. Getting out is extra.', done: { run: 'raids.f1', gte: 1 }, reward: { gold: 15 } },
   { id: 'kill1', title: 'Lose a customer', hint: 'A second trap should do it.', done: { run: 'kills', gte: 1 }, reward: { gold: 15 } },
   { id: 'hire1', title: 'Take in a lodger', hint: 'Build a Lair, then pick someone in Tenants.', needs: { unlocked: 'tab.tenants' }, done: { run: 'hired', gte: 1 }, reward: { gold: 25 } },
   { id: 'raids6', title: 'Host 6 raids', hint: 'Keep the gates moving.', done: { run: 'raids', gte: 6 }, reward: { gold: 30 } },
