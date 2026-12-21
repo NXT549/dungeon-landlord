@@ -10,11 +10,11 @@ import type { CreatureArt, FixtureKind } from '../../data/types';
 import { drawCreature } from './creatures';
 import { INK, canvas, circle, cutOut, ink, line, poly, rrect } from './draw';
 import { drawFixture, drawItem } from './fixtures';
-import { drawGate, drawLift, drawRock, drawRoom, drawStairs, drawStreet } from './rooms';
+import { drawArch, drawGate, drawLadder, drawLift, drawRock, drawRoom, drawStairs, drawStreet } from './rooms';
 
 export { CUT_PAD, RES } from './draw';
 export { CH, CW, FEET } from './creatures';
-export { FH, FLOOR, FW } from './fixtures';
+export { FW, floorOrigin } from './fixtures';
 export { FLOOR_H, ROOM_H, ROOM_W, STREET_H } from './rooms';
 
 const files = import.meta.glob('../../assets/sprites/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
@@ -170,7 +170,11 @@ function draw(id: string): HTMLCanvasElement {
     case 'lift':
       return drawLift(ZONES[Number(parts[1])]!);
     case 'stairs':
-      return drawStairs(ZONES[Number(parts[1])]!);
+      return drawStairs(ZONES[Number(parts[1])]!, parts[2] === 'l');
+    case 'arch':
+      return drawArch(ZONES[Number(parts[1])]!);
+    case 'ladder':
+      return drawLadder();
     case 'street':
       return drawStreet(Number(parts[1] ?? 960));
     case 'gate':

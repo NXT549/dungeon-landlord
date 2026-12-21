@@ -10,6 +10,7 @@ import { Buy, Sprite } from '../bits';
 import { pushModal } from '../modalStack';
 import { act } from '../control';
 import { clock, gold, num } from '../hooks';
+import { Icon } from '../Icon';
 
 export function Modal({ title, children, onClose, wide = false, kind = '' }: { title: string; children: ComponentChildren; onClose?: () => void; wide?: boolean; kind?: string }) {
   const ref = useRef<HTMLDivElement | null>(null);
@@ -28,7 +29,7 @@ export function Modal({ title, children, onClose, wide = false, kind = '' }: { t
           <h2>{title}</h2>
           {onClose && (
             <button type="button" class="chip close" onClick={onClose} aria-label="Close">
-              ✕
+              <Icon name="close" size={13} />
             </button>
           )}
         </header>

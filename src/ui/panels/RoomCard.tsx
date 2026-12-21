@@ -21,6 +21,7 @@ import { fixtureSprite } from '../../render/art';
 import { Bar, Buy, Sprite, Stamp, moodWord } from '../bits';
 import { act } from '../control';
 import { clock, gold, num, pct } from '../hooks';
+import { Icon } from '../Icon';
 import { Tip, linesOf } from '../Tip';
 import type { Tenant } from '../../sim/types';
 
@@ -102,7 +103,7 @@ export function TenantBlock({ t }: { t: Tenant }) {
           const text = NEED_TEXT[n.id]!;
           return (
             <span key={n.id} class={`need ${met ? 'met' : 'unmet'}`}>
-              {met ? '✔' : '✘'} {met ? text.met : text.unmet}
+              <Icon name={met ? 'check' : 'close'} size={12} /> {met ? text.met : text.unmet}
             </span>
           );
         })}
@@ -164,7 +165,7 @@ export function RoomCard() {
         <h2>{title}</h2>
       </div>
       <button type="button" class="chip close" onClick={close} aria-label="Close">
-        ✕
+        <Icon name="close" size={13} />
       </button>
     </div>
   );
@@ -176,7 +177,7 @@ export function RoomCard() {
         {header('Solid rock')}
         <p>Nothing in here but more of the same. Dig it out to make a room.</p>
         <Buy cost={digCost(sim, floorIndex)} why={why} onClick={() => act({ do: 'dig', floor: floorIndex, cell })}>
-          ⛏ Dig it out
+          <Icon name="build" size={15} /> Dig it out
         </Buy>
       </div>
     );

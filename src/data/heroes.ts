@@ -19,7 +19,7 @@ export const HEROES: HeroDef[] = [
     curiosity: 9,
     tastes: { bait: 0.6, lair: 1.6, trap: -0.6 },
     buys: { weapon: 0.8, armor: 1.4, trinket: 0.4, consumable: 0.7 },
-    art: { body: 'person', main: '#8fa3b8', alt: '#4c6484', skin: '#f0c9a4', hat: 'helm', hatColor: '#b9c8d6', held: 'sword', eyes: 'visor', extras: ['shield'] },
+    art: { body: 'person', main: '#8fa3b8', alt: '#4c6484', skin: '#f0c9a4', hat: 'helm', hatColor: '#b9c8d6', held: 'sword', eyes: 'visor', extras: ['shield', 'plume'] },
   },
   {
     id: 'barbarian',
@@ -39,7 +39,7 @@ export const HEROES: HeroDef[] = [
     curiosity: 11,
     tastes: { bait: 0.8, lair: 2.2, trap: 0.2 },
     buys: { weapon: 1.6, armor: 0.3, trinket: 0.3, consumable: 0.4 },
-    art: { body: 'stout', main: '#a8643c', alt: '#6f3f28', skin: '#e8b48c', hat: 'horns', hatColor: '#d9c9a8', held: 'axe', eyes: 'angry', extras: ['beard'] },
+    art: { body: 'stout', main: '#a8643c', alt: '#6f3f28', skin: '#e8b48c', hat: 'horns', hatColor: '#d9c9a8', held: 'axe', eyes: 'angry', extras: ['beard', 'warpaint', 'bare'] },
   },
   {
     id: 'rogue',
@@ -61,7 +61,7 @@ export const HEROES: HeroDef[] = [
     curiosity: 10,
     tastes: { bait: 1.6, lair: -0.4, trap: 0.9 },
     buys: { weapon: 1.1, armor: 0.5, trinket: 1.1, consumable: 0.8 },
-    art: { body: 'person', main: '#4f5b52', alt: '#333c37', skin: '#e2b58e', hat: 'hood', hatColor: '#3d4841', held: 'dagger', eyes: 'sleepy' },
+    art: { body: 'person', main: '#4f5b52', alt: '#333c37', skin: '#e2b58e', hat: 'hood', hatColor: '#3d4841', held: 'dagger', eyes: 'sleepy', extras: ['mask'] },
   },
   {
     id: 'ranger',
@@ -82,7 +82,7 @@ export const HEROES: HeroDef[] = [
     curiosity: 9,
     tastes: { bait: 0.8, lair: 0.6, trap: -1.4 },
     buys: { weapon: 1.2, armor: 0.7, trinket: 0.6, consumable: 0.8 },
-    art: { body: 'person', main: '#5f8a4c', alt: '#3f6136', skin: '#d9a679', hat: 'feather', hatColor: '#4b7040', held: 'bow', eyes: 'dots', extras: ['cape'] },
+    art: { body: 'person', main: '#5f8a4c', alt: '#3f6136', skin: '#d9a679', hat: 'feather', hatColor: '#4b7040', held: 'bow', eyes: 'dots', extras: ['cape', 'quiver'] },
   },
   {
     id: 'wizard',
@@ -102,7 +102,7 @@ export const HEROES: HeroDef[] = [
     curiosity: 10,
     tastes: { bait: 0.7, lair: 0.3, trap: -0.8 },
     buys: { weapon: 1, armor: 0.3, trinket: 1.4, consumable: 1.2 },
-    art: { body: 'person', main: '#5b5fb0', alt: '#3b3e80', skin: '#f2d2b4', hat: 'wizard', hatColor: '#4a4e9c', held: 'staff', eyes: 'dots', extras: ['beard'] },
+    art: { body: 'person', main: '#5b5fb0', alt: '#3b3e80', skin: '#f2d2b4', hat: 'wizard', hatColor: '#4a4e9c', held: 'staff', eyes: 'dots', extras: ['beard', 'robe', 'stars'] },
   },
   {
     id: 'cleric',
@@ -122,7 +122,7 @@ export const HEROES: HeroDef[] = [
     curiosity: 8,
     tastes: { bait: 0.4, lair: 0.3, trap: -0.9 },
     buys: { weapon: 0.4, armor: 1.1, trinket: 0.8, consumable: 1.4 },
-    art: { body: 'stout', main: '#efe6d0', alt: '#c9a94f', skin: '#c98f66', hat: 'mitre', hatColor: '#f4ecd8', held: 'mace', eyes: 'dots' },
+    art: { body: 'stout', main: '#efe6d0', alt: '#c9a94f', skin: '#c98f66', hat: 'mitre', hatColor: '#f4ecd8', held: 'mace', eyes: 'dots', extras: ['robe', 'emblem'] },
   },
   {
     id: 'hunter',
@@ -144,7 +144,7 @@ export const HEROES: HeroDef[] = [
     curiosity: 12,
     tastes: { bait: 3.4, lair: -1.6, trap: -0.5 },
     buys: { weapon: 0.5, armor: 0.6, trinket: 1.6, consumable: 1 },
-    art: { body: 'person', main: '#b98a4e', alt: '#7d5a33', skin: '#eec39a', hat: 'explorer', hatColor: '#8d6438', held: 'shovel', eyes: 'dots', extras: ['backpack'] },
+    art: { body: 'person', main: '#b98a4e', alt: '#7d5a33', skin: '#eec39a', hat: 'explorer', hatColor: '#8d6438', held: 'shovel', eyes: 'dots', extras: ['backpack', 'sash'] },
   },
   {
     id: 'bard',
@@ -164,7 +164,7 @@ export const HEROES: HeroDef[] = [
     curiosity: 12,
     tastes: { bait: 0.6, lair: 0.5, trap: -0.4 },
     buys: { weapon: 0.2, armor: 0.7, trinket: 1.5, consumable: 1 },
-    art: { body: 'person', main: '#c84f6d', alt: '#8a3149', skin: '#f3cfae', hat: 'feather', hatColor: '#e0b23e', held: 'lute', eyes: 'dots', extras: ['cape'] },
+    art: { body: 'person', main: '#c84f6d', alt: '#8a3149', skin: '#f3cfae', hat: 'feather', hatColor: '#e0b23e', held: 'lute', eyes: 'dots', extras: ['cape', 'ruff'] },
   },
   {
     id: 'speedrunner',
@@ -186,7 +186,7 @@ export const HEROES: HeroDef[] = [
     tastes: { bait: -1, lair: -2, trap: -1 },
     buys: { weapon: 0.1, armor: 0.2, trinket: 1, consumable: 1.6 },
     perk: 'speedrunners',
-    art: { body: 'person', main: '#39b6a8', alt: '#1f6f72', skin: '#d9a679', hat: 'band', hatColor: '#f2603e', held: 'stopwatch', eyes: 'angry' },
+    art: { body: 'person', main: '#39b6a8', alt: '#1f6f72', skin: '#d9a679', hat: 'band', hatColor: '#f2603e', held: 'stopwatch', eyes: 'angry', extras: ['runner'] },
   },
   {
     id: 'necromancer',
@@ -207,6 +207,6 @@ export const HEROES: HeroDef[] = [
     tastes: { bait: 0.8, lair: 1.2, trap: -0.5 },
     buys: { weapon: 1.2, armor: 0.5, trinket: 1.4, consumable: 0.6 },
     perk: 'exotic',
-    art: { body: 'person', main: '#3d3350', alt: '#251d35', skin: '#cfd3c0', hat: 'hood', hatColor: '#2c2340', held: 'skull', eyes: 'glow' },
+    art: { body: 'person', main: '#3d3350', alt: '#251d35', skin: '#cfd3c0', hat: 'hood', hatColor: '#2c2340', held: 'skull', eyes: 'glow', extras: ['robe', 'bonecollar'] },
   },
 ];

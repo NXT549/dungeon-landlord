@@ -8,6 +8,7 @@ import { charterOpen, deedsFor, perkCost, perkLevel, whyNotPerk } from '../../si
 import { Buy, Sprite, Stamp } from '../bits';
 import { act } from '../control';
 import { clock, gold, num } from '../hooks';
+import { Icon } from '../Icon';
 import { Tip, linesOf } from '../Tip';
 import { Modal } from './Dialogs';
 
@@ -70,7 +71,7 @@ export function BetweenRuns() {
         </div>
         <div class="deeds-count">
           <span class="res-icon" aria-hidden="true">
-            📜
+            <Icon name="log" size={20} />
           </span>
           <span class="res-num">{num(meta.deeds)}</span>
           <span class="res-name">Deeds</span>
@@ -122,7 +123,11 @@ export function BetweenRuns() {
               >
                 <span class="card-title">
                   {c.name} {!open && <Stamp kind="dim">Locked</Stamp>}
-                  {charter === c.id && <Stamp kind="good">✓ Chosen</Stamp>}
+                  {charter === c.id && (
+                    <Stamp kind="good">
+                      <Icon name="check" size={11} /> Chosen
+                    </Stamp>
+                  )}
                 </span>
                 <span class="card-text">{c.blurb}</span>
                 <span class="pros">{c.pros.map((p) => `+ ${p}`).join('\n')}</span>

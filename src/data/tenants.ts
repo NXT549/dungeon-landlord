@@ -236,7 +236,7 @@ export const TENANTS: TenantDef[] = [
     names: ['Count Desmond', 'Lady Vein', 'Baron Nosh', 'Vlad the Reasonable', 'Contessa Plasma', 'Lord Sippington', 'Carmilla-Jane', 'Nigel von Nacht', 'Dame Hemo', 'Viscount Gums'],
     previous: ['A castle.', 'A smaller castle.', 'A box of good soil.', 'Invited in, then stayed.'],
     reasons: ['Villagers. Torches.', 'Castle has windows now.', 'Invitation was withdrawn.', 'Downsizing after four centuries.'],
-    art: { body: 'person', main: '#2e2438', alt: '#a3283d', skin: '#e6e1ea', hat: 'hair', hatColor: '#1c1524', eyes: 'sleepy', extras: ['cape', 'fangs', 'bowtie'] },
+    art: { body: 'person', main: '#2e2438', alt: '#a3283d', skin: '#e6e1ea', hat: 'hair', hatColor: '#1c1524', eyes: 'sleepy', extras: ['cape', 'fangs', 'bowtie', 'highcollar'] },
   },
   // --- The Boiler Room -------------------------------------------------------------------------
   {
@@ -260,7 +260,7 @@ export const TENANTS: TenantDef[] = [
     names: ['Clause', 'Subsection B', 'Small Print', 'Wicket', 'Scorch', 'Addendum', 'Hob', 'Pursuant', 'Ember', 'Codicil'],
     previous: ['A lamp.', 'A solicitor’s.', 'The bad place.', 'The other bad place.'],
     reasons: ['Lamp was polished.', 'Out-argued everyone.', 'Wanted a commute.', 'Breach of contract (theirs).'],
-    art: { body: 'small', main: '#d8452f', alt: '#8c2419', skin: '#e8614a', hat: 'horns', hatColor: '#f3d8a0', held: 'fork', eyes: 'glow', extras: ['wings', 'tie'] },
+    art: { body: 'small', main: '#d8452f', alt: '#8c2419', skin: '#e8614a', hat: 'horns', hatColor: '#f3d8a0', held: 'fork', eyes: 'glow', extras: ['wings', 'tie', 'tail'] },
   },
   {
     id: 'golem',
@@ -331,7 +331,7 @@ export const TENANTS: TenantDef[] = [
     names: ['Cap’n Damp', 'Barnacle Bess', 'Soggy Roger', 'One-Lung Jim', 'Bilge Anne', 'Long John Slither', 'Kelpbeard', 'Mister Bloat', 'Salty Pam', 'First Mate Gone'],
     previous: ['The sea.', 'Under the sea.', 'A ship, no forwarding address.', 'A bottle.'],
     reasons: ['Sea got rough.', 'Ran out of rum.', 'Ship is now scenery.', 'Seeking drier damp.'],
-    art: { body: 'person', main: '#2f6f74', alt: '#1c4348', skin: '#9fc7b0', hat: 'tricorn', hatColor: '#1d2b33', held: 'hook', eyes: 'sleepy', extras: ['beard'] },
+    art: { body: 'person', main: '#2f6f74', alt: '#1c4348', skin: '#9fc7b0', hat: 'tricorn', hatColor: '#1d2b33', held: 'hook', eyes: 'sleepy', extras: ['beard', 'eyepatch'] },
   },
   {
     id: 'kraken',
@@ -378,7 +378,7 @@ export const TENANTS: TenantDef[] = [
     names: ['Professor Emeritus', 'Morthax', 'Old Phylactery', 'Dr Dread (PhD)', 'Her Remains', 'Xul the Tenured', 'Archdean Withers', 'Enid the Endless', 'The Late Sir Ronald', 'Vorgul, BSc'],
     previous: ['A tower.', 'A university.', 'A jar (soul only).', 'Here, in 1104.'],
     reasons: ['Tower fell down around me.', 'Funding cut.', 'Outlived the building.', 'Outlived the street.'],
-    art: { body: 'bones', main: '#3f2d63', alt: '#f4cc62', skin: '#dcd6c4', hat: 'crown', hatColor: '#f4cc62', held: 'staff', eyes: 'glow', extras: ['cape'] },
+    art: { body: 'bones', main: '#3f2d63', alt: '#f4cc62', skin: '#dcd6c4', hat: 'crown', hatColor: '#f4cc62', held: 'staff', eyes: 'glow', extras: ['cape', 'robe'] },
   },
   {
     id: 'dragon',

@@ -9,6 +9,7 @@ import { fixtureSprite } from '../../render/art';
 import { Buy, Section, Sprite } from '../bits';
 import { act } from '../control';
 import { gold } from '../hooks';
+import { Icon } from '../Icon';
 import { Tip, linesOf } from '../Tip';
 
 const KIND_NAME: Record<FixtureKind, string> = {
@@ -34,24 +35,28 @@ function FixtureCard({ def, floor }: { def: FixtureDef; floor: number }) {
   const used = sim.s.run.floors[floor]!.rooms.filter((r) => r.fix === def.id).length;
   const full = def.perFloor !== undefined && used >= def.perFloor;
   const broke = sim.s.run.gold < cost;
+  const note = full ? (def.perFloor === 1 ? 'One per floor.' : `No more than ${def.perFloor} per floor.`) : broke ? 'You can’t afford it yet.' : 'Then tap an empty room.';
   return (
     <button
       type="button"
       class={`card fixture-card ${active ? 'active' : ''} ${broke || full ? 'dim' : ''}`}
       aria-pressed={active}
       onClick={() => setUi({ tool: active ? null : { kind: 'build', fix: def.id }, cell: -1 })}
-      title={full ? (def.perFloor === 1 ? 'One per floor.' : `No more than ${def.perFloor} per floor.`) : broke ? 'You can’t afford it yet.' : `Then tap an empty room`}
+      title={`${def.blurb} ${note}`}
     >
-      <Sprite id={fixtureSprite(def.id, false, 1)} size={52} />
-      <span class="card-body">
-        <span class="card-title">{def.name}</span>
-        <span class="card-text">{def.blurb}</span>
-        <span class="card-meta">
-          <span class={broke ? 'cost-bad' : 'cost'}>{gold(cost)}</span>
-          {def.perFloor !== undefined && <span class="muted"> · {used}/{def.perFloor} on this floor</span>}
-          {broke && <span class="muted"> · can’t afford</span>}
-        </span>
+      <Sprite id={fixtureSprite(def.id, false, 1)} size={72} />
+      <span class="card-title">{def.name}</span>
+      <span class="card-meta">
+        {(broke || full) && <Icon name="lock" size={11} />}
+        <span class={broke ? 'cost-bad' : 'cost'}>{gold(cost)}</span>
+        {def.perFloor !== undefined && (
+          <span class="muted">
+            {' '}
+            · {used}/{def.perFloor}
+          </span>
+        )}
       </span>
+      {(broke || full) && <span class="sr-only">{note}</span>}
     </button>
   );
 }
@@ -78,14 +83,14 @@ export function BuildPanel() {
     }),
   );
   const upcoming = FIXTURES.filter((d) => run.unlocked[`fixture.${d.id}`] === undefined && d.zone <= floor.zone && !d.perk).length;
+  const tool = ui.tool;
+  const picked = tool?.kind === 'build' ? list.find((d) => d.id === tool.fix) : undefined;
 
   return (
     <div class="panel build-panel">
       <div class="zone-head" style={{ '--zone': z.palette.accent } as never}>
-        <div>
-          <div class="zone-code">{z.code}</div>
-          <div class="zone-name">{z.name}</div>
-          <div class="zone-tag">{z.tagline}</div>
+        <div title={z.tagline}>
+          <span class="zone-code">{z.code}</span> <span class="zone-name">{z.name}</span>
         </div>
         <Tip body={() => ({ title: 'Upkeep', text: 'Charged every minute for rooms with something in them.', lines: linesOf((l) => upkeep(sim, l)) })}>
           <span class="muted small">Upkeep {gold(upkeep(sim))}/min</span>
@@ -98,22 +103,17 @@ export function BuildPanel() {
           cost={digCost(sim, floorIndex)}
           onClick={() => setUi({ tool: digging ? null : { kind: 'dig' }, cell: -1 })}
         >
-          {digging ? '⛏ Digging… (tap rock)' : '⛏ Dig a room'}
+          <Icon name="build" size={15} />
+          {digging ? ' Digging… (tap rock)' : ' Dig a room'}
         </Buy>
-        {ui.tool && (
-          <button type="button" class="btn btn-plain" onClick={() => setUi({ tool: null })}>
-            Done (Esc)
-          </button>
-        )}
       </div>
-      {ui.tool?.kind === 'build' && <p class="hint">Tap an empty room on the map to build it there. Traps stay selected so you can place several.</p>}
 
       {kinds.map((k) => {
         const defs = list.filter((d) => d.kind === k);
         if (defs.length === 0) return null;
         return (
           <Section key={k} title={KIND_NAME[k]} aside={<Tip body={() => ({ title: KIND_NAME[k], text: KIND_HELP[k] })}><span class="info">i</span></Tip>}>
-            <div class="card-list">
+            <div class="card-list tiles">
               {defs.map((d) => (
                 <FixtureCard key={d.id} def={d} floor={floorIndex} />
               ))}
@@ -123,29 +123,37 @@ export function BuildPanel() {
       })}
       {upcoming > 0 && <p class="muted small">{upcoming} more fixtures will turn up as the dungeon gets busier.</p>}
 
-      <Section title="Chores">
-        <div class="chores">
-          <Buy small kind="plain" cost={rearmTotal} why={rearmTotal <= 0 ? 'Every trap is set.' : ''} onClick={() => act({ do: 'rearmAll' })}>
-            Re-arm all traps
-          </Buy>
-          <Buy small kind="plain" cost={refillTotal} why={refillTotal <= 0 ? 'Every chest is full.' : ''} onClick={() => act({ do: 'refillAll' })}>
-            Refill all treasure
-          </Buy>
-          <Buy small kind="plain" why={piles === 0 ? 'Nothing to collect.' : ''} costLabel={piles > 0 ? `${piles} rooms` : undefined} onClick={() => act({ do: 'collectAll' })}>
-            Collect everything
-          </Buy>
-        </div>
-      </Section>
+      {/* Only the chores that need doing are listed. */}
+      {(rearmTotal > 0 || refillTotal > 0 || piles > 0) && (
+        <Section title="Chores">
+          <div class="chores">
+            {rearmTotal > 0 && (
+              <Buy small kind="plain" cost={rearmTotal} onClick={() => act({ do: 'rearmAll' })}>
+                Re-arm all traps
+              </Buy>
+            )}
+            {refillTotal > 0 && (
+              <Buy small kind="plain" cost={refillTotal} onClick={() => act({ do: 'refillAll' })}>
+                Refill all treasure
+              </Buy>
+            )}
+            {piles > 0 && (
+              <Buy small kind="plain" costLabel={`${piles} ${piles === 1 ? 'room' : 'rooms'}`} onClick={() => act({ do: 'collectAll' })}>
+                Collect everything
+              </Buy>
+            )}
+          </div>
+        </Section>
+      )}
 
       {next && (
         <Section title="Dig deeper">
           <div class="next-floor">
             <Sprite id={`lift.${ZONES[next.index]!.id === undefined ? 0 : next.index}`} size={44} />
-            <div>
+            <div title={zoneAt(next.index).tagline}>
               <div class="card-title">
                 {zoneAt(next.index).code}: {zoneAt(next.index).name}
               </div>
-              <div class="card-text">{zoneAt(next.index).tagline}</div>
               <div class="card-meta">
                 Needs {next.fame} fame and {gold(next.cost)}
               </div>
@@ -155,6 +163,13 @@ export function BuildPanel() {
             </Buy>
           </div>
         </Section>
+      )}
+
+      {/* What the picked fixture does, pinned to the bottom of the panel so it can't scroll away. */}
+      {picked && (
+        <p class="picked" role="status">
+          <b>{picked.name}.</b> {picked.blurb}
+        </p>
       )}
     </div>
   );

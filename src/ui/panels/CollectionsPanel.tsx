@@ -3,6 +3,7 @@ import { game } from '../../app/game';
 import { stat } from '../../sim/core';
 import { Section, Sprite, Stamp } from '../bits';
 import { clock, gold, num } from '../hooks';
+import { Icon } from '../Icon';
 
 export function CollectionsPanel() {
   const sim = game.sim!;
@@ -90,7 +91,7 @@ export function CollectionsPanel() {
             const secret = a.hidden && !have;
             return (
               <li key={a.id} class={`achievement ${have ? 'have' : 'missing'}`}>
-                <span aria-hidden="true">{have ? '🏆' : '·'}</span>
+                <span aria-hidden="true">{have ? <Icon name="trophy" size={16} /> : '·'}</span>
                 <span>
                   <b>{secret ? 'Secret' : a.name}</b>
                   <span class="small muted"> {secret ? 'Keep playing.' : a.desc}</span>

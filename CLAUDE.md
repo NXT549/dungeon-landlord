@@ -70,7 +70,16 @@ tests/unit   Vitest; tests/e2e Playwright
   Tips also take an `until` condition, after which they never show.
 - **Layout:** `App.tsx` switches to the stacked layout (map on top, tabs and panel below, a Log tab)
   at 900 px and below, via a `.phone` class; compact typography is a separate 760 px media query in
-  `style.css`. Panels render inside an error boundary (`Guard`), so one broken panel can't blank the UI.
+  `style.css`. On desktop the map takes its 960×600 shape as wide as the column allows (`cqw`/`cqh`
+  units on `.main`) and the log gets the rest; floors and speed float over the sky (`.map-controls`).
+  Panels render inside an error boundary (`Guard`), so one broken panel can't blank the UI.
+- **Keep the screen quiet.** Show a thing only when it can be used (the floor switcher from floor two,
+  speeds once unlocked, chores that need doing, one of Mort's jobs at a time) and put the detail in a
+  tooltip. On the map, walls, ladders and rock stay dim; the bright cut-outs are the tenants, heroes
+  and traps.
+- **Art and icons** are drawn in code. Map sprites are built from `Path2D` shapes shaded by `cel()`
+  and bordered by `cutOut()` (`src/render/art/draw.ts`); interface icons are inline SVG in
+  `src/ui/Icon.tsx`, not emoji.
 - **Dialogs** use `Modal` in `src/ui/modals/Dialogs.tsx`. Each registers in `src/ui/modalStack.ts`, so
   Escape closes the top one and keyboard shortcuts pause while any dialog is open.
 

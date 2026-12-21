@@ -82,7 +82,7 @@ export const ROYAL: HeroDef = {
   curiosity: 10,
   tastes: { bait: 1.4, lair: 0.6, trap: -0.4 },
   buys: { weapon: 1, armor: 1.4, trinket: 1.8, consumable: 1.2 },
-  art: { body: 'person', main: '#8a3ea0', alt: '#f4cc62', skin: '#f4d6ba', hat: 'crown', hatColor: '#f4cc62', held: 'sword', eyes: 'sleepy', extras: ['cape'] },
+  art: { body: 'person', main: '#8a3ea0', alt: '#f4cc62', skin: '#f4d6ba', hat: 'crown', hatColor: '#f4cc62', held: 'sword', eyes: 'sleepy', extras: ['cape', 'ruff'] },
 };
 
 export const zoneAt = (index: number) => ZONES[index]!;

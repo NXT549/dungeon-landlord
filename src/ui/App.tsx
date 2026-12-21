@@ -9,6 +9,7 @@ import { hasPile } from '../sim/rooms';
 import { Sprite } from './bits';
 import { act, selectFloor, wireControls } from './control';
 import { useRefresh } from './hooks';
+import { Icon, type IconName } from './Icon';
 import { AwayDialog, ConfirmDialog, HelpDialog, LetterDialog, SettingsDialog } from './modals/Dialogs';
 import { DebugDialog } from './modals/Debug';
 import { BetweenRuns, EvictionDialog } from './modals/Prestige';
@@ -24,14 +25,14 @@ import { Goals, RaidLog } from './RaidLog';
 import { Speeds, TopBar } from './TopBar';
 import { Title } from './Title';
 
-const TABS: { id: Tab; name: string; key: string; icon: string }[] = [
-  { id: 'build', name: 'Build', key: 'B', icon: '⛏' },
-  { id: 'tenants', name: 'Tenants', key: 'T', icon: '🏠' },
-  { id: 'shop', name: 'Shop', key: 'S', icon: '🛒' },
-  { id: 'upgrades', name: 'Upgrades', key: 'U', icon: '📋' },
-  { id: 'guild', name: 'Guild', key: 'G', icon: '📌' },
-  { id: 'ledger', name: 'Ledger', key: 'L', icon: '📒' },
-  { id: 'collections', name: 'Collections', key: 'C', icon: '🏺' },
+const TABS: { id: Tab; name: string; key: string; icon: IconName }[] = [
+  { id: 'build', name: 'Build', key: 'B', icon: 'build' },
+  { id: 'tenants', name: 'Tenants', key: 'T', icon: 'tenants' },
+  { id: 'shop', name: 'Shop', key: 'S', icon: 'shop' },
+  { id: 'upgrades', name: 'Upgrades', key: 'U', icon: 'upgrades' },
+  { id: 'guild', name: 'Guild', key: 'G', icon: 'guild' },
+  { id: 'ledger', name: 'Ledger', key: 'L', icon: 'ledger' },
+  { id: 'collections', name: 'Collections', key: 'C', icon: 'collections' },
 ];
 
 function useMedia(query: string): boolean {
@@ -51,47 +52,73 @@ function MapView({ phone }: { phone: boolean }) {
     if (!ref.current) return;
     return mountMap(ref.current);
   }, []);
-  const sim = game.sim!;
-  const run = sim.s.run;
+  // A phone's sky only has room for the pause button. Once there are floors or speeds to pick, they get a bar.
+  const bar = phone && (game.sim!.s.run.floors.length > 1 || game.canSpeed(2));
   return (
     <div class="map-wrap">
-      <div class="lift-bar">
-      {phone && <Speeds />}
-      <nav class="lift" aria-label="Floors">
-        {run.floors.map((f, i) => {
-          const z = ZONES[f.zone]!;
-          const busy = run.parties.some((p) => p.floor === i && p.phase !== 'gone');
-          const piles = f.rooms.some(hasPile);
-          return (
-            <button
-              key={i}
-              type="button"
-              class={`lift-btn ${ui.floor === i ? 'on' : ''}`}
-              aria-pressed={ui.floor === i}
-              title={`${z.name}${busy ? ': heroes inside' : ''}${piles ? ', takings to collect' : ''}`}
-              onClick={() => selectFloor(i)}
-            >
-              <span class="lift-code">{z.code}</span>
-              {busy && <span class="lift-dot" aria-label="heroes inside">⚔</span>}
-              {piles && <span class="lift-dot coin" aria-label="takings to collect">●</span>}
-            </button>
-          );
-        })}
-      </nav>
-      </div>
-      <div class="map-box">
-      <div class="map" ref={ref} aria-label="The dungeon map. Tap a room to select it." />
-      {ui.tool && (
-        <div class="tool-banner">
-          {ui.tool.kind === 'dig' ? 'Digging: tap solid rock next to a room.' : ui.tool.kind === 'build' ? 'Building: tap an empty room.' : ui.tool.kind === 'move' ? 'Moving: tap an empty room.' : 'Moving in: tap an empty lair.'}
-          <button type="button" class="chip" onClick={() => setUi({ tool: null })}>
-            Done
-          </button>
+      {bar && (
+        <div class="lift-bar">
+          <Speeds />
+          <Floors />
         </div>
       )}
-      {game.paused && <div class="paused-banner">Paused</div>}
+      <div class="map-box">
+        <div class="map" ref={ref} aria-label="The dungeon map. Tap a room to select it." />
+        {/* In the sky over the street, where there's nothing to hide. */}
+        {!bar && (
+          <div class="map-controls">
+            <Floors />
+            <Speeds />
+          </div>
+        )}
+        {ui.tool && (
+          <div class="tool-banner">
+            {ui.tool.kind === 'dig' ? 'Digging: tap solid rock next to a room.' : ui.tool.kind === 'build' ? 'Building: tap an empty room.' : ui.tool.kind === 'move' ? 'Moving: tap an empty room.' : 'Moving in: tap an empty lair.'}
+            <button type="button" class="chip" onClick={() => setUi({ tool: null })}>
+              Done
+            </button>
+          </div>
+        )}
+        {game.paused && <div class="paused-banner">Paused</div>}
       </div>
     </div>
+  );
+}
+
+/** The floor switcher. It only appears once there's somewhere to switch to. */
+function Floors() {
+  const run = game.sim!.s.run;
+  if (run.floors.length < 2) return null;
+  return (
+    <nav class="lift" aria-label="Floors">
+      {run.floors.map((f, i) => {
+        const z = ZONES[f.zone]!;
+        const busy = run.parties.some((p) => p.floor === i && p.phase !== 'gone');
+        const piles = f.rooms.some(hasPile);
+        return (
+          <button
+            key={i}
+            type="button"
+            class={`lift-btn ${ui.floor === i ? 'on' : ''}`}
+            aria-pressed={ui.floor === i}
+            title={`${z.name}${busy ? ': heroes inside' : ''}${piles ? ', takings to collect' : ''}`}
+            onClick={() => selectFloor(i)}
+          >
+            <span class="lift-code">{z.code}</span>
+            {busy && (
+              <span class="lift-dot" aria-label="heroes inside">
+                <Icon name="raid" size={11} />
+              </span>
+            )}
+            {piles && (
+              <span class="lift-dot coin" aria-label="takings to collect">
+                <Icon name="coin" size={11} />
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </nav>
   );
 }
 
@@ -113,9 +140,33 @@ function MortTip() {
   );
 }
 
+/** Under the map there's room for one of Mort's jobs at a time, with his advice under it when he has some. */
+function NextStep() {
+  const sim = game.sim!;
+  const tip = game.settings.tips ? nextTip(sim) : null;
+  return (
+    <Goals
+      count={1}
+      advice={
+        tip && (
+          <div class="goal-advice">
+            <span>
+              <b>Mort:</b> {tip.text}
+            </span>
+            <button type="button" class="chip" onClick={() => act({ do: 'tip', id: tip.id }, true)}>
+              Got it
+            </button>
+          </div>
+        )
+      }
+    />
+  );
+}
+
 function Toasts() {
   const now = Date.now();
-  const list = ui.toasts.filter((t) => t.until > now);
+  // The newest two. Any more and they pile up over the game.
+  const list = ui.toasts.filter((t) => t.until > now).slice(-2);
   return (
     <div class="toasts" aria-live="polite">
       {list.map((t) => (
@@ -131,7 +182,7 @@ function Toasts() {
 function TabBar({ phone }: { phone: boolean }) {
   const run = game.sim!.s.run;
   const open = TABS.filter((t) => run.unlocked[`tab.${t.id}`] !== undefined);
-  const tabs = phone ? [...open, { id: 'log' as Tab, name: 'Log', key: '', icon: '📜' }] : open;
+  const tabs = phone ? [...open, { id: 'log' as Tab, name: 'Log', key: '', icon: 'log' as const }] : open;
   return (
     <nav class="tabbar" role="tablist" aria-label="Panels">
       {tabs.map((t) => (
@@ -145,7 +196,7 @@ function TabBar({ phone }: { phone: boolean }) {
           title={t.key ? `${t.name} (${t.key})` : t.name}
         >
           <span class="tab-icon" aria-hidden="true">
-            {t.icon}
+            <Icon name={t.icon} size={20} />
           </span>
           <span class="tab-name">{t.name}</span>
         </button>
@@ -210,7 +261,7 @@ function Dungeon() {
   const last = sim.s.run.log.at(-1);
   return (
     <div class={`game ${phone ? 'phone' : 'desktop'}`}>
-      <TopBar phone={phone} />
+      <TopBar />
       <main class="main">
         <MapView phone={phone} />
         {phone ? (
@@ -222,8 +273,7 @@ function Dungeon() {
           <div class="below-map">
             <RaidLog />
             <div class="side-notes">
-              <MortTip />
-              <Goals />
+              <NextStep />
             </div>
           </div>
         )}

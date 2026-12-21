@@ -587,6 +587,33 @@ export interface CreatureArt {
     | 'hook'
     | 'stopwatch';
   eyes?: 'dots' | 'angry' | 'sleepy' | 'glow' | 'many' | 'visor';
-  extras?: ('cape' | 'beard' | 'bowtie' | 'fangs' | 'shield' | 'backpack' | 'wings' | 'tie' | 'flames' | 'monocle')[];
+  /** Details on top of the body. `robe` replaces the legs, `runner` is headband tails and red shoes. */
+  extras?: (
+    | 'cape'
+    | 'beard'
+    | 'bowtie'
+    | 'fangs'
+    | 'shield'
+    | 'backpack'
+    | 'wings'
+    | 'tie'
+    | 'flames'
+    | 'monocle'
+    | 'plume'
+    | 'mask'
+    | 'quiver'
+    | 'emblem'
+    | 'stars'
+    | 'sash'
+    | 'ruff'
+    | 'bonecollar'
+    | 'highcollar'
+    | 'warpaint'
+    | 'bare'
+    | 'robe'
+    | 'runner'
+    | 'tail'
+    | 'eyepatch'
+  )[];
   size?: number;
 }

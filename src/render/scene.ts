@@ -13,7 +13,8 @@ import { buildCost, digCost, hasPile, whyNotBuild, whyNotDig } from '../sim/room
 import { num } from '../sim/format';
 import { onDuty } from '../sim/staff';
 import type { Hero, Party, Room, Sim, SimEvent, Tenant } from '../sim/types';
-import { CH, CUT_PAD, FEET, FH, FLOOR, FLOOR_H, OVERRIDES, RES, ROOM_H, ROOM_W, STREET_H, art, fixtureSprite } from './art';
+import { CH, CUT_PAD, FEET, FLOOR_H, FW, OVERRIDES, RES, ROOM_H, ROOM_W, STREET_H, art, fixtureSprite, floorOrigin } from './art';
+import { noise } from './art/draw';
 
 export const MAP_W = ROOM_W * B.W;
 export const MAP_H = STREET_H + ROOM_H * B.H;
@@ -72,10 +73,12 @@ export class DungeonScene extends Phaser.Scene {
   private shownZone = -1;
   private layoutSig = '';
   private walls!: Phaser.GameObjects.Graphics;
+  /** Arches and ladders, rebuilt whenever rooms are dug. */
+  private passages: Phaser.GameObjects.Image[] = [];
   private overlay!: Phaser.GameObjects.Graphics;
   private bars!: Phaser.GameObjects.Graphics;
   private gate!: Phaser.GameObjects.Image;
-  private gateHint!: Phaser.GameObjects.Text;
+  private gateHint!: Phaser.GameObjects.Container;
   private hoverLabel!: Phaser.GameObjects.Text;
   private ghost!: Phaser.GameObjects.Image;
   private heroes = new Map<number, Actor>();
@@ -107,7 +110,7 @@ export class DungeonScene extends Phaser.Scene {
     this.add.image(0, 0, this.tex(`street.${MAP_W}`)).setOrigin(0, 0).setScale(1 / RES).setDepth(0);
     this.gate = this.add.image(GATE_X, STREET_H - 2, this.tex('gate.open')).setOrigin(0.5, 1).setScale(1 / RES).setDepth(3);
     // In the sky above the queue, clear of the gate's sign.
-    this.gateHint = this.text(GATE_X + 58, 10, '', 13, '#fff4de').setOrigin(0, 0).setDepth(20);
+    this.gateHint = this.speech(GATE_X + 66, 7, 'Tap to let them in').setDepth(20).setVisible(false);
 
     for (let c = 0; c < CELLS; c++) {
       const x = cellX(c);
@@ -171,6 +174,22 @@ export class DungeonScene extends Phaser.Scene {
       strokeThickness: 4,
       resolution: this.zoom,
     });
+  }
+
+  /** A paper speech bubble with its tail towards whoever is on the left. */
+  private speech(x: number, y: number, s: string): Phaser.GameObjects.Container {
+    const label = this.add.text(10, 5, s, { fontFamily: FONT, fontSize: '13px', fontStyle: 'bold', color: '#241a26', resolution: this.zoom });
+    const w = label.width + 20;
+    const h = label.height + 10;
+    const paper = this.add.graphics();
+    paper.fillStyle(0xfff4de, 1);
+    paper.lineStyle(2, 0x241a26, 1);
+    paper.fillRoundedRect(0, 0, w, h, 9);
+    paper.strokeRoundedRect(0, 0, w, h, 9);
+    paper.fillTriangle(2, h - 13, 2, h - 4, -10, h + 3);
+    paper.lineBetween(1, h - 13, -10, h + 3);
+    paper.lineBetween(-10, h + 3, 8, h - 1);
+    return this.add.container(x, y, [paper, label]);
   }
 
   private cellAt(x: number, y: number): number {
@@ -253,7 +272,7 @@ export class DungeonScene extends Phaser.Scene {
     }
     const entrance = entranceOf(zone);
     const exit = exitOf(zone);
-    let layout = `${floorIndex}|`;
+    let layout = `${floorIndex}|${zone}|`;
     for (let c = 0; c < CELLS; c++) {
       const room = floor.rooms[c]!;
       layout += room.dug ? '1' : '0';
@@ -269,8 +288,8 @@ export class DungeonScene extends Phaser.Scene {
           const id = fixtureSprite(room.fix, spent, room.lvl);
           const key = OVERRIDES[`fix.${room.fix}`] && this.textures.exists(`fix.${room.fix}`) ? `fix.${room.fix}` : this.tex(id);
           view.fix.setTexture(key).setVisible(true);
-          if (key === id) view.fix.setOrigin(0.5, FLOOR / FH).setScale(1 / RES);
-          else view.fix.setOrigin(0.5, 1).setScale(96 / view.fix.width);
+          if (key === id) view.fix.setOrigin(0.5, floorOrigin(view.fix.height)).setScale(1 / RES);
+          else view.fix.setOrigin(0.5, 1).setScale(FW / view.fix.width);
           // Lairs sit to the left so the tenant can stand in front.
           view.fix.x = centerX(c) + (def.kind === 'lair' ? -24 : 0);
           view.fix.y = floorY(c);
@@ -278,11 +297,14 @@ export class DungeonScene extends Phaser.Scene {
         } else view.fix.setVisible(false);
         if (room.dug && (c === entrance || c === exit)) {
           const isLift = c === entrance;
-          view.door.setTexture(this.tex(isLift ? `lift.${zone}` : `stairs.${zone}`)).setVisible(true).setScale(1 / RES);
           const mirror = ZONES[zone]!.mirror;
           const left = isLift !== mirror;
+          // The stairs have a mirrored drawing for the left-hand wall, unless a PNG replaces them.
+          const id = isLift ? `lift.${zone}` : OVERRIDES[`stairs.${zone}`] || !left ? `stairs.${zone}` : `stairs.${zone}.l`;
+          view.door.setTexture(this.tex(id)).setVisible(true).setScale(1 / RES);
           view.door.setOrigin(left ? 0 : 1, 1);
-          view.door.x = left ? cellX(c) + 6 : cellX(c) + ROOM_W - 6;
+          // The right-hand door stands clear of the ladder, which runs down the right of every column.
+          view.door.x = left ? cellX(c) + 15 : cellX(c) + ROOM_W - 50;
           view.door.y = floorY(c);
         } else view.door.setVisible(false);
       }
@@ -303,57 +325,65 @@ export class DungeonScene extends Phaser.Scene {
     return false;
   }
 
-  /** Door frames between neighbouring rooms, ladders between floors of rooms, and the rock edges. */
+  /** Arches between neighbouring rooms, ladders between floors of rooms, and the rough rock edges. */
   private drawWalls(sim: Sim, floorIndex: number): void {
     const floor = sim.s.run.floors[floorIndex]!;
     const g = this.walls;
     const pal = ZONES[floor.zone]!.palette;
     const dark = Phaser.Display.Color.HexStringToColor(pal.wallDark).color;
+    const light = Phaser.Display.Color.HexStringToColor(pal.wallLight).color;
     const rock = Phaser.Display.Color.HexStringToColor(pal.rockDark).color;
     g.clear();
+    for (const p of this.passages) p.destroy();
+    this.passages = [];
+    const passage = (id: string, x: number, y: number, depth: number, originX: number, originY: number): void => {
+      this.passages.push(this.add.image(x, y, this.tex(id)).setOrigin(originX, originY).setScale(1 / RES).setDepth(depth));
+    };
     for (let c = 0; c < CELLS; c++) {
-      const room = floor.rooms[c]!;
-      if (!room.dug) continue;
+      if (!floor.rooms[c]!.dug) continue;
       const x = cellX(c);
       const y = cellY(c);
-      for (const n of NEAR[c]!) {
-        const other = floor.rooms[n]!;
-        if (n === c + 1) {
-          // The wall between this room and the one to the right.
-          if (other.dug) {
-            g.fillStyle(dark, 1);
-            g.fillRect(x + ROOM_W - 5, y, 10, ROOM_H - FLOOR_H - 62);
-            g.fillStyle(0x1c1418, 0.85);
-            g.fillRect(x + ROOM_W - 5, y + ROOM_H - FLOOR_H - 62, 10, 62);
-            g.lineStyle(2, 0x241a26, 1);
-            g.strokeRect(x + ROOM_W - 5, y + ROOM_H - FLOOR_H - 62, 10, 62);
-          } else {
-            g.fillStyle(rock, 1);
-            g.fillRect(x + ROOM_W - 6, y, 6, ROOM_H);
-          }
-        } else if (n === c - 1 && !other.dug) {
-          g.fillStyle(rock, 1);
-          g.fillRect(x, y, 6, ROOM_H);
-        } else if (n === c + B.W) {
-          if (other.dug) {
-            // A ladder down through the floor.
-            const lx = x + ROOM_W - 34;
-            g.fillStyle(0x1c1418, 0.9);
-            g.fillRect(lx - 12, y + ROOM_H - FLOOR_H, 24, FLOOR_H);
-            g.lineStyle(3, 0x8a6238, 1);
-            g.lineBetween(lx - 9, y + ROOM_H - 40, lx - 9, y + ROOM_H + 30);
-            g.lineBetween(lx + 9, y + ROOM_H - 40, lx + 9, y + ROOM_H + 30);
-            for (let ry = y + ROOM_H - 34; ry < y + ROOM_H + 30; ry += 10) g.lineBetween(lx - 9, ry, lx + 9, ry);
-          } else {
-            g.fillStyle(rock, 1);
-            g.fillRect(x, y + ROOM_H - 3, ROOM_W, 3);
-          }
-        } else if (n === c - B.W && !other.dug) {
-          g.fillStyle(rock, 1);
-          g.fillRect(x, y, ROOM_W, 5);
-        }
+      const col = xOf(c);
+      const row = yOf(c);
+      const open = (there: boolean, n: number): boolean => there && NEAR[c]!.includes(n) && floor.rooms[n]!.dug;
+      if (open(col < B.W - 1, c + 1)) {
+        // The wall between this room and the one to the right, with an arch through it.
+        g.fillStyle(dark, 1);
+        g.fillRect(x + ROOM_W - 5, y, 10, ROOM_H - FLOOR_H - 68);
+        g.fillStyle(light, 1);
+        g.fillRect(x + ROOM_W - 5, y, 2, ROOM_H - FLOOR_H - 68);
+        passage(`arch.${floor.zone}`, x + ROOM_W, floorY(c), 2.2, 0.5, 1);
+      } else this.lip(x + ROOM_W, y, 0, 1, -1, 0, ROOM_H, c * 4 + 1, rock);
+      if (!open(col > 0, c - 1)) this.lip(x, y, 0, 1, 1, 0, ROOM_H, c * 4 + 2, rock);
+      if (!open(row > 0, c - B.W)) this.lip(x, y, 1, 0, 0, 1, ROOM_W, c * 4 + 3, rock);
+      // A ladder down through the floor, or solid ground.
+      if (open(row < B.H - 1, c + B.W)) passage('ladder', x + ROOM_W - 34, floorY(c) - 30, 2.5, 19 / 46, 0);
+      else {
+        g.fillStyle(rock, 1);
+        g.fillRect(x, y + ROOM_H - 3, ROOM_W, 3);
       }
     }
+  }
+
+  /**
+   * A ragged edge of rock along one side of a room: it starts at (x, y), runs `length` along (ax, ay)
+   * and bites in by a few pixels along (ix, iy).
+   */
+  private lip(x: number, y: number, ax: number, ay: number, ix: number, iy: number, length: number, seed: number, color: number): void {
+    const g = this.walls;
+    const rnd = noise(seed * 7919 + 11);
+    const edge: Phaser.Math.Vector2[] = [];
+    for (let t = 0; t <= length; ) {
+      const deep = t === 0 || t >= length ? 5 : 3 + rnd() * 6;
+      edge.push(new Phaser.Math.Vector2(x + ax * t + ix * deep, y + ay * t + iy * deep));
+      if (t >= length) break;
+      t = Math.min(length, t + 9 + rnd() * 13);
+    }
+    const back = [new Phaser.Math.Vector2(x + ax * length, y + ay * length), new Phaser.Math.Vector2(x, y)];
+    g.fillStyle(color, 1);
+    g.fillPoints([...edge, ...back], true);
+    g.lineStyle(2, 0x241a26, 1);
+    g.strokePoints(edge, false);
   }
 
   // -------------------------------------------------------------------------------------------
@@ -365,10 +395,11 @@ export class DungeonScene extends Phaser.Scene {
     const auto = onDuty(sim, 'gates');
     const key = auto ? 'gate.open' : 'gate.closed';
     if (this.gate.texture.key !== key) this.gate.setTexture(this.tex(key));
-    const waiting = run.queue.length;
-    const hint = !auto && waiting > 0 ? 'Tap to let them in' : '';
-    if (this.gateHint.text !== hint) this.gateHint.setText(hint);
-    this.gateHint.setAlpha(hint && !this.calm() ? 0.65 + 0.35 * Math.sin(time / 250) : 1);
+    // Only until the player has plainly got the idea.
+    const hint = !auto && run.queue.length > 0 && (run.stats['raids'] ?? 0) < 3;
+    this.gateHint.setVisible(hint);
+    // It bobs rather than fades, so it can always be read.
+    if (hint) this.gateHint.setY(7 + (this.calm() ? 0 : Math.sin(time / 250) * 2.5));
 
     let i = 0;
     let x = GATE_X + 70;
@@ -590,7 +621,8 @@ export class DungeonScene extends Phaser.Scene {
       why = whyNotBuild(sim, floorIndex, hover, tool.fix);
       cost = buildCost(sim, floorIndex, tool.fix);
       const id = fixtureSprite(tool.fix, false, 1);
-      this.ghost.setTexture(this.tex(id)).setOrigin(0.5, FLOOR / FH).setScale(1 / RES).setVisible(true);
+      this.ghost.setTexture(this.tex(id)).setScale(1 / RES).setVisible(true);
+      this.ghost.setOrigin(0.5, floorOrigin(this.ghost.height));
       this.ghost.setPosition(centerX(hover), floorY(hover));
       this.ghost.setAlpha(why ? 0.3 : 0.6);
     } else if (tool.kind === 'move') {
