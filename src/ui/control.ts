@@ -6,6 +6,7 @@ import { setUi, toast, ui, type Tab } from '../app/store';
 import { play, unlockAudio, configureSound } from '../audio/sfx';
 import { fixtureDef } from '../data';
 import { mapInput } from '../render/scene';
+import { anyModal, closeTopModal } from './modalStack';
 import { hasPile } from '../sim/rooms';
 import type { Action } from '../sim/actions';
 import type { Result, SimEvent } from '../sim/types';
@@ -28,7 +29,7 @@ export function selectFloor(floor: number): void {
 export function openTab(tab: Tab): void {
   const unlocked = game.sim?.s.run.unlocked[`tab.${tab}`] !== undefined;
   if (!unlocked) return;
-  setUi({ tab, sheet: true });
+  setUi({ tab, sheet: true, cell: -1 });
 }
 
 function tapCell(cell: number): void {
@@ -94,14 +95,13 @@ function onKey(e: KeyboardEvent): void {
   if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'Escape') {
-    if (ui.confirm) setUi({ confirm: null });
-    else if (ui.modal) setUi({ modal: null });
-    else if (ui.tool) setUi({ tool: null });
+    if (closeTopModal()) return;
+    if (ui.tool) setUi({ tool: null });
     else if (ui.cell >= 0) setUi({ cell: -1 });
     else setUi({ sheet: false });
     return;
   }
-  if (!game.sim || ui.modal || ui.confirm) return;
+  if (!game.sim || anyModal()) return;
   const k = e.key.toLowerCase();
   if (k === ' ') {
     e.preventDefault();
@@ -128,16 +128,28 @@ function onEvents(events: SimEvent[]): void {
   const sim = game.sim;
   if (!sim) return;
   const floorOf = (party: number): number => sim.s.run.parties.find((p) => p.id === party)?.floor ?? -1;
+  // Unlocks often arrive in bunches: one toast per kind, not one each.
+  const unlocks = events.filter((e): e is Extract<SimEvent, { t: 'unlock' }> => e.t === 'unlock');
+  if (unlocks.length > 0) {
+    play('unlock');
+    const groups: [string, string, string][] = [
+      ['tab.', 'New: ', ''],
+      ['fixture.', 'New to build: ', 'new things to build'],
+      ['upgrade.', 'New permit: ', 'new permits in Upgrades'],
+      ['item.', 'New stock: ', 'new items for the shop'],
+      ['', '', 'new things'],
+    ];
+    const seen = new Set<string>();
+    for (const [prefix, one, many] of groups) {
+      const list = unlocks.filter((e) => !seen.has(e.key) && e.key.startsWith(prefix));
+      for (const e of list) seen.add(e.key);
+      if (list.length === 0) continue;
+      if (prefix === 'tab.' || list.length === 1) for (const e of list) toast('unlock', `${one}${e.name}`, e.what, prefix === 'tab.' ? 7 : 5);
+      else toast('unlock', `${list.length} ${many}`, list.map((e) => e.name).join(', '), 6);
+    }
+  }
   for (const e of events) {
     switch (e.t) {
-      case 'unlock':
-        if (e.key.startsWith('tab.')) toast('unlock', `New: ${e.name}`, e.what, 7);
-        else if (e.key.startsWith('fixture.')) toast('unlock', `New to build: ${e.name}`, e.what, 6);
-        else if (e.key.startsWith('upgrade.')) toast('unlock', `New permit: ${e.name}`, e.what, 5);
-        else if (e.key.startsWith('item.')) toast('unlock', `New stock: ${e.name}`, e.what, 5);
-        else toast('unlock', e.name, e.what, 6);
-        play('unlock');
-        break;
       case 'goal':
         toast('goal', 'Done', e.title, 5);
         play('goal');

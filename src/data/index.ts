@@ -101,7 +101,7 @@ export const achievementDef = byId(ACHIEVEMENTS, 'achievement');
 export const curioDef = byId(CURIOS, 'curio');
 
 export { ACHIEVEMENTS, CHARTERS, CONTRACTS, CURIOS, CURIO_SETS, EVENTS, FIXTURES, GOALS, HEROES, ITEMS, PERKS, TENANTS, TIPS, TRAITS, UNLOCKS, UPGRADES, ZONES };
-export { NEED_TEXT } from './tenants';
+export { NEED_TEXT, TAG_TEXT } from './tenants';
 export { BRANCHES } from './upgrades';
 export { PERK_START } from './prestige';
 export { B, TICKS } from './balance';

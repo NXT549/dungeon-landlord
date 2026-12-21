@@ -106,7 +106,8 @@ export class DungeonScene extends Phaser.Scene {
 
     this.add.image(0, 0, this.tex(`street.${MAP_W}`)).setOrigin(0, 0).setScale(1 / RES).setDepth(0);
     this.gate = this.add.image(GATE_X, STREET_H - 2, this.tex('gate.open')).setOrigin(0.5, 1).setScale(1 / RES).setDepth(3);
-    this.gateHint = this.text(GATE_X, 8, '', 13, '#fff4de').setOrigin(0.5, 0).setDepth(20);
+    // In the sky above the queue, clear of the gate's sign.
+    this.gateHint = this.text(GATE_X + 58, 10, '', 13, '#fff4de').setOrigin(0, 0).setDepth(20);
 
     for (let c = 0; c < CELLS; c++) {
       const x = cellX(c);
@@ -419,7 +420,8 @@ export class DungeonScene extends Phaser.Scene {
       let x = centerX(cell) + 40;
       if (fighting && fighting.floor === floorIndex) {
         cell = fighting.cell;
-        x = centerX(cell) + (cell === t.cell ? 34 : 60);
+        // Squared up to the heroes on the left; neighbours who came to help stand behind.
+        x = cellX(cell) + (cell === t.cell ? 148 : 172);
       }
       const y = floorY(cell);
       const ko = t.ko > 0;
@@ -486,7 +488,8 @@ export class DungeonScene extends Phaser.Scene {
         let x: number;
         let dir: 1 | -1;
         if (fight) {
-          x = cellX(p.cell) + 44 + i * 19;
+          // The front line nearest the tenant, everyone else queuing behind them.
+          x = cellX(p.cell) + 112 - i * 20;
           dir = 1;
         } else {
           x = pos.x - (i - (alive.length - 1) / 2) * 19 * pos.dir;

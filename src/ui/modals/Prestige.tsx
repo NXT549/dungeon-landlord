@@ -122,6 +122,7 @@ export function BetweenRuns() {
               >
                 <span class="card-title">
                   {c.name} {!open && <Stamp kind="dim">Locked</Stamp>}
+                  {charter === c.id && <Stamp kind="good">✓ Chosen</Stamp>}
                 </span>
                 <span class="card-text">{c.blurb}</span>
                 <span class="pros">{c.pros.map((p) => `+ ${p}`).join('\n')}</span>

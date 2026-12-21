@@ -73,7 +73,7 @@ export function toast(kind: ToastKind, title: string, text = '', seconds = 5): v
     return;
   }
   const toasts = [...ui.toasts.filter((t) => t.until > now), { id: toastId++, kind, title, text, until: now + seconds * 1000 }];
-  setUi({ toasts: toasts.slice(-5) });
+  setUi({ toasts: toasts.slice(-4) });
 }
 
 export function dropToast(id: number): void {

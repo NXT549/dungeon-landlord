@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
+import { useEffect, useErrorBoundary, useRef, useState } from 'preact/hooks';
 import { UNLOCKS, ZONES } from '../data';
 import { game } from '../app/game';
 import { dropToast, setUi, ui, type Tab } from '../app/store';
@@ -153,6 +154,22 @@ function TabBar({ phone }: { phone: boolean }) {
   );
 }
 
+/** One broken panel shouldn't take the rest of the interface with it. */
+function Guard({ children, name }: { children: ComponentChildren; name: string }) {
+  const [error, reset] = useErrorBoundary((e: unknown) => console.error(`The ${name} panel failed:`, e));
+  if (error) {
+    return (
+      <div class="panel">
+        <p class="error">This panel tripped over something. The game is still running.</p>
+        <button type="button" class="btn btn-plain" onClick={reset}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
+
 function PanelBody({ phone }: { phone: boolean }) {
   if (ui.cell >= 0) return <RoomCard />;
   switch (ui.tab) {
@@ -214,7 +231,9 @@ function Dungeon() {
         <TabBar phone={phone} />
         <div class="side-body">
           {phone && <MortTip />}
-          <PanelBody phone={phone} />
+          <Guard name={ui.cell >= 0 ? 'room' : ui.tab}>
+            <PanelBody phone={phone} />
+          </Guard>
         </div>
       </aside>
     </div>

@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import { game } from '../app/game';
 import { setUi, toast } from '../app/store';
 import { unlockAudio } from '../audio/sfx';
@@ -19,6 +19,10 @@ export function Title() {
       setError(e instanceof Error ? e.message : 'That save wouldn’t open.');
     }
   };
+  // Debug only: ?debug=1&play=1 skips the title screen, so a reload lands straight back in the game.
+  useEffect(() => {
+    if (game.debug && saved && new URLSearchParams(location.search).has('play')) start(false);
+  }, []);
   return (
     <div class="title-screen">
       <div class="title-card">

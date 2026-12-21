@@ -5,15 +5,21 @@ import { B, eventDef } from '../../data';
 import { game } from '../../app/game';
 import { setUi, toast, ui } from '../../app/store';
 import { choiceCost } from '../../sim/letters';
+import { importCode } from '../../sim/save';
 import { Buy, Sprite } from '../bits';
+import { pushModal } from '../modalStack';
 import { act } from '../control';
 import { clock, gold, num } from '../hooks';
 
 export function Modal({ title, children, onClose, wide = false, kind = '' }: { title: string; children: ComponentChildren; onClose?: () => void; wide?: boolean; kind?: string }) {
   const ref = useRef<HTMLDivElement | null>(null);
+  // The entry keeps pointing at the latest onClose, so Escape always runs the current one.
+  const entry = useRef<{ close?: () => void }>({});
+  entry.current.close = onClose;
   useEffect(() => {
     const el = ref.current?.querySelector<HTMLElement>('button, [href], input, select, textarea');
     el?.focus();
+    return pushModal(entry.current);
   }, []);
   return (
     <div class="modal-back" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
@@ -94,11 +100,21 @@ function SaveTools() {
           type="button"
           class="btn btn-plain"
           disabled={!paste.trim()}
-          onClick={() =>
+          onClick={() => {
+            // Check the code before asking anything: a typo shouldn't get as far as "are you sure?".
+            let what: string;
+            try {
+              const { state } = importCode(paste);
+              what = `It’s ${state.meta.between ? 'between buildings' : `“${state.run.name}”`}, building ${state.meta.runs.length + 1}, with ${gold(state.run.gold)}.`;
+              setError('');
+            } catch (e) {
+              setError(e instanceof Error ? e.message : 'That save code didn’t work.');
+              return;
+            }
             setUi({
               confirm: {
                 title: 'Replace your game?',
-                text: 'The pasted save replaces the one you’re playing now. Export your current save first if you might want it back.',
+                text: `The pasted save replaces the one you’re playing now. ${what} Export your current save first if you might want it back.`,
                 yes: 'Import',
                 danger: true,
                 run: () => {
@@ -113,8 +129,8 @@ function SaveTools() {
                   }
                 },
               },
-            })
-          }
+            });
+          }}
         >
           Import
         </button>

@@ -969,15 +969,17 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: center;
-  min-width: 52px;
-  padding: 4px 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 4px 3px;
   border: 2px solid var(--ink);
   border-bottom: 0;
   border-radius: 8px 8px 0 0;
   background: var(--paper-2);
-  font-size: 0.8em;
+  font-size: 11px;
   font-weight: bold;
   margin-bottom: -2px;
+  white-space: nowrap;
 }
 
 .tab.on {
@@ -1369,23 +1371,24 @@ button.card:hover {
 
 .stock-row,
 .rack-row {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 2px 8px;
+  align-items: start;
   padding: 8px 0;
   border-bottom: 1px dashed var(--line);
 }
 
 .stock-info {
-  flex: 1;
   min-width: 0;
 }
 
 .stock-ctrl {
+  grid-column: 2;
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
 }
 
 .stock-ctrl .row-actions {
@@ -2037,12 +2040,7 @@ button.card:hover {
   }
 
   .tab {
-    min-width: 46px;
-    padding: 3px 6px;
-  }
-
-  .tab-name {
-    font-size: 0.85em;
+    padding: 3px 3px 2px;
   }
 
   .toasts {

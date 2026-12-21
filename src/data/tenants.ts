@@ -435,3 +435,17 @@ export const NEED_TEXT: Record<string, { name: string; met: string; unmet: strin
   traps: { name: 'Traps to tinker with', met: 'A trap to fiddle with', unmet: 'Nothing to fix' },
   space: { name: 'Room to roam', met: 'Plenty of doors', unmet: 'Cramped' },
 };
+
+/** How tags read when a tenant likes or hates them. Species ids read as the species' plural. */
+export const TAG_TEXT: Record<string, string> = {
+  goblinoid: 'goblin types',
+  posh: 'posh types',
+  bones: 'anything bony',
+  beast: 'beasts',
+  fire: 'anything on fire',
+  slimy: 'slimy things',
+  plant: 'plants',
+  construct: 'constructs',
+  undead: 'the undead',
+  noisy: 'noisy neighbours',
+};

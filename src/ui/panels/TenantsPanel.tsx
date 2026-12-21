@@ -1,4 +1,4 @@
-import { B, FIXTURES, NEED_TEXT, tenantDef, traitDef, zoneAt } from '../../data';
+import { B, FIXTURES, NEED_TEXT, TAG_TEXT, TENANTS, tenantDef, traitDef, zoneAt } from '../../data';
 import { game } from '../../app/game';
 import { setUi, ui } from '../../app/store';
 import { rerollCost } from '../../sim/actions';
@@ -38,17 +38,17 @@ function ApplicantCard({ a }: { a: Applicant }) {
           <b>Wants:</b> {def.needs.map((n) => NEED_TEXT[n.id]!.name.toLowerCase()).join(', ')}.{' '}
           {def.likes.length > 0 && (
             <>
-              <b>Likes:</b> {def.likes.map((s) => tenantDef(s).plural).join(', ')}.{' '}
+              <b>Likes:</b> {def.likes.map(who).join(', ')}.{' '}
             </>
           )}
           {def.hates.length > 0 && (
             <>
-              <b>Hates:</b> {def.hates.map((s) => tenantDef(s).plural).join(', ')}.
+              <b>Hates:</b> {def.hates.map(who).join(', ')}.
             </>
           )}
         </div>
         <div class="card-text small muted">
-          Previous address: {a.previous}. Reason for moving: {a.reason}
+          Previous address: {a.previous.replace(/\.$/, '')}. Reason for moving: {a.reason}
         </div>
         <div class="card-meta">
           Offers <b>{pct(a.rent)}</b> of whatever they take · lives on {zoneAt(def.zone).code} or deeper · withdraws in {clock(left)}
@@ -69,6 +69,9 @@ function ApplicantCard({ a }: { a: Applicant }) {
     </div>
   );
 }
+
+/** A species or a tag, as words. */
+const who = (x: string): string => TENANTS.find((t) => t.id === x)?.plural.toLowerCase() ?? TAG_TEXT[x] ?? x;
 
 const LAIRS = new Set(FIXTURES.filter((f) => f.kind === 'lair').map((f) => f.id));
 
