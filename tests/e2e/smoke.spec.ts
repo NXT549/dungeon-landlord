@@ -34,10 +34,23 @@ const raids = (page: Page): Promise<number> => page.evaluate(() => (window as un
 const fixAt = (page: Page, cell: number): Promise<string | null> =>
   page.evaluate((c) => (window as unknown as Debug).dungeon.game.sim.s.run.floors[0]!.rooms[c]!.fix, cell);
 
+/**
+ * How far the page sticks out past the screen. A phone browser widens its layout to fit anything that
+ * sticks out, so innerWidth grows with it; the visual viewport stays the size of the screen.
+ */
+const overflow = (page: Page): Promise<number> =>
+  page.evaluate(() => document.documentElement.scrollWidth - (window.visualViewport?.width ?? window.innerWidth));
+
 async function startNewGame(page: Page): Promise<void> {
   await page.goto('./?debug=1');
   await expect(page.getByRole('heading', { name: 'Dungeon Landlord' })).toBeVisible();
+  expect(await overflow(page), 'title screen wider than the screen').toBeLessThanOrEqual(0);
   await page.getByRole('button', { name: 'New game' }).click();
+  // The Windows exe hands its save copy to every new browser profile, so a later test can find the
+  // last test's game waiting. Start over anyway.
+  const restart = page.getByRole('dialog', { name: 'Start a new game?' });
+  await expect(page.locator('.map canvas').or(restart)).toBeVisible();
+  if (await restart.isVisible()) await restart.getByRole('button', { name: 'Start again' }).click();
   await expect(page.locator('.map canvas')).toBeVisible();
   // Give Phaser a moment to draw its first frame.
   await page.waitForTimeout(500);
@@ -101,8 +114,7 @@ test.describe('phone', () => {
     await page.screenshot({ path: 'test-results/screens/phone-log.png' });
 
     // Nothing should be wider than the screen.
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
+    expect(await overflow(page), 'game screen wider than the screen').toBeLessThanOrEqual(0);
 
     expect(errors, 'console errors').toEqual([]);
   });

@@ -8,6 +8,10 @@ const channel = process.env.PW_CHANNEL ?? 'msedge';
 // Pages host it, so these tests also prove the build has no root-relative paths.
 const BASE = '/games/dungeon-landlord/';
 
+// PW_URL points the same tests at a game that's already being served, such as the Windows exe:
+// `DungeonLandlord.exe --no-window --port 41900`, then PW_URL=http://127.0.0.1:41900/.
+const url = process.env.PW_URL;
+
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 180_000,
@@ -15,15 +19,17 @@ export default defineConfig({
   reporter: [['list']],
   outputDir: 'test-results',
   use: {
-    baseURL: `http://localhost:4173${BASE}`,
+    baseURL: url ?? `http://localhost:4173${BASE}`,
     channel,
     headless: true,
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: `npm run build && npx tsx tools/serve.ts --port 4173 --base ${BASE}`,
-    url: `http://localhost:4173${BASE}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 180_000,
-  },
+  webServer: url
+    ? undefined
+    : {
+        command: `npm run build && npx tsx tools/serve.ts --port 4173 --base ${BASE}`,
+        url: `http://localhost:4173${BASE}`,
+        reuseExistingServer: !process.env.CI,
+        timeout: 180_000,
+      },
 });

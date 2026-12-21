@@ -13,6 +13,7 @@ tenants, traps are fixtures. Design lives in [DESIGN.md](DESIGN.md), player-faci
 | `npm run preview` | Serves `dist/` on http://localhost:4173 |
 | `npm test` | Vitest unit tests (`tests/unit`) |
 | `npm run test:e2e` | Playwright smoke test (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, plays a raid at desktop and phone widths, fails on console errors, writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` to change) and reuses a server already on port 4173 |
+| `npm run exe` | Windows only: builds the game, compiles `release\DungeonLandlord.exe` with it inside, then runs the exe's `--self-test` (see [Windows exe](#windows-exe)) |
 | `npm run sim` | Balance bot: plays the first run and part of the second for 3 seeds, prints pass/fail per pacing target, writes `tools/sim/last-report.md`. `-- --seeds 5 --quick` for a wider, faster pass |
 | `npm run docs` | Rewrites the generated tables in DESIGN.md from `src/data` and the last sim report |
 | `npm run raidlog -- [seed] [minutes]` | Prints a seeded raid log as text |
@@ -72,6 +73,26 @@ tests/unit   Vitest; tests/e2e Playwright
   `style.css`. Panels render inside an error boundary (`Guard`), so one broken panel can't blank the UI.
 - **Dialogs** use `Modal` in `src/ui/modals/Dialogs.tsx`. Each registers in `src/ui/modalStack.ts`, so
   Escape closes the top one and keyboard shortcuts pause while any dialog is open.
+
+## Windows exe
+
+`tools/exe/Launcher.cs` is a small web server with `dist/` embedded as resources. It serves the game
+on 127.0.0.1 (41739 first, then whatever `port.txt` remembers) to an Edge or Chrome `--app` window
+with its own profile in `%LOCALAPPDATA%\DungeonLandlord`, and quits 15 s after the last window closes.
+One copy serves each profile (a named mutex); a second launch brings the window forward. The compiler
+is the one that ships with .NET Framework 4.8, so the C# must stay at version 5 (no `$""`, no `?.`).
+
+`tools/exe/hook.js` is added to `index.html` by the launcher only; the web build never has it. It
+keeps one quiet EventSource open per window (that's how the launcher counts windows), mirrors
+localStorage to `save-copy.txt`, and drives `--self-test`. The mirror carries a timestamp, and the
+copy replaces the browser's storage only when it's newer: a new port or a lost profile gets the
+save back, and an old copy can never roll a game back. The game itself knows nothing about any of
+this; keep it that way.
+
+To check a change: `npm run exe` runs the self-test. For the full smoke test, serve with
+`release\DungeonLandlord.exe --no-window --port 41902 --data <scratch folder>` and run
+`PW_URL=http://127.0.0.1:41902/ npx playwright test`. Always pass a scratch `--data`, so tests never
+touch the real saves.
 
 ## Rules
 

@@ -14,6 +14,7 @@
     "sim": "tsx tools/sim/run.ts",
     "raidlog": "tsx tools/sim/raidlog.ts",
     "docs": "tsx tools/docs.ts",
+    "exe": "tsx tools/exe/build.ts",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json && tsc -p tsconfig.node.json"
   },

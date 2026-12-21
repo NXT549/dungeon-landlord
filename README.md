@@ -49,6 +49,25 @@ npm.cmd install
 npm.cmd run dev
 ```
 
+### On Windows, as one program
+
+```powershell
+npm.cmd run exe
+```
+
+This builds `release\DungeonLandlord.exe` (about 2 MB): the whole game in one file. Copy it anywhere
+and double-click it. The game opens in its own window, with no tabs or address bar, and the program
+quits by itself about 15 seconds after you close the window. Nothing needs installing: it uses the
+Edge that comes with Windows (or Chrome), and it never goes online.
+
+- **Saves** live in `%LOCALAPPDATA%\DungeonLandlord`, apart from your usual browser. The program also
+  keeps a copy there, `save-copy.txt`, and hands it back if the window's own save ever goes missing.
+- **Double-clicking it again** while the game is open brings the window to the front instead of
+  opening a second one.
+- **To start over,** use Settings → Hard reset in the game. Deleting that folder removes everything.
+- **On another PC,** Windows may warn that the program isn't signed: choose *More info*, then *Run
+  anyway*. On the PC that built it, it just runs.
+
 ### Controls
 
 | Key | Does |
@@ -77,6 +96,7 @@ This writes a static site to `dist/` with relative paths, so it runs from any fo
 - **Anywhere else:** any static file server. `npm run preview` serves the build on
   http://localhost:4173, and `npx tsx tools/serve.ts` serves it from a sub-folder
   (http://localhost:4173/games/dungeon-landlord/) the way itch.io and GitHub Pages do.
+- **Windows:** `npm run exe` makes a single exe (see [On Windows, as one program](#on-windows-as-one-program)).
 
 The game saves to the browser's localStorage, so each address keeps its own save. Use Settings → Save
 tools to export a save as text and import it somewhere else.
@@ -90,6 +110,7 @@ no server, no network calls and relative paths only.
 |---|---|
 | `npm test` | Unit tests (Vitest) |
 | `npm run test:e2e` | Browser smoke test (Playwright, uses your installed Edge): builds the game, serves it from a sub-folder, plays a raid at desktop and phone widths, fails on any console error, and saves screenshots to `test-results/screens/` |
+| `npm run exe` | Builds `release\DungeonLandlord.exe` and runs its self-test: a new game in a hidden Edge window |
 | `npm run sim` | Balance bot: plays hours of game in seconds and checks the pacing targets |
 | `npm run docs` | Refreshes the generated tables in DESIGN.md |
 | `npx tsx tools/sim/perf.ts` | Times twelve hours of offline catch-up on a late-game save (target: about two seconds) |

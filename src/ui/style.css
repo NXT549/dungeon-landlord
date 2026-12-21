@@ -1879,6 +1879,14 @@ button.card:hover {
   animation: bob 2.4s ease-in-out infinite;
 }
 
+/* Seven characters are wider than a phone. Let them shrink together rather than push the page sideways:
+   a phone browser would then widen the whole layout, and bottom sheets would slide off the screen. */
+.title-cast .cast {
+  flex: 0 1 auto;
+  min-width: 0;
+  height: auto;
+}
+
 .cast-1 {
   animation-delay: -0.4s;
 }

@@ -645,6 +645,8 @@ Run two floors (real time from its start): 3m 20s, 10m 32s, 27m 06s.
 | One stack for every dialog | Escape used to close only some dialogs, so the next click hit the backdrop of the away report. Now Escape closes the top one, whatever it is |
 | The smoke test serves the build from a sub-folder | That's how itch.io and GitHub Pages host it, so a root-relative path would fail the test instead of a player |
 | Panels sit in an error boundary | One bad panel blanked the whole interface during testing. Now it shows "Try again" and the game keeps running |
+| The Windows exe borrows Edge instead of bundling Electron | 1.9 MB against about 150 MB, and nothing to install: every Windows 10 and 11 PC has Edge, and the C# compiler that builds the launcher. The game runs unchanged in its own app window |
+| The exe keeps its own copy of the save | Browsers file saves under the address, port included, so a forced change of port would look like a wiped game. The copy only wins when it's newer, so it can bring a save back but never roll one back |
 
 ## Ideas backlog
 
