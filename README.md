@@ -2,6 +2,8 @@
 
 > Start with one ale tap. End up owning the map.
 
+**[Play it in your browser](https://nxt549.github.io/dungeon-landlord/)**
+
 An idle tycoon for the browser. You begin by pouring drinks by hand in a failing inn. Managers take
 over the pouring, the inn grows a town, the town gets a guild, the guild reopens the dungeon, and by
 then the neighbours have noticed you. Buy them out, or send the guild round.
