@@ -1,6 +1,6 @@
 /** The business side of the screen: Mort's next job, one district's businesses and their improvements. */
 import { game } from '../../app/game';
-import { setUi, ui } from '../../app/store';
+import { ui, type Screen } from '../../app/store';
 import { B, BUSINESSES, MORT, bizDef, layerDef } from '../../data';
 import type { BusinessDef, LayerId } from '../../data/types';
 import {
@@ -11,10 +11,7 @@ import {
   isOpen,
   layerOpen,
   managed,
-  might,
-  milestoneAt,
   milestonesPassed,
-  milestoneText,
   owned,
   payout,
   rateOf,
@@ -22,14 +19,15 @@ import {
 import { currentGoal, openUpgrades, progressOf } from '../../sim/progress';
 import { rivalsOpen } from '../../sim/rivals';
 import { stewardReady } from '../../sim/steward';
-import type { Line } from '../../sim/types';
-import { DungeonPanel } from './DungeonPanel';
-import { RivalsPanel } from './RivalsPanel';
+import type { Line, Sim } from '../../sim/types';
+import { DungeonHead, DungeonPanel } from './DungeonPanel';
+import { RivalsHead, RivalsPanel } from './RivalsPanel';
 import { RaidBanner } from './WarParts';
-import { breakdown, CycleFill, earnedToOpen, Teaser } from './parts';
-import { BizIcon, Gold, Meter, Portrait } from '../bits';
-import { act, BUY_MODES, shownLayer } from '../control';
+import { breakdown, BuyModes, Cycle, DeedBand, DeedPicture, earnedToOpen, Hire, Hired, NextMark, PageHead, Teaser } from './parts';
+import { Bust, Gold, Meter, Subject } from '../bits';
+import { act, shownLayer } from '../control';
 import { num } from '../hooks';
+import { Icon } from '../Icon';
 
 /** What a town business does for the inn, in words. */
 function boostText(b: BusinessDef, have: number): string {
@@ -46,36 +44,26 @@ function Business({ b }: { b: BusinessDef }) {
   const n = buyCount(sim, b.id, ui.buy);
   const cost = costOf(sim, b.id, n);
   const canBuy = sim.s.run.gold >= cost;
-  const marks = milestonesPassed(have);
-  const prev = marks === 0 ? 0 : milestoneAt(marks - 1);
-  const next = milestoneAt(marks);
   const seconds = cycleSeconds(sim, b);
   const lines: Line[] = [];
   const pay = payout(sim, b, lines);
-  const idle = !auto && have > 0 && sim.s.run.timers[b.id] === undefined;
   const tap = (): void => void act({ do: 'tap', biz: b.id });
   const m = b.manager;
   return (
     <article class={`biz ${have === 0 ? 'unbought' : ''}`} style={{ '--c': b.color }}>
-      <div class="biz-title">
-        <h3>{b.name}</h3>
-        <span class="biz-time">{seconds < 0.3 ? 'non-stop' : `every ${seconds < 10 ? Number(seconds.toFixed(1)) : Math.round(seconds)}s`}</span>
-      </div>
-      <button type="button" class={`biz-icon ${idle ? 'idle' : ''}`} onClick={tap} aria-label={`${b.verb}: ${b.name}, you own ${have}`}>
-        {b.icon ? <BizIcon icon={b.icon} /> : <Portrait art={b.art!} size={52} />}
-        <span class="biz-owned">{have}</span>
-      </button>
+      <DeedBand b={b} have={have} seconds={seconds} />
+      <DeedPicture
+        b={b}
+        have={have}
+        idle={!auto && have > 0 && sim.s.run.timers[b.id] === undefined}
+        tap={tap}
+        label={`${b.verb}: ${b.name}, you own ${have}`}
+      />
       <div class="biz-main">
-        <button type="button" class="cycle" onClick={tap} tabIndex={-1} aria-hidden="true" title={have > 0 ? breakdown(lines) : b.blurb}>
-          <CycleFill b={b} />
-          <span class="cycle-text">{have === 0 ? b.blurb : seconds < 0.3 ? <><Gold n={pay / seconds} /> a second</> : <Gold n={pay} sign="+" />}</span>
-        </button>
-        <div class="biz-mark">
-          <Meter value={have - prev} max={next - prev} label={`${have} of ${next} towards ${milestoneText(marks)}`} />
-          <span>
-            {next}: <b>{milestoneText(marks)}</b>
-          </span>
-        </div>
+        <Cycle b={b} tap={tap} title={have > 0 ? breakdown(lines) : b.blurb} words={have === 0}>
+          {have === 0 ? b.blurb : seconds < 0.3 ? <><Gold n={pay / seconds} />/s</> : <Gold n={pay} sign="+" />}
+        </Cycle>
+        <NextMark have={have} what="Own" />
       </div>
       <button type="button" class={`buy ${canBuy ? 'can' : ''}`} aria-disabled={!canBuy} onClick={() => act({ do: 'buy', biz: b.id, mode: ui.buy })}>
         <span class="buy-n">Buy {n}</span>
@@ -83,39 +71,21 @@ function Business({ b }: { b: BusinessDef }) {
           <Gold n={cost} />
         </span>
       </button>
-      {b.boost && <p class="biz-boost">{boostText(b, have)}</p>}
-      {b.might && (
+      {b.boost && (
         <p class="biz-boost">
-          +{num(b.might)} Might each{have > 0 && `, ${num(b.might * have * B.milestoneProfit ** Math.floor(marks / 2))} in all`}
+          <Icon name="up" size={13} /> {boostText(b, have)}
         </p>
       )}
-      {m && (auto ? (
-        <div class="manager hired">
-          <Portrait art={m.art} size={34} />
-          <span>
-            <b>{m.name}</b> runs this
-          </span>
-        </div>
-      ) : (
-        have > 0 && (
-          <button
-            type="button"
-            class={`manager hire ${sim.s.run.gold >= m.cost ? 'can' : ''}`}
-            aria-disabled={sim.s.run.gold < m.cost}
-            title={m.blurb}
-            onClick={() => act({ do: 'hire', biz: b.id })}
-          >
-            <Portrait art={m.art} size={34} />
-            <span>
-              Hire <b>{m.name}</b>, {m.title}
-              <small>Runs it for you</small>
-            </span>
-            <span class="buy-cost">
-              <Gold n={m.cost} />
-            </span>
-          </button>
-        )
-      ))}
+      {b.might && (
+        <p class="biz-boost">
+          <Icon name="swords" size={14} /> +{num(b.might)} Might each
+          {have > 0 && `, ${num(b.might * have * B.milestoneProfit ** Math.floor(milestonesPassed(have) / 2))} in all`}
+        </p>
+      )}
+      {m && auto && <Hired who={m}>runs this</Hired>}
+      {m && !auto && have > 0 && (
+        <Hire who={m} can={sim.s.run.gold >= m.cost} does="Runs it for you" hire={() => act({ do: 'hire', biz: b.id })} />
+      )}
     </article>
   );
 }
@@ -126,39 +96,27 @@ function Steward({ layer }: { layer: LayerId }) {
   const who = layerDef(layer).steward;
   const on = sim.s.run.stewards[layer];
   if (!who || (on === undefined && !stewardReady(sim, layer))) return null;
-  const can = on !== undefined || sim.s.run.gold >= who.cost;
+  const toggle = (): void => void act({ do: 'steward', layer });
+  if (on === undefined) return <Hire who={who} can={sim.s.run.gold >= who.cost} does="Buys levels for you" hire={toggle} wide />;
   return (
     <button
       type="button"
-      class={`steward ${on === undefined ? `manager hire ${can ? 'can' : ''}` : on ? 'manager hired' : 'manager hire'}`}
-      aria-disabled={!can}
+      class={`manager steward ${on ? 'hired' : 'hire'}`}
       aria-pressed={on}
       title={`${who.blurb}\nBuys a level whenever it costs under ${Math.round(B.stewardShare * 100)}% of your gold. Doesn’t shop while you’re away.`}
-      onClick={() => act({ do: 'steward', layer })}
+      onClick={toggle}
     >
-      <Portrait art={who.art} size={34} />
+      <Bust art={who.art} />
       <span>
-        {on === undefined ? (
-          <>
-            Hire <b>{who.name}</b>, {who.title}
-            <small>Buys levels for you</small>
-          </>
-        ) : (
-          <>
-            <b>{who.name}</b> {on ? 'is buying levels' : 'is waiting'}
-            <small>{on ? 'Tap to stop' : 'Tap to start again'}</small>
-          </>
-        )}
+        <b>{who.name}</b> {on ? 'is buying levels' : 'is waiting'}
+        <small>{on ? 'Tap to stop' : 'Tap to start again'}</small>
       </span>
-      {on === undefined && (
-        <span class="buy-cost">
-          <Gold n={who.cost} />
-        </span>
-      )}
+      <span class={`switch ${on ? 'on' : ''}`} aria-hidden="true" />
     </button>
   );
 }
 
+/** Mort's next job, off the top of the pile. */
 function Goal() {
   const sim = game.sim!;
   const g = currentGoal(sim);
@@ -166,17 +124,17 @@ function Goal() {
   const p = progressOf(sim, g.done);
   return (
     <section class="goal">
-      <Portrait art={MORT} size={48} />
+      <Bust art={MORT} size={72} />
       <div>
-        <div class="goal-title">
-          <b>{g.title}</b>
-          <span class="goal-reward">
-            <Gold n={g.reward} sign="+" />
-          </span>
-        </div>
+        <small class="goal-from">Mort would like you to</small>
+        <h3>{g.title}</h3>
         <p>{g.hint}</p>
         <Meter value={p.have} max={p.need} label={g.title} />
       </div>
+      <span class="goal-reward" title="What it pays when it’s done">
+        <small>Reward</small>
+        <Gold n={g.reward} />
+      </span>
     </section>
   );
 }
@@ -192,6 +150,7 @@ function Improvements({ layer }: { layer: LayerId | 'war' }) {
         const can = sim.s.run.gold >= u.cost;
         return (
           <button key={u.id} type="button" class={`improvement ${can ? 'can' : ''}`} aria-disabled={!can} title={u.blurb} onClick={() => act({ do: 'upgrade', id: u.id })}>
+            <Subject effect={u.effects[0]} layer={layer} />
             <span>
               <b>{u.name}</b>
               <small>{u.desc}</small>
@@ -206,38 +165,65 @@ function Improvements({ layer }: { layer: LayerId | 'war' }) {
   );
 }
 
-/** Each district's heading line, and what's still to come after it. */
+const staffPay = (sim: Sim, layer: LayerId): number =>
+  BUSINESSES.reduce((n, b) => n + (b.layer === layer && available(sim, b) && managed(sim, b.id) ? rateOf(sim, b) : 0), 0);
+
+/** The top of whichever page is open. */
+function Head({ page }: { page: Screen }) {
+  const sim = game.sim!;
+  if (page === 'rivals') return <RivalsHead />;
+  if (page === 'dungeon') return <DungeonHead />;
+  const rate = staffPay(sim, page);
+  return (
+    <PageHead page={page} title={layerDef(page).title}>
+      {rate > 0 ? `Staff bring in ${num(rate)} gold a second` : 'Nobody works here but you'}
+    </PageHead>
+  );
+}
+
+/** A district's businesses, and what's still to come after them. */
 function District({ layer }: { layer: LayerId }) {
   const sim = game.sim!;
   const here = BUSINESSES.filter((b) => b.layer === layer && available(sim, b));
-  const open = here.filter((b) => isOpen(sim, b.id));
   const locked = here.find((b) => !isOpen(sim, b.id));
-  const rate = here.reduce((n, b) => n + (managed(sim, b.id) ? rateOf(sim, b) : 0), 0);
-  const staff = rate > 0 ? `Staff bring in ${num(rate)} gold a second` : 'Nobody works here but you';
   const firstOf = (id: LayerId): BusinessDef | undefined => BUSINESSES.find((b) => b.layer === id);
   return (
     <>
-      <div class="inn-head">
-        <div>
-          <h2>{layerDef(layer).title}</h2>
-          <small>{layer === 'guild' ? `${staff}. Might: ${num(might(sim))}.` : staff}</small>
-        </div>
-        <div class="buy-modes" role="group" aria-label="How many to buy">
-          {BUY_MODES.map((m) => (
-            <button key={m.id} type="button" class={ui.buy === m.id ? 'on' : ''} aria-pressed={ui.buy === m.id} onClick={() => setUi({ buy: m.id })}>
-              {m.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      <BuyModes />
       <Steward layer={layer} />
-      {open.map((b) => (
-        <Business key={b.id} b={b} />
-      ))}
-      {locked && <Teaser name={locked.name} need={earnedToOpen(locked)} note={`Opens once you’ve earned ${num(earnedToOpen(locked) ?? 0)} gold.`} />}
-      {layer === 'inn' && !locked && !layerOpen(sim, 'town') && <Teaser name="The Town" need={earnedToOpen(firstOf('town'))} note="Market, smithy, apothecary and bank. Each one is good for the inn." />}
-      {layer === 'town' && !layerOpen(sim, 'guild') && <Teaser name="The Guild" need={earnedToOpen(firstOf('guild'))} note="Adventurers for hire. They run errands and add Might." />}
-      {layer === 'guild' && !layerOpen(sim, 'dungeon') && <Teaser name="The Dungeon" need={earnedToOpen(firstOf('dungeon'))} note="Your dungeon, reopened. Post quests on its floors." />}
+      {here.map((b) => isOpen(sim, b.id) && <Business key={b.id} b={b} />)}
+      {locked && (
+        <Teaser
+          name={locked.name}
+          b={locked}
+          need={earnedToOpen(locked)}
+          note={`Opens once you’ve earned ${num(earnedToOpen(locked) ?? 0)} gold.`}
+        />
+      )}
+      {layer === 'inn' && !locked && !layerOpen(sim, 'town') && (
+        <Teaser
+          name="The Town"
+          badge="town"
+          need={earnedToOpen(firstOf('town'))}
+          note="Market, smithy, apothecary and bank. Each one is good for the inn."
+        />
+      )}
+      {layer === 'town' && !layerOpen(sim, 'guild') && (
+        <Teaser
+          name="The Guild"
+          badge="guild"
+          need={earnedToOpen(firstOf('guild'))}
+          note="Adventurers for hire. They run errands and add Might."
+        />
+      )}
+      {layer === 'guild' && !layerOpen(sim, 'dungeon') && (
+        <Teaser
+          name="The Dungeon"
+          badge="dungeon"
+          need={earnedToOpen(firstOf('dungeon'))}
+          note="Your dungeon, reopened. Post quests on its floors."
+        />
+      )}
     </>
   );
 }
@@ -248,6 +234,7 @@ export function BusinessPanel() {
   return (
     <div class="inn">
       <RaidBanner />
+      <Head page={layer} />
       <Goal />
       {layer === 'rivals' ? (
         <>
@@ -257,7 +244,14 @@ export function BusinessPanel() {
       ) : (
         <>
           {layer === 'dungeon' ? <DungeonPanel /> : <District layer={layer} />}
-          {layer === 'dungeon' && !rivalsOpen(sim) && <Teaser name="Rivals" need={B.rivalsOpen} note="Five businesses hold the rest of the map. They’ll notice you." />}
+          {layer === 'dungeon' && !rivalsOpen(sim) && (
+            <Teaser
+              name="Rivals"
+              badge="rivals"
+              need={B.rivalsOpen}
+              note="Five businesses hold the rest of the map. They’ll notice you."
+            />
+          )}
           <Improvements layer={layer} />
           <p class="foot">
             Every {B.milestoneEvery} more past {B.milestones.at(-1)} is another milestone.

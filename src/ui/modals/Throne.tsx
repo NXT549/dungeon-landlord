@@ -3,6 +3,7 @@ import { game } from '../../app/game';
 import { setUi, ui, type ThroneTab } from '../../app/store';
 import { ACHIEVEMENTS, B, PERKS, perkDef } from '../../data';
 import { canAbdicate, crownsFor, earnedToAbdicate, hasPerk, perkBlocked, unspent } from '../../sim/prestige';
+import { Badge } from '../art/Badge';
 import { Meter } from '../bits';
 import { act } from '../control';
 import { clock, num } from '../hooks';
@@ -26,7 +27,10 @@ function Reign() {
         {percent(B.crownProfit * meta.crowns)}.
       </p>
       <p class="throne-gain">
-        <Icon name="legend" size={26} /> {num(gain)} Crowns for this reign
+        <Badge name="crown" size={64} />
+        <span>
+          <b>{num(gain)}</b> Crowns for this reign
+        </span>
       </p>
       {!can && (
         <>
@@ -80,7 +84,18 @@ function Perks() {
                 {locked && ` Needs ${perkDef(p.needs!).name}.`}
               </small>
             </span>
-            <span class="perk-cost">{owned ? 'Yours' : `${p.cost} Crowns`}</span>
+            <span class="perk-cost">
+              {owned ? (
+                <>
+                  <Icon name="check" size={16} /> Yours
+                </>
+              ) : (
+                <>
+                  <Badge name="crown" size={24} /> {p.cost}
+                  <span class="sr"> Crowns</span>
+                </>
+              )}
+            </span>
           </button>
         );
       })}
@@ -103,7 +118,7 @@ function Records() {
           const done = meta.achievements.includes(a.id);
           return (
             <li key={a.id} class={done ? 'done' : ''}>
-              <Icon name={done ? 'check' : 'box'} size={14} />
+              {done ? <Badge name="medal" size={30} /> : <Icon name="box" size={20} />}
               <span>
                 <b>{a.name}</b>
                 <small>{a.desc}</small>
@@ -143,7 +158,7 @@ const TABS: { id: ThroneTab; name: string }[] = [
 export function ThroneDialog() {
   if (!game.sim) return null;
   return (
-    <Modal title="The throne" onClose={() => setUi({ modal: null })}>
+    <Modal title="The throne" picture="throne" onClose={() => setUi({ modal: null })}>
       <div class="tactics" role="group" aria-label="Throne pages">
         {TABS.map((t) => (
           <button key={t.id} type="button" class={ui.throne === t.id ? 'on' : ''} aria-pressed={ui.throne === t.id} onClick={() => setUi({ throne: t.id })}>
@@ -163,9 +178,9 @@ export function CrownedDialog() {
   const { run, meta, tick } = sim.s;
   const close = (): void => setUi({ modal: null });
   return (
-    <Modal title="Crowned" onClose={close}>
+    <Modal title="Crowned" picture="throne" onClose={close}>
       <p class="throne-gain">
-        <Icon name="legend" size={34} /> The whole map is yours.
+        <Badge name="crown" size={72} /> The whole map is yours.
       </p>
       <p>
         Twenty-four regions, one landlord. It took {run.n === 1 ? 'one reign' : `${run.n} reigns`} and {clock((meta.crowned ?? tick) / B.TPS)} of trading. Mort

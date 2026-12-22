@@ -2,14 +2,20 @@
 import { game } from '../../app/game';
 import { setUi, ui } from '../../app/store';
 import { B, REGIONS, RIVALS, TERRAIN_BONUS, regionDef } from '../../data';
-import type { RegionDef, RivalDef } from '../../data/types';
+import type { RegionDef, RivalDef, RivalId } from '../../data/types';
 import { freeMight, might } from '../../sim/business';
 import { feeOf, holdingOut, holds, priceOf, reachable, regionsOf, snub } from '../../sim/rivals';
 import { warOpen } from '../../sim/war';
-import { Gold, Meter } from '../bits';
+import { Badge } from '../art/Badge';
+import { Print } from '../art/Textures';
+import { Bust, Gold, Meter } from '../bits';
 import { act } from '../control';
 import { num } from '../hooks';
-import { Teaser } from './parts';
+import { Icon } from '../Icon';
+import { Postcard } from '../map/Postcard';
+import { Emblem } from '../map/seats';
+import { still } from '../still';
+import { PageHead, Teaser } from './parts';
 import { AttackPlanner, Campaign, Marshal } from './WarParts';
 
 /** What the price war in progress has left, if there is one. */
@@ -21,6 +27,7 @@ function PriceWar() {
   const left = Math.ceil(war.left / B.TPS);
   return (
     <section class="price-war">
+      <Badge name="town" size={34} />
       <b>Price war in {r.name}</b>
       <span>{left}s left</span>
       <Meter value={total - left} max={total} label={`Price war in ${r.name}`} />
@@ -45,12 +52,18 @@ function Region({ r }: { r: RegionDef }) {
   const planning = ui.attack === r.id && near && warOpen(sim) && !marching;
   return (
     <div class={`region ${picked ? 'picked' : ''}`}>
+      <Postcard region={r.id} terrain={r.terrain} />
       <span class="region-name">
         <b>{r.name}</b>
         <small>{TERRAIN_BONUS[r.terrain].desc}</small>
         {near && stubborn && (
           <small>
             Then <Gold n={price} /> to buy.
+          </small>
+        )}
+        {picked && r.sight && (
+          <small class="region-sight">
+            {r.sight.name}. {r.sight.text}
           </small>
         )}
       </span>
@@ -74,13 +87,20 @@ function Region({ r }: { r: RegionDef }) {
       )}
       {near && warOpen(sim) && !fighting && (
         <button type="button" class={`region-attack ${planning ? 'on' : ''}`} aria-expanded={planning} disabled={marching} onClick={() => setUi({ attack: planning ? null : r.id })}>
-          {marching ? 'Marching' : 'Attack'}
+          <Icon name="swords" size={14} /> {marching ? 'Marching' : 'Attack'}
         </button>
       )}
       {planning && <AttackPlanner region={r.id} />}
     </div>
   );
 }
+
+/** A rival's mark, as it's printed on their flags. */
+const Mark = still<{ id: RivalId }>(({ id }) => (
+  <svg class="mark" viewBox="-5.5 -5.5 11 11" width="22" height="22" aria-hidden="true">
+    <Emblem id={id} />
+  </svg>
+));
 
 function Rival({ rival }: { rival: RivalDef }) {
   const sim = game.sim!;
@@ -93,18 +113,33 @@ function Rival({ rival }: { rival: RivalDef }) {
   return (
     <article class={`rival ${left.length === 0 ? 'beaten' : ''}`} style={{ '--c': rival.color }}>
       <header>
+        <Print weave="check" scale={2} />
+        <Mark id={rival.id} />
         <h3>{rival.name}</h3>
-        <span title="Regions you’ve taken from them">
-          {theirs.length - left.length} of {theirs.length} yours
+        <span class="pips" title="Regions you’ve taken from them">
+          {theirs.map((r) => (
+            <i key={r.id} class={holds(sim, r.id) ? 'on' : ''} />
+          ))}
+          <span>
+            {theirs.length - left.length} of {theirs.length}
+            <span class="sr"> yours</span>
+          </span>
         </span>
       </header>
-      {left.length === 0 ? (
-        <p>Bought out. Everything earns ×{B.provinceProfit} for it.</p>
-      ) : (
+      <div class="rival-who">
+        {rival.art && <Bust art={rival.art} size={76} />}
+        <p>
+          <b>{rival.leader}</b>
+          {left.length === 0 ? `Bought out. Everything earns ×${B.provinceProfit} for it.` : rival.habit}
+        </p>
+        {left.length === 0 && (
+          <span class="stamp" aria-hidden="true">
+            Sold
+          </span>
+        )}
+      </div>
+      {left.length > 0 && (
         <>
-          <p>
-            <b>{rival.leader}.</b> {rival.habit}
-          </p>
           {refusal && <p class="rival-refusal">{refusal}</p>}
           {shown.map((r) => (
             <Region key={r.id} r={r} />
@@ -118,9 +153,16 @@ function Rival({ rival }: { rival: RivalDef }) {
   );
 }
 
+export function RivalsHead() {
+  return (
+    <PageHead page="rivals" title="Rivals">
+      You hold {game.sim!.s.run.regions.length + 1} of {REGIONS.length} regions
+    </PageHead>
+  );
+}
+
 export function RivalsPanel() {
   const sim = game.sim!;
-  const held = sim.s.run.regions.length;
   // Those you can deal with first, the beaten last.
   const rank = (v: RivalDef): number => {
     const left = regionsOf(v.id).filter((r) => !holds(sim, r.id));
@@ -129,14 +171,7 @@ export function RivalsPanel() {
   const list = RIVALS.filter((v) => v.id !== 'you').sort((a, b) => rank(a) - rank(b));
   return (
     <>
-      <div class="inn-head">
-        <div>
-          <h2>Rivals</h2>
-          <small>
-            You hold {held + 1} of {REGIONS.length} regions. Each one you buy raises everything you earn by {Math.round((B.regionProfit - 1) * 100)}%.
-          </small>
-        </div>
-      </div>
+      <p class="page-note">Each region you buy raises everything you earn by {Math.round((B.regionProfit - 1) * 100)}%.</p>
       {warOpen(sim) && (
         <p class="war-state">
           <span title="Guild members, less those on contracts, campaigns or laid up hurt">
@@ -154,7 +189,14 @@ export function RivalsPanel() {
       {list.map((v) => (
         <Rival key={v.id} rival={v} />
       ))}
-      {!warOpen(sim) && <Teaser name="War" need={B.warOpens} note="Cheaper than buying, if your guild is up to it. It also gets past a rival who won’t talk." />}
+      {!warOpen(sim) && (
+        <Teaser
+          name="War"
+          badge="war"
+          need={B.warOpens}
+          note="Cheaper than buying, if your guild is up to it. It also gets past a rival who won’t talk."
+        />
+      )}
     </>
   );
 }

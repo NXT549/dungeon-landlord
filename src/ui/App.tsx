@@ -1,7 +1,8 @@
-import { useEffect, useErrorBoundary, useState } from 'preact/hooks';
+import { useEffect, useErrorBoundary, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { game } from '../app/game';
-import { dropToast, setUi, ui, type Screen } from '../app/store';
+import { reducedMotion } from '../app/settings';
+import { dropToast, setUi, ui, type Screen, type ToastKind } from '../app/store';
 import { BUSINESSES, CLERK, LAYERS, REGIONS } from '../data';
 import { costOf, isOpen, managed, owned } from '../sim/business';
 import { openUpgrades } from '../sim/progress';
@@ -9,12 +10,15 @@ import { questSlots, questsActive } from '../sim/quests';
 import { feeOf, holdingOut, holds, priceOf, reachable, snub } from '../sim/rivals';
 import { stewardReady } from '../sim/steward';
 import { openScreens, shownLayer, wireControls } from './control';
-import { useRefresh } from './hooks';
-import { Icon, type IconName } from './Icon';
+import { Badge, type BadgeName } from './art/Badge';
+import { Textures } from './art/Textures';
+import { useRefresh, useSoon } from './hooks';
+import { Icon } from './Icon';
 import { KingdomMap } from './map/KingdomMap';
 import { AwayDialog, ConfirmDialog, HelpDialog, SettingsDialog } from './modals/Dialogs';
 import { CrownedDialog, ThroneDialog } from './modals/Throne';
 import { BusinessPanel } from './panels/BusinessPanel';
+import { Paused } from './still';
 import { Title } from './Title';
 import { TopBar } from './TopBar';
 
@@ -48,8 +52,6 @@ function Guard({ children, name }: { children: ComponentChildren; name: string }
 /** Every tab, open or not, so you can see where this is going. */
 const SCREENS: { id: Screen; name: string }[] = [...LAYERS, { id: 'rivals', name: 'Rivals' }];
 
-const TAB_ICONS: Record<Screen, IconName> = { inn: 'tenants', town: 'shop', guild: 'raid', dungeon: 'death', rivals: 'fame' };
-
 /** Whether a tab wants you: something new to pay for, or a quest waiting to be posted. */
 function wants(layer: Screen): boolean {
   const sim = game.sim!;
@@ -78,19 +80,44 @@ function wants(layer: Screen): boolean {
   });
 }
 
+interface TabProps {
+  badge: BadgeName;
+  name: string;
+  on: boolean;
+  wants?: boolean;
+  open: () => void;
+  class?: string;
+}
+
+function Tab({ badge, name, on, wants: calls = false, open, class: cls = '' }: TabProps) {
+  return (
+    <button type="button" class={`${cls} ${on ? 'on' : ''}`} aria-pressed={on} onClick={open}>
+      <Badge name={badge} />
+      <span>{name}</span>
+      {calls && <i class="dot" title="Something to buy" />}
+    </button>
+  );
+}
+
 function Realm() {
   const phone = useMedia('(max-width: 820px)');
-  const showMap = !phone || ui.tab === 'map';
   const showPanel = !phone || ui.tab === 'panel';
+  // Drawing the kingdom is the slowest thing here, so everything else goes first, and on a phone it's kept once
+  // drawn, and only put out of sight.
+  const showMap = useSoon(!phone || ui.tab === 'map');
+  const drawn = useRef(false);
+  drawn.current ||= showMap;
   const sim = game.sim!;
   const shown = shownLayer(sim);
   return (
     <div class={`game ${phone ? 'phone' : 'desktop'}`}>
       <TopBar />
       <main class="main">
-        {showMap && (
+        {drawn.current && (
           <Guard name="map">
-            <KingdomMap />
+            <Paused when={!showMap}>
+              <KingdomMap hidden={!showMap} />
+            </Paused>
           </Guard>
         )}
         {showPanel && (
@@ -99,13 +126,19 @@ function Realm() {
               <nav class="layers" aria-label="Your businesses">
                 {SCREENS.map((l) =>
                   openScreens(sim).includes(l.id) ? (
-                    <button key={l.id} type="button" class={`layer ${shown === l.id ? 'on' : ''}`} aria-pressed={shown === l.id} onClick={() => setUi({ layer: l.id })}>
-                      {l.name}
-                      {shown !== l.id && wants(l.id) && <i class="dot" title="Something to buy" />}
-                    </button>
+                    <Tab
+                      key={l.id}
+                      class="layer"
+                      badge={l.id}
+                      name={l.name}
+                      on={shown === l.id}
+                      wants={shown !== l.id && wants(l.id)}
+                      open={() => setUi({ layer: l.id })}
+                    />
                   ) : (
                     <span key={l.id} class="layer" title={`${l.name}: earn more to open it`}>
-                      <Icon name="lock" size={11} /> {l.name}
+                      <Icon name="lock" size={20} />
+                      <span>{l.name}</span>
                     </span>
                   ),
                 )}
@@ -123,25 +156,17 @@ function Realm() {
         <nav class="bottom-tabs" aria-label="Screens">
           {SCREENS.filter((l) => openScreens(sim).includes(l.id)).map((l) => {
             const on = ui.tab === 'panel' && shown === l.id;
-            return (
-              <button key={l.id} type="button" class={on ? 'on' : ''} aria-pressed={on} onClick={() => setUi({ tab: 'panel', layer: l.id })}>
-                <Icon name={TAB_ICONS[l.id]} size={20} />
-                <span>
-                  {l.name}
-                  {!on && wants(l.id) && <i class="dot" title="Something to buy" />}
-                </span>
-              </button>
-            );
+            const open = (): void => setUi({ tab: 'panel', layer: l.id });
+            return <Tab key={l.id} badge={l.id} name={l.name} on={on} wants={!on && wants(l.id)} open={open} />;
           })}
-          <button type="button" class={ui.tab === 'map' ? 'on' : ''} aria-pressed={ui.tab === 'map'} onClick={() => setUi({ tab: 'map' })}>
-            <Icon name="map" size={20} />
-            <span>Map</span>
-          </button>
+          <Tab badge="map" name="Map" on={ui.tab === 'map'} open={() => setUi({ tab: 'map' })} />
         </nav>
       )}
     </div>
   );
 }
+
+const NOTICES: Record<ToastKind, BadgeName> = { goal: 'goal', milestone: 'house', unlock: 'key', info: 'letter', error: 'trouble' };
 
 function Toasts() {
   const now = Date.now();
@@ -150,8 +175,11 @@ function Toasts() {
     <div class="toasts" aria-live="polite">
       {list.map((t) => (
         <div key={t.id} class={`toast toast-${t.kind}`} onClick={() => dropToast(t.id)} role="status">
-          <b>{t.title}</b>
-          {t.text && <span>{t.text}</span>}
+          <Badge name={NOTICES[t.kind]} size={28} />
+          <div>
+            <b>{t.title}</b>
+            {t.text && <span>{t.text}</span>}
+          </div>
         </div>
       ))}
     </div>
@@ -161,8 +189,11 @@ function Toasts() {
 export function App() {
   useRefresh();
   useEffect(() => wireControls(), []);
+  const calm = reducedMotion(game.settings);
+  useLayoutEffect(() => void document.documentElement.classList.toggle('calm', calm), [calm]);
   return (
     <>
+      <Textures />
       {game.sim ? <Realm /> : <Title />}
       {game.sim && <AwayDialog />}
       {ui.modal === 'throne' && <ThroneDialog />}

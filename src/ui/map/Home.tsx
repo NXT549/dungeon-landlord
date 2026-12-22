@@ -1,331 +1,207 @@
 /**
- * Your patch: an inn that grows as you buy, customers on the road, and the plots that later layers
- * will build on. Coordinates are relative to the inn's front door.
+ * Your own patch: the inn and its yard, the town, the guild, and the dungeon's front door, each as far along
+ * as you are. Places are measured from the inn's step. None of it moves (see Bustle.tsx), so it's drawn again
+ * only when something gets built.
  */
-import { useEffect, useState } from 'preact/hooks';
-import { game } from '../../app/game';
-import { reducedMotion } from '../../app/settings';
-import { BUSINESSES } from '../../data';
+import type { JSX } from 'preact';
+import { BUSINESSES, REGIONS } from '../../data';
+import type { LayerId } from '../../data/types';
 import { owned } from '../../sim/business';
-import { num } from '../hooks';
-import { House, INK, Shade } from './scenery';
+import type { Sim } from '../../sim/types';
+import { Line } from '../art/Line';
+import { C } from '../art/palette';
+import { still } from '../still';
+import { Bandstand, BeerTable, Inn, grandeur, type InnProps } from './Inn';
+import { Piece, Shade, type PieceId } from './pieces';
+import { GuildHall, Mouth, Plot, Shop } from './Town';
 
-/** How grand the building is, from the total number of things you own. */
-const grandeur = (total: number): number => (total >= 150 ? 3 : total >= 60 ? 2 : total >= 15 ? 1 : 0);
+export const home = REGIONS.find((r) => r.id === 'home')!;
 
-const CREAM = '#fff6e3';
-const CREAM_DARK = '#dfcaa8';
-const RED = '#d8432b';
-const RED_DARK = '#a5301d';
-const YELLOW = '#f2b632';
-
-/** A name plate, as printed on the board. */
-const Plate = ({ x, y, w, text }: { x: number; y: number; w: number; text: string }) => (
-  <g transform={`translate(${x} ${y})`}>
-    <rect x={-w / 2} y="-6" width={w} height="11.5" fill={INK} />
-    <text y="2.6" text-anchor="middle" font-size="8" font-weight="700" fill="#fffaf0">
-      {text}
-    </text>
-  </g>
-);
-
-const Window = ({ x, y, lit }: { x: number; y: number; lit: boolean }) => <path d={`M${x} ${y + 7}v-7h6v7z`} fill={lit ? YELLOW : '#3f5f6b'} />;
-
-function Inn({ moving }: { moving: boolean }) {
-  const sim = game.sim;
-  const total = sim ? BUSINESSES.reduce((n, b) => n + (b.layer === 'inn' ? owned(sim, b.id) : 0), 0) : 80;
-  const size = grandeur(total);
-  const stew = sim ? owned(sim, 'stew') > 0 : true;
-  const rooms = sim ? owned(sim, 'rooms') : 10;
-  const stage = sim ? owned(sim, 'stage') > 0 : false;
-  const top = size >= 1 ? -40 : -26;
-  const lit = (i: number): boolean => rooms > i * 4;
-  return (
-    <g>
-      <Shade w={size >= 2 ? 46 : 26} h={size >= 1 ? 52 : 38} />
-      {size >= 3 && (
-        <g>
-          <path d="M-38-76v-14" stroke={INK} stroke-width="1.4" />
-          <path d="M-38-90h15l-4 4.5 4 4.5h-15z" fill={RED} />
-          <path d="M-48 0v-56h20V0z" fill={CREAM} />
-          <path d="M-34 0v-56h6V0z" fill={CREAM_DARK} />
-          <path d="M-51-55-38-78-25-55z" fill="#2a7f8c" />
-          <path d="M-38-78-25-55h-9z" fill="#1a5963" />
-          <Window x={-43.5} y={-48} lit />
-          <Window x={-43.5} y={-33} lit />
-          <Window x={-43.5} y={-18} lit />
-        </g>
-      )}
-      {size >= 2 && (
-        <g>
-          <path d="M18 0v-26h30V0z" fill={CREAM} />
-          <path d="M42 0v-26h6V0z" fill={CREAM_DARK} />
-          <path d="M18-25v-13h22l12 13z" fill="#e39a2f" />
-          <path d="M40-38 52-25H42z" fill="#b87320" />
-          <Window x={26} y={-19} lit={lit(3)} />
-          <Window x={35} y={-19} lit={lit(4)} />
-        </g>
-      )}
-      <path d={`M10 ${top - 4}v-15h8v19z`} fill="#7a4a3a" />
-      <path d={`M-23 0V${top}h46V0z`} fill={CREAM} />
-      <path d={`M15 0V${top}h8V0z`} fill={CREAM_DARK} />
-      {size >= 1 && <path d="M-23-22h46v3h-46z" fill={RED_DARK} />}
-      <path d={`M-29 ${top + 2} -9 ${top - 22}h18L29 ${top + 2}z`} fill={RED} />
-      <path d={`M9 ${top - 22} 29 ${top + 2}H15z`} fill={RED_DARK} />
-      {size >= 1 && (
-        <>
-          <Window x={-18} y={-34} lit={lit(0)} />
-          <Window x={-7} y={-34} lit={lit(1)} />
-          <Window x={4} y={-34} lit={lit(2)} />
-        </>
-      )}
-      <Window x={-18} y={-14} lit />
-      <Window x={8} y={-14} lit />
-      <path d="M-7 0v-9a5 5 0 0 1 10 0V0z" fill={INK} />
-      <circle cx="1" cy="-5" r="0.9" fill={YELLOW} />
-      {/* The sign with the mug on it. */}
-      <g transform="translate(-33 -13)">
-        <path d="M0 13v-18h9" fill="none" stroke={INK} stroke-width="1.6" />
-        <path d="M2-4h12v11H2z" fill={YELLOW} />
-        <path d="M5-1h4.5v5.5H5zM9.5.3h2.2v3H9.5z" fill={INK} />
-      </g>
-      {stage && (
-        <g>
-          {[-21, -12.5, -4, 4.5, 13].map((x, i) => (
-            <path key={x} d={`M${x} -19h7l-3.5 6z`} fill={['#8f79c9', '#2a7f8c', YELLOW, RED, '#2f7d5b'][i]} />
-          ))}
-          <text x="34" y="-46" class={moving ? 'note' : ''} font-size="14" font-weight="700" fill={INK}>
-            ♪
-          </text>
-        </g>
-      )}
-      {stew && moving && (
-        <g fill="#fffaf0">
-          {[0, 1, 2].map((i) => (
-            <circle key={i} class="smoke" style={{ animationDelay: `${i * 0.9}s` }} cx="14" cy={top - 22} r="3.5" />
-          ))}
-        </g>
-      )}
-    </g>
-  );
+export interface HomeProps extends InnProps {
+  /** Your shops as `id:tier`, and the guild's classes and open floors by id, each joined by spaces. */
+  shops: string;
+  classes: string;
+  floors: string;
+  /** Guild members, rounded down to the sizes the hall comes in. */
+  members: number;
 }
 
-/** Whoever plays a traveller is a pawn, and walks up the road to the door. */
-const Pawn = ({ color }: { color: string }) => (
+const step = (n: number, ...at: number[]): number => at.filter((a) => n >= a).length;
+
+/** What to draw for this save. With no game running it's the brochure version. */
+export function homeNow(sim: Sim | null): HomeProps {
+  const some = (layer: string): string[] => BUSINESSES.filter((b) => b.layer === layer && (!sim || owned(sim, b.id) > 0)).map((b) => b.id);
+  const count = (layer: string): number => (sim ? BUSINESSES.reduce((n, b) => n + (b.layer === layer ? owned(sim, b.id) : 0), 0) : 400);
+  const has = (id: string): number => (sim ? owned(sim, id) : 60);
+  return {
+    size: grandeur(count('inn')),
+    lit: Math.min(8, Math.ceil(has('rooms') / 4)),
+    barrels: step(has('ale'), 1, 10, 25),
+    stage: has('stage') > 0,
+    stew: has('stew') > 0,
+    shops: some('town')
+      .map((id) => `${id}:${step(has(id), 10, 50)}`)
+      .join(' '),
+    classes: some('guild').join(' '),
+    floors: some('dungeon').join(' '),
+    members: [0, 1, 50, 150][step(count('guild'), 1, 50, 150)]!,
+  };
+}
+
+/** Where things go. */
+const GUILD = [-84, -30] as const;
+const DUNGEON = [50, -66] as const;
+const SHOPS: Record<string, readonly [number, number]> = { market: [66, 76], smithy: [80, 27], apothecary: [101, -14], bank: [108, 28] };
+
+/** The signs. Bustle.tsx draws them, so that people walk behind them; here they're only something to press. */
+export const SIGNS: { layer: LayerId; x: number; y: number; w: number; text: string }[] = [
+  { layer: 'dungeon', x: DUNGEON[0], y: DUNGEON[1] + 16, w: 44, text: 'Dungeon' },
+  { layer: 'guild', x: GUILD[0], y: GUILD[1] + 19, w: 34, text: 'Guild' },
+  { layer: 'town', x: SHOPS.market![0] - 4, y: SHOPS.market![1] + 9, w: 32, text: 'Town' },
+];
+
+const TREES = ['', '--l:#c3d982;--m:#8fae4c;--d:#70903a', '--l:#fbd97e;--m:#e9a93a;--d:#c27f17'];
+
+type Growth = [PieceId, x: number, y: number, size?: number, colors?: string, flip?: boolean];
+
+/** Orchard, hedges and livestock. */
+const GROUNDS: Growth[] = [
+  // Behind.
+  ['pine', 22, -100, 1], ['fir', 30, -104, 1.1], ['pine', 14, -91, 0.9],
+  ['oak', -8, -94, 1, TREES[1]], ['apple', -28, -88, 0.95], ['oak', -44, -80, 1], ['apple', -14, -74, 0.9], ['poplar', -58, -74, 1, TREES[1]], ['oak', -32, -66, 0.85, TREES[2]],
+  // The guild's side of the river.
+  ['tent', -108, 8, 0.9], ['bush', -105, 22, 0.8], ['willow', -76, 12, 0.8],
+  // The kitchen garden, and what guards it.
+  ['cabbages', -60, 60, 0.95], ['furrows', -42, 82, 0.95], ['scarecrow', -61, 78, 0.95], ['haystacks', -26, 104, 0.9], ['poplar', -41, 100, 0.9, TREES[1]], ['apple', -76, 50, 0.85], ['bush', -42, 40, 0.8], ['oak', -8, 110, 0.95, TREES[1]],
+  ['cow', 8, 92, 1, '', true], ['bush', 18, 102, 0.85],
+  // Between the lanes, and round the town.
+  ['well', 41, 52, 0.95], ['sign', 24, 44, 1], ['oak', 104, 72, 0.95], ['bush', 27, 84, 0.8], ['fir', 121, -8, 0.8], ['bush', 74, -30, 0.8], ['oak', 113, -38, 0.9, TREES[1]], ['oak', 98, -48, 0.95],
+];
+
+/** What stands where something will be built one day. Nobody has asked it. */
+const BEFORE: Record<'stage' | 'rooms' | 'ale' | 'town', Growth[]> = {
+  stage: [['oak', -28, 52, 1.05], ['rocks', -12, 50, 0.9], ['bush', -20, 56, 0.8]],
+  rooms: [['cow', -18, 74, 1], ['bush', 2, 66, 0.75]],
+  ale: [['bush', 30, 15, 0.8], ['toadstools', -32, 70, 0.8]],
+  town: [['apple', 74, 27, 0.95], ['oak', 94, 31, 0.9, TREES[2]], ['bush', 109, 27, 0.8], ['apple', 104, -16, 0.95], ['oak', 88, -12, 1]],
+};
+
+/** Proof that the sheets are changed. */
+const Washing = () => (
   <>
-    <Shade w={3} h={10} />
-    <path d="M-3.8 0q.3-2 1.8-3L-1.3-8h2.6L2-3Q3.5-2 3.8 0z" fill={color} />
-    <circle cy="-9.8" r="2.9" fill={color} />
-    <path d="M0 0v-12.7a2.9 2.9 0 0 1 0 5.8h1.3L2-3Q3.5-2 3.8 0z" fill={INK} opacity="0.25" />
+    <Shade w={1} h={15} />
+    <Line d="M-15 .3v-15M15 1.3v-15" c={C.woodDark} w={1.2} />
+    <Line d="M-15-13.5Q0-10.5 15-12.5" />
+    <path d="M-12.5-13l8 1.2v7.3q-2-1-4 0t-4 .3z" fill={C.paper} />
+    <path d="M-7-12.2l2.5.4v7.3q-1.2-.6-2.5-.4z" fill={C.creamDark} />
+    <path d="M-2.5-11.7h6v5.5q-1.5-.8-3 0t-3 0z" fill={C.sky} />
+    <path d="M5.5-11.7l7.5-.8v7.5q-2-.7-3.7.2t-3.8.3z" fill={C.paper} />
+    <path d="M10.5-12.2l2.5-.3v7.5q-1.2-.4-2.5-.2z" fill={C.creamDark} />
+    <path d="M-12-.5h5l-.7 2.8h-3.6z" fill={C.woodLight} />
+    <path d="M-11.8-.7q2.3-2 4.6 0z" fill={C.paper} />
   </>
 );
 
-function Walker({ i }: { i: number }) {
-  const colors = [RED, '#1f7179', '#8f79c9', '#fffaf0', YELLOW, '#22202b'];
-  return (
-    <g>
-      <animateMotion dur={`${7 + (i % 3)}s`} begin={`${i * -1.7}s`} repeatCount="indefinite" {...{ path: i % 2 ? 'M-90 34C-50 26-14 24 0 6' : 'M92 30C54 30 12 26 0 6' }} />
-      <Pawn color={colors[i % colors.length]!} />
-    </g>
+/** Hens. They came with the stew. */
+export const Hen = ({ x, y, c = C.paper, flip = false }: { x: number; y: number; c?: string; flip?: boolean }) => (
+  <g transform={`translate(${x} ${y})${flip ? ' scale(-1 1)' : ''}`}>
+    <path d="M-3-2.7q.4-1 1.5-.6 1.2.7 2-.2.3-1.3 1.2-1.2 1 .1.9 1.3Q2.4 0 0 0-2.6 0-3-2.7z" fill={c} />
+    <path d="M1.7-4.7q-.2-.8.4-.6.6-.3.5.5zM2.6-3.8l1 .3-1 .5z" fill={C.red} />
+    <Line d="M-.4 0v1M.7 0v1" c={C.orangeDark} w={0.5} />
+    <Line d="M2-3.8h.01" w={0.6} />
+  </g>
+);
+
+const at = (x: number, y: number, k = 1): string => `translate(${x} ${y})${k === 1 ? '' : ` scale(${k})`}`;
+
+function Patch(p: HomeProps) {
+  const shops = p.shops ? p.shops.split(' ').map((s) => s.split(':') as [string, string]) : [];
+  const items: { y: number; el: JSX.Element }[] = [];
+  const put = (y: number, el: JSX.Element): void => void items.push({ y, el });
+
+  const wild = [
+    ...GROUNDS,
+    ...(p.stage ? [] : BEFORE.stage),
+    ...(p.lit > 0 ? [] : BEFORE.rooms),
+    ...(p.barrels > 1 ? [] : BEFORE.ale),
+    ...(shops.length > 0 ? [] : BEFORE.town),
+  ];
+  wild.forEach(([id, x, y, size, colors, flip], i) => {
+    put(y, <Piece key={i} id={id} x={x} y={y} size={size} colors={colors} flip={flip} />);
+  });
+
+  put(
+    DUNGEON[1],
+    <g key="dungeon" transform={at(...DUNGEON)} data-layer="dungeon">
+      <Mouth floors={p.floors} />
+    </g>,
   );
-}
-
-/** A building in the town, bigger once there are plenty of its kind. */
-function TownBuilding({ id, x, y, n }: { id: string; x: number; y: number; n: number }) {
-  const s = n >= 50 ? 1.3 : n >= 10 ? 1.12 : 0.95;
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <Shade w={11} h={18} />
-      {id === 'market' && (
-        <>
-          <path d="M-10-4v-8h1.6v8zM8.4-4v-8H10v8z" fill={INK} />
-          <path d="M-12 0v-6h24v6z" fill="#a5522f" />
-          <path d="M-14-10-10-18h20l4 8z" fill="#fffaf0" />
-          <path d="M-8.4-10-6-18h4l-.8 8zM2.8-10 2-18h4l2.4 8z" fill={RED} />
-          <circle cx="-6" cy="-7" r="2" fill={RED} />
-          <circle cx="-1" cy="-7" r="2" fill={YELLOW} />
-          <circle cx="4" cy="-7" r="2" fill="#2f7d5b" />
-        </>
-      )}
-      {id === 'smithy' && (
-        <>
-          <path d="M4-14v-10h5v12z" fill="#7a4a3a" />
-          <path d="M-12 0v-12h24V0z" fill="#8d9aa3" />
-          <path d="M7 0v-12h5V0z" fill="#6c7982" />
-          <path d="M-14-11-6-20H6l8 9z" fill="#3a4552" />
-          <path d="M-8 0v-6a3.5 3.5 0 0 1 7 0v6z" fill="#f08a3c" />
-        </>
-      )}
-      {id === 'apothecary' && (
-        <>
-          <path d="M-9 0v-15H9V0z" fill={CREAM} />
-          <path d="M4 0v-15h5V0z" fill={CREAM_DARK} />
-          <path d="M-12-14-2-26l10 12z" fill="#2a7f8c" />
-          <path d="M-2-26 12-14H4z" fill="#1a5963" />
-          <path d="M-5 0v-6h5v6z" fill={INK} />
-          <path d="M-3.8-13h2.6v-2h2v2h2v2h-2v2h-2v-2h-2.6z" fill="#2f7d5b" />
-        </>
-      )}
-      {id === 'bank' && (
-        <>
-          <path d="M-13 0v-3h26v3z" fill={CREAM_DARK} />
-          <path d="M-10-3v-10h20v10z" fill={INK} />
-          <path d="M-10-3v-10h3v10zM-3.3-3v-10h2.6v10zM3-3v-10h2.6v10zM8-3v-10h2.6v10z" fill={CREAM} />
-          <path d="M-14-12 0-22l14 10z" fill={YELLOW} />
-          <path d="M0-22 14-12H4z" fill="#c98d1b" />
-        </>
-      )}
-    </g>
-  );
-}
-
-const TOWN_SPOTS: Record<string, [number, number]> = { market: [70, 23], smithy: [100, 15], apothecary: [82, 54], bank: [110, 46] };
-
-/** The town: empty plot until it opens, then whatever you've built. */
-function Town() {
-  const sim = game.sim;
-  const built = sim ? BUSINESSES.filter((b) => b.layer === 'town' && owned(sim, b.id) > 0) : [];
-  if (!sim || built.length === 0) return <Plot x={62} y={36} label="Town" />;
-  return (
-    <g>
-      {built.map((b) => (
-        <TownBuilding key={b.id} id={b.id} x={TOWN_SPOTS[b.id]![0]} y={TOWN_SPOTS[b.id]![1]} n={owned(sim, b.id)} />
-      ))}
-      <Plate x={92} y={68} w={30} text="Town" />
-    </g>
-  );
-}
-
-/** The guild: a couple of empty houses until someone signs up, then a hall with a banner. */
-function Guild() {
-  const sim = game.sim;
-  const members = sim ? BUSINESSES.reduce((n, b) => n + (b.layer === 'guild' ? owned(sim, b.id) : 0), 0) : 0;
-  const size = members >= 150 ? 1.3 : members >= 50 ? 1.15 : 1;
-  return (
-    <g transform="translate(-82 -28)">
-      {members === 0 ? (
-        <>
-          <g transform="translate(-9 4)" opacity="0.75">
-            <House roof="#8d8a86" />
-          </g>
-          <g transform="translate(9 0)" opacity="0.75">
-            <House roof="#8d8a86" />
-          </g>
-        </>
-      ) : (
-        <g transform={`translate(0 6) scale(${size})`}>
-          <Shade w={18} h={28} />
-          <path d="M0-34v-13" stroke={INK} stroke-width="1.4" />
-          <path d="M0-47h14l-4 4 4 4H0z" fill={YELLOW} />
-          <path d="M-18 0v-19h36V0z" fill="#e3d9f2" />
-          <path d="M11 0v-19h7V0z" fill="#b9a9d8" />
-          <path d="M-22-18 0-35l11 17z" fill="#6a55a8" />
-          <path d="M0-35 22-18H11z" fill="#4a3a7d" />
-          <path d="M-5 0v-9a5 5 0 0 1 10 0v9z" fill={INK} />
-          <path d="M-14-13h5v7h-5z" fill={YELLOW} />
-        </g>
-      )}
-      <Plate x={0} y={14} w={32} text="Guild" />
-    </g>
-  );
-}
-
-/** The dungeon's mouth, in a rocky knoll behind the inn: a pennant for every floor that's open. */
-function Dungeon({ moving }: { moving: boolean }) {
-  const sim = game.sim;
-  const floors = sim ? BUSINESSES.filter((b) => b.floor && owned(sim, b.id) > 0) : [];
-  const crowd = sim ? Object.values(sim.s.run.quests).filter((q) => q.kind === 'public').length : 0;
-  return (
-    <g transform="translate(72 -60)">
-      <g transform="translate(0 6)">
-        <Shade w={26} h={24} />
+  put(
+    GUILD[1],
+    <g key="guild" transform={at(...GUILD)} data-layer="guild">
+      <g transform={at(0, 0, 1 + 0.07 * step(p.members, 50, 150))}>
+        <GuildHall members={p.members} classes={p.classes} />
       </g>
-      <path d="M-28 6-20-13-8-25 9-24 21-12 28 6z" fill="#8b8078" />
-      <path d="M9-24 21-12 28 6H15L12-10z" fill="#675d59" />
-      <path d="M-20-13-8-25 9-24 12-10-5-14z" fill="#a89c92" />
-      <path d="M-10 6V-4a10 10 0 0 1 20 0V6z" fill={INK} />
-      <circle cx="-3.5" cy="-4" r="1.5" fill={YELLOW} />
-      <circle cx="3.5" cy="-4" r="1.5" fill={YELLOW} />
-      {floors.map((b, i) => (
-        <g key={b.id} transform={`translate(${-18 + i * 7.2} ${-22 - Math.sin((i / 5) * Math.PI) * 7})`}>
-          <path d="M0 6v-12" stroke={INK} stroke-width="1.2" />
-          <path d="M0-6h7.5L0-1z" fill={b.color} />
-        </g>
-      ))}
-      {moving &&
-        Array.from({ length: Math.min(4, crowd * 2) }, (_, i) => (
-          <g key={i}>
-            <animateMotion dur="4s" begin={`${i * -1}s`} repeatCount="indefinite" {...{ path: 'M-56 60C-36 34-18 14 0 6' }} />
-            <Pawn color={i % 2 ? YELLOW : '#fffaf0'} />
-          </g>
-        ))}
-      <Plate x={0} y={15} w={44} text="Dungeon" />
-    </g>
+    </g>,
   );
-}
-
-/** A plot for something not built yet. */
-function Plot({ x, y, label }: { x: number; y: number; label: string }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M-26 5-18-8h44L18 5z" fill={CREAM} opacity="0.55" />
-      <path d="M-26 5-18-8h44L18 5z" fill="none" stroke={INK} stroke-width="1.4" stroke-dasharray="4 3" />
-      <Plate x={0} y={14} w={label.length * 5 + 12} text={label} />
-    </g>
+  put(
+    0,
+    <g key="inn" data-layer="inn">
+      <Inn size={p.size} lit={p.lit} barrels={p.barrels} stage={p.stage} stew={p.stew} />
+    </g>,
   );
-}
+  if (p.lit > 0)
+    put(
+      66,
+      <g key="washing" transform={at(-14, 66)} data-layer="inn">
+        <Washing />
+      </g>,
+    );
+  if (p.stage)
+    put(
+      52,
+      <g key="stage" transform={at(-22, 50, 0.9)} data-layer="inn">
+        <Bandstand x={0} y={0} />
+      </g>,
+    );
+  if (p.barrels > 1) put(38, <BeerTable key="table" x={28} y={13} guests={[C.lilac, C.yellow]} />);
+  if (p.barrels > 2) put(74, <BeerTable key="table2" x={-30} y={68} guests={[C.red, C.teal]} />);
+  if (p.stew)
+    put(
+      88,
+      <g key="hens">
+        <Hen x={-6} y={82} />
+        <Hen x={-16} y={86} c={C.woodLight} flip />
+        <Hen x={3} y={78} c={C.creamDark} flip />
+      </g>,
+    );
 
-interface Pop {
-  id: number;
-  text: string;
-  x: number;
-}
-
-/** Coins drifting up from the roof when money comes in. */
-function CoinPops() {
-  const [pops, setPops] = useState<Pop[]>([]);
-  useEffect(() => {
-    let last = 0;
-    let sum = 0;
-    let id = 0;
-    return game.onEvents((events) => {
-      for (const e of events) if (e.t === 'paid') sum += e.n;
-      const now = performance.now();
-      if (sum <= 0 || now - last < 450) return;
-      last = now;
-      const pop = { id: id++, text: `+${num(sum)}`, x: ((id * 17) % 40) - 20 };
-      sum = 0;
-      setPops((list) => [...list.slice(-3), pop]);
-      setTimeout(() => setPops((list) => list.filter((p) => p.id !== pop.id)), 1100);
-    });
-  }, []);
+  if (shops.length === 0)
+    put(
+      74,
+      <g key="plot" transform={at(68, 74)}>
+        <Plot />
+      </g>,
+    );
+  else
+    for (const [id, [x, y]] of Object.entries(SHOPS)) {
+      const tier = shops.find((s) => s[0] === id)?.[1];
+      put(
+        y,
+        <g key={id} transform={at(x, y, 0.88)} data-layer="town">
+          {tier === undefined ? <Plot w={14} /> : <Shop id={id} tier={Number(tier)} />}
+        </g>,
+      );
+    }
+  items.sort((a, b) => a.y - b.y);
   return (
-    <g class="pops" aria-hidden="true">
-      {pops.map((p) => (
-        <text key={p.id} class="pop" x={p.x} y="-58" text-anchor="middle">
-          {p.text}
-        </text>
+    <g transform={at(home.x, home.y)}>
+      {items.map((i) => i.el)}
+      {SIGNS.map((s) => (
+        <path key={s.layer} data-layer={s.layer} d={`M${s.x - s.w / 2} ${s.y - 6}h${s.w}v11.5h${-s.w}z`} fill="none" pointer-events="all" />
       ))}
     </g>
   );
 }
 
-export function Home({ x, y }: { x: number; y: number }) {
-  const sim = game.sim;
-  const moving = !reducedMotion(game.settings);
-  const total = sim ? BUSINESSES.reduce((n, b) => n + owned(sim, b.id), 0) : 30;
-  const walkers = moving ? Math.min(7, 1 + Math.floor(Math.log2(1 + total))) : 0;
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M-90 34C-50 26-14 24 0 6M92 30C54 30 12 26 0 6M0 6v0C18 40 40 52 62 66" fill="none" stroke="#fff6e3" stroke-width="8" stroke-linecap="round" />
-      <Dungeon moving={moving} />
-      <Guild />
-      <Inn moving={moving} />
-      <Town />
-      {Array.from({ length: walkers }, (_, i) => (
-        <Walker key={i} i={i} />
-      ))}
-      <CoinPops />
-    </g>
-  );
-}
+export const Home = still<HomeProps>(Patch);

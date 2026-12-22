@@ -13,5 +13,5 @@ export const MARSHAL: ManagerDef = {
   title: 'Marshal',
   blurb: 'Meets every raid with whatever beats what the scouts saw. Retired twice. Did not care for it.',
   cost: 20000000000000000000,
-  art: { body: 'stout', main: '#5a6478', alt: '#2e3546', skin: '#d9a679', hat: 'helm', hatColor: '#c9ced8', held: 'axe', eyes: 'angry', extras: ['cape', 'shield'] },
+  art: { body: 'stout', main: '#5a6478', alt: '#2e3546', skin: '#d9a679', hat: 'helm', hatColor: '#c9ced8', held: 'axe', eyes: 'angry', extras: ['cape', 'shield', 'medals', 'braids', 'wings'] },
 };

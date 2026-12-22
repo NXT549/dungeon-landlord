@@ -32,7 +32,7 @@ automatic `px`; `useRef` needs an initial value.
 ```
 src/data/    content and balance numbers, typed (types.ts). No logic, no imports from sim
 src/sim/     every game rule, pure TypeScript. Runs headless in Node
-src/ui/      Preact: top bar, panels, dialogs, and the SVG map (ui/map/)
+src/ui/      Preact: top bar, panels, dialogs. art/: inks, textures, badges, card pictures. map/: the board
 src/render/  art/: hero and monster portraits drawn on canvas
 src/audio/   Web Audio synth for sound effects
 src/app/     glue: game loop, autosave and backup (localStorage), settings, UI state
@@ -63,12 +63,33 @@ tests/unit   Vitest; tests/e2e Playwright
 - **Layout:** at 820 px and below, `App.tsx` swaps the side panel for bottom tabs, with the map as
   one of them. On a portrait screen the Kingdom view scrolls sideways (`.map-scroll.whole`).
   Panels render inside an error boundary (`Guard`), so one broken panel can't blank the UI.
-- **Art and icons** are drawn in code: portraits on canvas (`src/render/art`), the map and business
-  icons in SVG, interface icons in `src/ui/Icon.tsx`, not emoji.
-- **House style** is a mid-century board game: flat colour, square corners, no outlines, gloss or drop
-  shadows. Tokens are at the top of `src/ui/style.css`. A `color` in `src/data` is a deed's band with ink
-  type printed on it, so keep it light. White type goes only on tomato, teal and ink. Tomato means
-  "affordable now". Map pieces use `Shade` in `src/ui/map/scenery.tsx`; portraits use `cel` in `draw.ts`.
+- **Art** is all drawn in code, never emoji or image files:
+  - `src/render/art`: portraits, on canvas. `creatures.ts` has bodies and clothes, `props.ts` what they hold,
+    `weaves.ts` the patterns of the cloth.
+  - `src/ui/art`: the printer's inks `C` (`palette.ts`), generators for scallops and flecks (`strokes.ts`), patterns
+    shared by every drawing (`Textures.tsx`: fill with `url(#t-…)`, or `<Print>` for a card's band), colour
+    pictograms (`Badge`), the pictures on the cards (`scenes.tsx`), and `print/*.svg`, the borders and linings the
+    CSS uses. One-colour interface icons are in `src/ui/Icon.tsx`.
+  - `src/ui/map`: `pieces.tsx` is the box of wooden pieces, each drawn once and stamped with `<Piece>`.
+    `Inn`, `Town`, `seats` and `sights` are the buildings. `Banner` (page headings), `Postcard` (regions) and `Lid`
+    (the title) are made from the same pieces.
+- **Pictures come from the data.** A business has an `icon`, or `art` standing in a `scene`; a rival has `art`; a region
+  has a `sight`, its landmark, with a name and a line of text. New content needs its drawing too: `tsc` notices a missing card
+  picture, but not a missing landmark.
+- **Still or moving, never both.** The interface is drawn again ten times a second (`BEAT_MS` in `game.ts`), so big
+  pictures are wrapped in `still()` and take plain values, not fresh objects. Whatever moves on the map is a small
+  `Bit` in `Bustle.tsx`, on a sheet above the board, animated by CSS `transform` or `opacity`. The cards' bars are
+  Web Animations, put right when they drift from the game. Don't move anything from a script frame by frame: Chrome
+  then sorts through every picture on the page for each frame, which took most of a phone's time. List new CSS
+  animations under `.calm` in `style.css`, which is the "Reduce motion" setting.
+- **Slow things go second.** `useSoon` shows the page first and the map a moment later. `sitFor` draws portraits in
+  spare moments, before a page asks for them. `once` puts off working out the map until it's shown.
+- **House style** is a mid-century board game: flat colour, square corners, no outlines, gloss or drop shadows, and
+  fine engraved lines within the flat shapes. Light comes from the left, the right side is a darker plane, and a hard
+  shadow falls up and to the right (`Shade` in `pieces.tsx`; portraits use `cel` in `draw.ts`). Tokens are at the top
+  of `src/ui/style.css`. A `color` in `src/data` is a deed's band with ink type printed on it, so keep it light.
+  Textures stop short of type. White type goes only on tomato, teal and ink. Tomato means "affordable now".
+- **Buttons and tickets** draw their own rule and torn ends, so colour one with `--face` (and `--rim`), not `background`.
 - **Dialogs** use `Modal` in `src/ui/modals/Dialogs.tsx`. Each registers in `src/ui/modalStack.ts`, so
   Escape closes the top one and keyboard shortcuts pause while any dialog is open.
 - **Saves:** the key is `dungeon-landlord2.save` (plus `.backup`), export codes start `DL2:`. A backup

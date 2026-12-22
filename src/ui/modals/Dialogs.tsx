@@ -3,14 +3,26 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../../app/game';
 import { setUi, toast, ui } from '../../app/store';
-import { regionDef } from '../../data';
+import { MORT, regionDef } from '../../data';
 import { importCode } from '../../sim/save';
 import { clock, num } from '../hooks';
-import { Gold } from '../bits';
+import { Badge, type BadgeName } from '../art/Badge';
+import { Print } from '../art/Textures';
+import { Bust, Gold } from '../bits';
 import { Icon } from '../Icon';
+import { Banner } from '../map/Banner';
+import { homeNow } from '../map/Home';
 import { pushModal } from '../modalStack';
 
-export function Modal({ title, children, onClose }: { title: string; children: ComponentChildren; onClose?: () => void }) {
+interface ModalProps {
+  title: string;
+  children: ComponentChildren;
+  onClose?: () => void;
+  /** What goes across the top, above the title. */
+  picture?: 'night' | 'throne';
+}
+
+export function Modal({ title, children, onClose, picture }: ModalProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   // The entry keeps pointing at the latest onClose, so Escape always runs the current one.
   const entry = useRef<{ close?: () => void }>({});
@@ -23,11 +35,13 @@ export function Modal({ title, children, onClose }: { title: string; children: C
   return (
     <div class="modal-back" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
       <div ref={ref} class="modal" role="dialog" aria-modal="true" aria-label={title}>
+        {picture && <Banner page={picture} {...homeNow(game.sim)} />}
         <header class="modal-head">
+          <Print weave="check" scale={2} />
           <h2>{title}</h2>
           {onClose && (
             <button type="button" class="round" onClick={onClose} aria-label="Close">
-              <Icon name="close" size={14} />
+              <Icon name="close" size={16} />
             </button>
           )}
         </header>
@@ -43,7 +57,10 @@ export function ConfirmDialog() {
   const close = (): void => setUi({ confirm: null });
   return (
     <Modal title={c.title} onClose={close}>
-      <p>{c.text}</p>
+      <div class="asked">
+        <Bust art={MORT} size={76} />
+        <p>{c.text}</p>
+      </div>
       <div class="row-actions end">
         <button type="button" class="btn btn-plain" onClick={close}>
           Cancel
@@ -225,48 +242,32 @@ const SHORTCUTS: [string, string][] = [
   ['?', 'This help'],
 ];
 
+const RULES: [badge: BadgeName, about: string, text: string][] = [
+  ['coin', 'Tap', 'a business to make it pay. Tapping a bar that’s already filling hurries it.'],
+  ['inn', 'Buy more', 'of it and each cycle pays more.'],
+  ['house', 'Milestones', 'at 10, 25, 50, 100 and every 50 after take turns doubling speed and profit. Each one puts a house on the deed, and every fifth a hotel. Reach one with every business for a bonus on the whole inn, or the whole town.'],
+  ['letter', 'Managers', 'run a business for you, including while you’re away.'],
+  ['goal', 'Stewards', 'buy levels for you once every business in a district has a manager. Tap one to pause.'],
+  ['town', 'The Town', 'earns far more than the inn, and every building there also raises what the inn pays.'],
+  ['guild', 'The Guild’s', 'adventurers run errands for gold, and each one adds Might.'],
+  ['dungeon', 'The Dungeon’s', 'floors only pay while a quest is posted. A public quest earns Renown, brings the inn custom and leaves gear for the smithy. Sending the guild pays more, but ties up Might until they’re back. More Renown means more quests at once.'],
+  ['rivals', 'Rivals', 'sell regions on your border, and each one is a permanent bonus. Most want undercutting first: start a price war, wait, then buy. Taking everything one rival has doubles all you earn.'],
+  ['war', 'War', 'takes a bordering region for far less gold, if your guild wins. Charge beats Sneak, Sneak beats Siege, Siege beats Charge. Wars bring raids: give orders before they land. Nobody raids while you’re away, and home can’t be taken.'],
+  ['crown', 'Abdicate', 'from the crown button once a reign slows down. You start again, but Crowns raise all you earn and buy perks, so the next reign goes further. Holding the whole map wins.'],
+];
+
 export function HelpDialog() {
   return (
     <Modal title="How it works" onClose={() => setUi({ modal: null })}>
       <ul class="help">
-        <li>
-          <b>Tap</b> a business to make it pay. Tapping a bar that’s already filling hurries it.
-        </li>
-        <li>
-          <b>Buy more</b> of it and each cycle pays more.
-        </li>
-        <li>
-          <b>Milestones</b> at 10, 25, 50, 100 and every 50 after take turns doubling speed and profit. Reach one with every business for a bonus on the
-          whole inn, or the whole town.
-        </li>
-        <li>
-          <b>Managers</b> run a business for you, including while you’re away.
-        </li>
-        <li>
-          <b>Stewards</b> buy levels for you once every business in a district has a manager. Tap one to pause.
-        </li>
-        <li>
-          <b>The Town</b> earns far more than the inn, and every building there also raises what the inn pays.
-        </li>
-        <li>
-          <b>The Guild’s</b> adventurers run errands for gold, and each one adds Might.
-        </li>
-        <li>
-          <b>The Dungeon’s</b> floors only pay while a quest is posted. A public quest earns Renown, brings the inn custom and leaves gear for the
-          smithy. Sending the guild pays more, but ties up Might until they’re back. More Renown means more quests at once.
-        </li>
-        <li>
-          <b>Rivals</b> sell regions on your border, and each one is a permanent bonus. Most want undercutting first: start a price war, wait, then
-          buy. Taking everything one rival has doubles all you earn.
-        </li>
-        <li>
-          <b>War</b> takes a bordering region for far less gold, if your guild wins. Charge beats Sneak, Sneak beats Siege, Siege beats Charge.
-          Wars bring raids: give orders before they land. Nobody raids while you’re away, and home can’t be taken.
-        </li>
-        <li>
-          <b>Abdicate</b> from the crown button once a reign slows down. You start again, but Crowns raise all you earn and buy perks, so the next
-          reign goes further. Holding the whole map wins.
-        </li>
+        {RULES.map(([badge, about, text]) => (
+          <li key={about}>
+            <Badge name={badge} size={34} />
+            <span>
+              <b>{about}</b> {text}
+            </span>
+          </li>
+        ))}
       </ul>
       <table class="keys">
         <tbody>
@@ -292,7 +293,7 @@ export function AwayDialog() {
     game.notify();
   };
   return (
-    <Modal title="While you were away" onClose={close}>
+    <Modal title="While you were away" picture="night" onClose={close}>
       <p>
         You were gone for {clock(r.away)}.{' '}
         {r.counted < r.away - 1 ? `The staff kept going for ${clock(r.counted)}, then went home.` : 'The staff kept going the whole time.'} Unsupervised,

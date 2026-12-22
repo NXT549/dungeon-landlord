@@ -260,11 +260,16 @@ Renown, regions taken and who is now willing to sell.
 
 ## Look and sound
 
-A mid-century property board game. The kingdom is the board, drawn in SVG, with flat wooden pieces on it:
-little houses, rooks for the rivals' seats, pawns for travellers. Each business is a title deed with its
-name in a coloured band, a picture and a filling bar. The title screen is the lid of the box, with the
-staff lined up along the edge. Mustard top bar, deep teal table, tomato for whatever you can press now.
-Flat colour, square corners, no gloss, no outlines on the art, light always from the left. Type is Jost,
-a Futura revival. Portraits are drawn on canvas. Sounds are synthesised: a coin for what you
+A mid-century property board game, printed by somebody who enjoyed it. The kingdom is the board, drawn in
+SVG, with flat wooden pieces on it: little houses, rooks for the rivals' seats, pawns for travellers. Every
+region has its own countryside and a landmark with a line of small print, and your own patch fills up as the
+business grows: barrels by the door, washing on the line, a new wing on the inn. Tapping a building opens its
+books. Each business is a title deed, with its name on a patterned band, a picture of the wares at work, a
+green house for each milestone and a red hotel for every fifth. Prices are printed on tickets. The title screen
+is the lid of the box, with the staff turning up one by one to be on it.
+
+Mustard top bar, deep teal table, tomato for whatever you can press now. Flat colour, square corners, no gloss,
+no outlines on the art, light always from the left, and fine engraved lines for tiles, timber, cloth and crops.
+Type is Jost, a Futura revival. Portraits are drawn on canvas. Sounds are synthesised: a coin for what you
 pour yourself, a thump for buying, fanfares for milestones and the ending, drums for a march, a horn
 for a raid.

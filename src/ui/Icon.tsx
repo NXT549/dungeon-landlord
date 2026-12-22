@@ -1,156 +1,81 @@
 /**
- * The interface's icons: one set, drawn on a 24×24 grid in the text's own colour, so they match on every
- * machine (emoji don't). Icons are decoration; whatever they sit beside says the same thing in words.
+ * The interface's plain icons: one set, drawn on a 24×24 grid in the text's own colour, so they match on every
+ * machine (emoji don't). Icons are decoration; whatever they sit beside says the same thing in words. The
+ * coloured ones are in art/Badge.tsx.
  */
 import type { ComponentChildren } from 'preact';
 
-const INK = '#22202b';
-
 /** A gear with eight teeth, worked out once. */
 const GEAR = Array.from({ length: 32 }, (_, i) => {
-  const r = [9.6, 9.6, 7.2, 7.2][i % 4]!;
+  const r = [10.2, 10.2, 7.6, 7.6][i % 4]!;
   const a = ((i - 0.5) / 32) * Math.PI * 2;
   return `${i === 0 ? 'M' : 'L'}${(12 + Math.cos(a) * r).toFixed(2)} ${(12 + Math.sin(a) * r).toFixed(2)}`;
 }).join(' ');
 
 const SHAPES = {
-  map: () => (
-    <>
-      <path d="M3 6.5 9 4l6 2.500 6-2.500v13.500L15 20l-6-2.500L3 20z" />
-      <path d="M9 4v13.500M15 6.500V20" />
-    </>
-  ),
-  build: () => (
-    <>
-      <path d="M4 20 14.6 9.4" />
-      <path d="M6.5 4.5C13 3.5 20 9 20 17.5" stroke-width="3" />
-    </>
-  ),
-  tenants: () => (
-    <>
-      <path d="M3 11.5 12 3.5l9 8" />
-      <path d="M5.5 10v10.5h13V10" />
-      <path d="M10 20.5v-6h4v6" />
-    </>
-  ),
-  shop: () => (
-    <>
-      <path d="M2.5 3.5h3l2.3 11h10.4L21 7H6.4" />
-      <circle cx="9.5" cy="19.5" r="1.6" fill="currentColor" />
-      <circle cx="17" cy="19.5" r="1.6" fill="currentColor" />
-    </>
-  ),
-  upgrades: () => (
-    <>
-      <rect x="5" y="4.5" width="14" height="17" rx="2" />
-      <rect x="9" y="2.5" width="6" height="4" rx="1" fill="currentColor" />
-      <path d="M12 17.5v-7m-3 2.8 3-3 3 3" />
-    </>
-  ),
-  guild: () => (
-    <>
-      <path d="M8.5 3h7l-1 6.5 3 4.5H6.5l3-4.5z" />
-      <path d="M12 14v7.5" />
-    </>
-  ),
-  ledger: () => (
-    <>
-      <path d="M5 18.5V5a2 2 0 0 1 2-2h12v18H7.5A2.5 2.5 0 0 1 5 18.5 2.5 2.5 0 0 1 7.5 16H19" />
-      <path d="M9.5 7.5h5m-5 4h5" />
-    </>
-  ),
-  collections: () => (
-    <>
-      <path d="M8.5 3h7M10 3v3.5C7 8 6 10.5 6 13c0 4 2.5 6 3.5 8h5c1-2 3.500-4 3.5-8 0-2.500-1-5-4-6.500V3" />
-      <path d="M7.500 9C4 8.500 3 13 6.200 14M16.500 9c3.500-.5 4.500 4 1.300 5" />
-    </>
-  ),
-  log: () => (
-    <>
-      <path d="M7 4h12.500v12.500a3.500 3.500 0 0 1-3.500 3.500H6a3.500 3.500 0 0 1-3.500-3.500v-1H14v1a3 3 0 0 0 2 3.300" />
-      <path d="M7 4v8m3.500-4h5.500m-5.500 4h5.500" />
-    </>
-  ),
-  raid: () => (
-    <>
-      <path d="M4 4l11 11M20 4 9 15M6.500 12.500l5 5m6-5-5 5M9 15l-5 5m11-5 5 5" />
-      <path d="M4 4h3.500L4 7.500zM20 4h-3.500L20 7.500z" fill="currentColor" />
-    </>
-  ),
-  death: () => (
-    <>
-      <path d="M12 3a8 8 0 0 0-8 8c0 2.800 1.300 4.400 3 5.500V20.500h10v-4c1.700-1.100 3-2.700 3-5.500a8 8 0 0 0-8-8z" />
-      <circle cx="9" cy="11.500" r="2" fill="currentColor" />
-      <circle cx="15" cy="11.500" r="2" fill="currentColor" />
-      <path d="M10 20.500v-2.500m4 2.500v-2.500" />
-    </>
-  ),
-  event: () => (
-    <>
-      <rect x="3" y="5.500" width="18" height="13" rx="2" />
-      <path d="m3.500 7 8.500 6.500L20.500 7" />
-    </>
-  ),
-  news: () => (
-    <>
-      <path d="M4 4.500h13V19a1.500 1.500 0 0 0 1.500 1.500h-12A2.500 2.500 0 0 1 4 18z" />
-      <path d="M17 9h3.500v10a1.500 1.500 0 0 1-3 0" />
-      <path d="M7.500 8.500h6m-6 4h6m-6 4h3.500" />
-    </>
-  ),
-  legend: () => <path d="M4.500 19 3 6.500 8.500 11 12 4l3.500 7L21 6.500 19.500 19z" fill="#f2b632" stroke={INK} />,
-  coin: () => (
-    <>
-      <circle cx="12" cy="12" r="9.500" fill="#f2b632" stroke={INK} />
-      <path d="M12 7.500v9" stroke="#22202b" stroke-width="2.800" />
-    </>
-  ),
-  fame: () => <path d="m12 2.500 2.800 6 6.500.8-4.800 4.500 1.300 6.500-5.800-3.300-5.800 3.300 1.300-6.500L2.700 9.300l6.500-.8z" fill="#b9a2e6" stroke={INK} />,
-  favour: () => <path d="M12 2.500c1 5.500 4 8.500 9.500 9.500-5.500 1-8.500 4-9.500 9.500-1-5.500-4-8.500-9.500-9.500 5.500-1 8.500-4 9.500-9.500z" fill="#5bbdb0" stroke={INK} />,
-  people: () => (
-    <>
-      <circle cx="9" cy="8" r="3.600" />
-      <path d="M2.500 20c0-4 3-6.500 6.500-6.500s6.500 2.500 6.500 6.500z" />
-      <path d="M15.500 4.800a3.600 3.600 0 0 1 0 6.600M18 14.200c2.200 1 3.500 3.100 3.500 5.800" />
-    </>
-  ),
-  pause: () => <path d="M6.500 5h3.500v14H6.500zM14 5h3.500v14H14z" fill="currentColor" />,
-  play: () => <path d="M7 4.500 19 12 7 19.500z" fill="currentColor" />,
   lock: () => (
     <>
-      <rect x="5.500" y="10.500" width="13" height="10" rx="2" fill="currentColor" />
-      <path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500" />
+      <path d="M4.5 10.5h15V21h-15z" fill="currentColor" stroke="none" />
+      <path d="M8 10.5V7.7a4 4 0 0 1 8 0v2.8" />
+      <path d="M12 13.2a1.7 1.7 0 0 1 .9 3.1l.5 2.5h-2.8l.5-2.5a1.7 1.7 0 0 1 .9-3.1z" fill="var(--on, #12474e)" stroke="none" />
     </>
   ),
   help: () => (
     <>
-      <path d="M8.500 8.500a3.500 3.500 0 1 1 5 3.200c-1 .5-1.500 1.200-1.500 2.300v.8" stroke-width="2.600" />
-      <circle cx="12" cy="19.500" r="1.700" fill="currentColor" stroke="none" />
+      <path d="M8.2 8.3a3.9 3.9 0 1 1 5.7 3.5c-1.2.6-1.9 1.3-1.9 2.7v.6" stroke-width="3" />
+      <path d="M12 19.7h.01" stroke-width="3.8" />
     </>
   ),
-  settings: () => (
+  settings: () => <path d={`${GEAR}ZM12 8.6a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z`} fill="currentColor" fill-rule="evenodd" stroke="none" />,
+  close: () => <path d="m6 6 12 12M18 6 6 18" stroke-width="3.4" stroke-linecap="butt" />,
+  check: () => <path d="M4.5 12.5 10 18 19.5 6.5" stroke-width="3.4" stroke-linecap="butt" stroke-linejoin="miter" />,
+  box: () => <path d="M4.5 4.5h15v15h-15z" stroke-linejoin="miter" />,
+  clock: () => (
     <>
-      <path d={`${GEAR} Z`} />
-      <circle cx="12" cy="12" r="2.800" />
+      <circle cx="12" cy="12" r="9.3" />
+      <path d="M12 6.5V12l3.8 2.5" />
     </>
   ),
-  close: () => <path d="m6 6 12 12M18 6 6 18" stroke-width="2.800" />,
-  check: () => <path d="M4.500 12.500 10 18 19.500 6.500" stroke-width="3" />,
-  trophy: () => (
+  /** More of something. */
+  up: () => <path d="M12 3 21 12.5h-5V21H8v-8.5H3z" fill="currentColor" stroke="none" />,
+  /** Something to aim for. */
+  flag: () => (
     <>
-      <path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#f2b632" stroke={INK} />
-      <path d="M7 6H4v1a3.500 3.500 0 0 0 3.800 3.500M17 6h3v1a3.500 3.500 0 0 1-3.800 3.500M12 14v5m-4 1.500h8" />
+      <path d="M5.5 21.5V2.5" stroke-width="2.6" />
+      <path d="M6 3.5h14l-4 5 4 5H6z" fill="currentColor" stroke="none" />
     </>
   ),
-  box: () => <rect x="4.500" y="4.500" width="15" height="15" rx="3" />,
+  swords: () => (
+    <>
+      <path d="M4 3.5l12.5 12.5M20 3.5 7.5 16" stroke-width="2.8" />
+      <path d="M3.5 14.5 9.5 20.5M20.5 14.5l-6 6" stroke-width="2.4" />
+      <path d="M3 21h.01M21 21h.01" stroke-width="3.6" />
+    </>
+  ),
+  star: () => <path d="M12 1.8 15 8.7l7.5.8-5.6 5 1.6 7.3L12 18l-6.5 3.8 1.6-7.3-5.6-5 7.5-.8z" fill="currentColor" stroke="none" />,
+  /** Somebody, for the purposes of a board. */
+  pawn: () => <path d="M12 2.5a4.3 4.3 0 0 1 2.5 7.8H16v2.4h-1.5q.4 3.9 3.5 6.3v2.5H6V19q3.1-2.4 3.5-6.3H8v-2.4h1.5A4.3 4.3 0 0 1 12 2.5z" fill="currentColor" stroke="none" />,
+  cake: () => (
+    <>
+      <path d="M3.5 11.5h17V21h-17z" fill="currentColor" stroke="none" />
+      <path d="M8 11V7M12 11V7M16 11V7M8 3.8h.01M12 3.8h.01M16 3.8h.01" />
+    </>
+  ),
+  /** Something nasty underfoot. */
+  spikes: () => (
+    <>
+      <path d="M2.5 17 5.5 5l3 12zM9 17l3-14 3 14zM15.5 17l3-12 3 12z" fill="currentColor" stroke="none" />
+      <path d="M2 20.5h20" stroke-width="3" stroke-linecap="butt" />
+    </>
+  ),
 } satisfies Record<string, () => ComponentChildren>;
 
 export type IconName = keyof typeof SHAPES;
 
-export function Icon({ name, size = 18, class: cls = '' }: { name: IconName; size?: number; class?: string }) {
+export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   return (
     <svg
-      class={`icon icon-${name} ${cls}`}
+      class={`icon icon-${name}`}
       viewBox="0 0 24 24"
       width={size}
       height={size}

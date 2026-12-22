@@ -12,7 +12,7 @@ export const LAYERS: LayerDef[] = [
       title: 'Inn Steward',
       blurb: 'Orders more of everything. Has never once asked the price twice.',
       cost: 40000000,
-      art: { body: 'person', main: '#2f74b8', alt: '#1d4b7a', skin: '#e9b892', hat: 'cap', hatColor: '#1d4b7a', held: 'clipboard', eyes: 'dots', extras: ['tie'] },
+      art: { body: 'person', main: '#2f74b8', alt: '#1d4b7a', skin: '#e9b892', hat: 'cap', hatColor: '#1d4b7a', held: 'clipboard', eyes: 'dots', extras: ['vest', 'tie'] },
     },
   },
   {
@@ -24,7 +24,7 @@ export const LAYERS: LayerDef[] = [
       title: 'Town Steward',
       blurb: 'Elected by a show of one hand.',
       cost: 15000000000,
-      art: { body: 'stout', main: '#8b2f63', alt: '#5c1d41', skin: '#e9b892', hat: 'tricorn', hatColor: '#3a1a2c', eyes: 'sleepy', extras: ['sash', 'monocle'] },
+      art: { body: 'stout', main: '#8b2f63', alt: '#5c1d41', skin: '#e9b892', hat: 'tricorn', hatColor: '#3a1a2c', eyes: 'sleepy', extras: ['vest', 'cravat', 'chain', 'monocle'] },
     },
   },
   {
@@ -36,7 +36,7 @@ export const LAYERS: LayerDef[] = [
       title: 'Guildmaster',
       blurb: 'Signs anyone up. Anyone.',
       cost: 20000000000000,
-      art: { body: 'stout', main: '#6b4a8a', alt: '#452d5c', skin: '#d99f77', hat: 'hair', hatColor: '#d8d8de', held: 'staff', eyes: 'angry', extras: ['sash', 'eyepatch'] },
+      art: { body: 'stout', main: '#6b4a8a', alt: '#452d5c', skin: '#d99f77', hat: 'hair', hatColor: '#d8d8de', held: 'staff', eyes: 'angry', extras: ['sash', 'eyepatch', 'braids'] },
     },
   },
   { id: 'dungeon', name: 'Dungeon', title: 'The Dungeon' },
@@ -60,7 +60,7 @@ const INN_AND_TOWN: BusinessDef[] = [
       title: 'Barkeep',
       blurb: 'Has poured through two sieges and a wedding.',
       cost: 500,
-      art: { body: 'person', main: '#c7662f', alt: '#8c4320', skin: '#eec09a', hat: 'hair', hatColor: '#7a3b1d', eyes: 'sleepy', extras: ['sash'] },
+      art: { body: 'person', main: '#c7662f', alt: '#8c4320', skin: '#eec09a', hat: 'hair', hatColor: '#7a3b1d', held: 'mug', eyes: 'sleepy', extras: ['apron', 'towel', 'ponytail', 'freckles'] },
     },
   },
   {
@@ -81,7 +81,7 @@ const INN_AND_TOWN: BusinessDef[] = [
       title: 'Cook',
       blurb: 'Tastes everything. Survives most of it.',
       cost: 8000,
-      art: { body: 'stout', main: '#e9e4da', alt: '#b9b2a4', skin: '#d99f77', hat: 'cap', hatColor: '#ffffff', held: 'spoon', eyes: 'dots', extras: ['beard'] },
+      art: { body: 'stout', main: '#e9e4da', alt: '#b9b2a4', skin: '#d99f77', hat: 'toque', hatColor: '#ffffff', held: 'spoon', eyes: 'dots', extras: ['beard', 'apron', 'cravat'] },
     },
   },
   {
@@ -102,7 +102,7 @@ const INN_AND_TOWN: BusinessDef[] = [
       title: 'Housekeeper',
       blurb: 'Changes the sheets whenever there is a reason to.',
       cost: 150000,
-      art: { body: 'person', main: '#3f7f7b', alt: '#25524f', skin: '#f3d0b0', hat: 'hair', hatColor: '#c9c9cf', held: 'clipboard', eyes: 'angry', extras: ['ruff'] },
+      art: { body: 'person', main: '#3f7f7b', alt: '#25524f', skin: '#f3d0b0', hat: 'hair', hatColor: '#c9c9cf', held: 'clipboard', eyes: 'angry', extras: ['ruff', 'bun', 'glasses', 'keys'] },
     },
   },
   {
@@ -123,7 +123,7 @@ const INN_AND_TOWN: BusinessDef[] = [
       title: 'Minstrel Wrangler',
       blurb: 'Keeps the talent sober enough to stand near a stool.',
       cost: 2200000,
-      art: { body: 'small', main: '#7c4fc2', alt: '#f2c14e', skin: '#e8b48c', hat: 'feather', hatColor: '#3fae6b', held: 'lute', eyes: 'dots', extras: ['cape'] },
+      art: { body: 'small', main: '#7c4fc2', alt: '#f2c14e', skin: '#e8b48c', hat: 'feather', hatColor: '#3fae6b', held: 'lute', eyes: 'dots', extras: ['cape', 'motley'] },
     },
   },
   {
@@ -145,7 +145,7 @@ const INN_AND_TOWN: BusinessDef[] = [
       title: 'Market Warden',
       blurb: 'Can weigh a turnip by looking at its owner.',
       cost: 20000000,
-      art: { body: 'person', main: '#3f9b46', alt: '#27652c', skin: '#c98f68', hat: 'hair', hatColor: '#2f2118', eyes: 'angry', extras: ['sash', 'backpack'] },
+      art: { body: 'person', main: '#3f9b46', alt: '#27652c', skin: '#c98f68', hat: 'scarf', hatColor: '#d9483b', held: 'basket', eyes: 'angry', extras: ['apron', 'backpack'] },
     },
   },
   {
@@ -168,7 +168,7 @@ const INN_AND_TOWN: BusinessDef[] = [
       title: 'Smith',
       blurb: 'Speaks twice a year. Both times about iron.',
       cost: 100000000,
-      art: { body: 'stout', main: '#6b4a35', alt: '#452d1f', skin: '#d99f77', held: 'mace', eyes: 'dots', extras: ['beard', 'bare'] },
+      art: { body: 'stout', main: '#6b4a35', alt: '#452d1f', skin: '#d99f77', held: 'hammer', eyes: 'dots', extras: ['beard', 'bare', 'apron', 'soot', 'earring'] },
     },
   },
   {
@@ -190,7 +190,7 @@ const INN_AND_TOWN: BusinessDef[] = [
       title: 'Apothecary',
       blurb: 'Labels every bottle. Some labels are accurate.',
       cost: 900000000,
-      art: { body: 'person', main: '#3b6fa8', alt: '#284c74', skin: '#f3d0b0', hat: 'hood', hatColor: '#284c74', held: 'staff', eyes: 'sleepy', extras: ['robe'] },
+      art: { body: 'person', main: '#3b6fa8', alt: '#284c74', skin: '#f3d0b0', hat: 'hood', hatColor: '#284c74', held: 'potion', eyes: 'sleepy', extras: ['robe', 'pouch', 'freckles'] },
     },
   },
   {
@@ -212,7 +212,7 @@ const INN_AND_TOWN: BusinessDef[] = [
       title: 'Head Teller',
       blurb: 'A small dragon. Keeps the deposits very close.',
       cost: 12000000000,
-      art: { body: 'dragon', main: '#c9962a', alt: '#8a6418', skin: '#f0d58a', eyes: 'glow', extras: ['monocle', 'bowtie'] },
+      art: { body: 'dragon', main: '#c9962a', alt: '#ecd083', skin: '#f0d58a', eyes: 'glow', extras: ['monocle', 'bowtie', 'hoard'] },
     },
   },
 ];
@@ -220,4 +220,4 @@ const INN_AND_TOWN: BusinessDef[] = [
 export const BUSINESSES: BusinessDef[] = [...INN_AND_TOWN, ...GUILD, ...FLOORS];
 
 /** Mort, the late accountant, who keeps the to-do list. */
-export const MORT: CreatureArt = { body: 'bones', main: '#4a4f63', alt: '#2f3342', skin: '#ece6d4', held: 'clipboard', eyes: 'glow', extras: ['tie'] };
+export const MORT: CreatureArt = { body: 'bones', main: '#4a4f63', alt: '#2f3342', skin: '#ece6d4', hat: 'eyeshade', hatColor: '#3f9b6a', held: 'clipboard', eyes: 'glow', extras: ['vest', 'tie'] };

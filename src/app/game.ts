@@ -15,7 +15,10 @@ import { KEYS, read, remove, write } from './storage';
 const TICK_MS = 1000 / B.TPS;
 const AUTOSAVE_MS = 20_000;
 const BACKUP_MS = 10 * 60_000;
-const UI_MS = 100;
+/** The game moves on and the interface is drawn again this often. The browser animates whatever has to look smoother. */
+const BEAT_MS = 100;
+/** Half a frame or so: beats are shown with the next frame, so the wait for one is a little short. */
+const EARLY_MS = 10;
 /** Time away shorter than this is just played through when the tab comes back. */
 const AWAY_MIN_S = 60;
 
@@ -24,17 +27,16 @@ class Game {
   settings: Settings = loadSettings();
   /** The "while you were away" report waiting to be read. */
   away: AwayReport | null = null;
-  /** Fraction of a tick since the last step, so the map can move things smoothly. */
+  /** Fraction of a tick since the last step, so a bar can be put exactly where it should be. */
   frac = 0;
   readonly debug = typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === '1';
   saveFailed = false;
 
   private acc = 0;
   private last = 0;
-  private raf = 0;
+  private running = false;
   private lastSave = 0;
   private lastBackup = 0;
-  private uiDue = 0;
   private hiddenAt = 0;
   private listeners = new Set<() => void>();
   private sinks = new Set<(events: SimEvent[]) => void>();
@@ -49,7 +51,7 @@ class Game {
     return () => this.listeners.delete(fn);
   }
 
-  /** The map, sound and toasts get every SimEvent, in order, once per frame. */
+  /** The map, sound and toasts get every SimEvent, in order, once a beat. */
   onEvents(fn: (events: SimEvent[]) => void): () => void {
     this.sinks.add(fn);
     return () => this.sinks.delete(fn);
@@ -96,9 +98,10 @@ class Game {
     this.acc = 0;
     this.lastSave = Date.now();
     this.lastBackup = Date.now();
-    if (!this.raf) {
+    if (!this.running) {
+      this.running = true;
       this.last = performance.now();
-      this.raf = requestAnimationFrame(this.frame);
+      requestAnimationFrame(this.beat);
       document.addEventListener('visibilitychange', this.onVisibility);
       addEventListener('pagehide', this.onLeave);
       addEventListener('beforeunload', this.onLeave);
@@ -117,9 +120,9 @@ class Game {
   // Time
   // -------------------------------------------------------------------------------------------
 
-  private frame = (t: number): void => {
-    this.raf = requestAnimationFrame(this.frame);
-    const dt = Math.min(250, Math.max(0, t - this.last));
+  private beat = (t: number): void => {
+    setTimeout(() => requestAnimationFrame(this.beat), BEAT_MS - EARLY_MS);
+    const dt = Math.min(500, Math.max(0, t - this.last));
     this.last = t;
     const sim = this.sim;
     if (sim) {
@@ -132,10 +135,7 @@ class Game {
       this.frac = this.acc / TICK_MS;
     }
     this.flush();
-    if (t >= this.uiDue) {
-      this.uiDue = t + UI_MS;
-      this.notify();
-    }
+    this.notify();
     if (sim && Date.now() - this.lastSave > AUTOSAVE_MS) this.save();
   };
 

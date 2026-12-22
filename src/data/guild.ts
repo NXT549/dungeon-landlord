@@ -13,7 +13,8 @@ export const GUILD: BusinessDef[] = [
     revenue: 150000000,
     seconds: 8,
     color: '#9db8d2',
-    art: { body: 'person', main: '#8fa3b8', alt: '#4c6484', skin: '#f0c9a4', hat: 'helm', hatColor: '#b9c8d6', held: 'sword', eyes: 'visor', extras: ['shield', 'plume'] },
+    art: { body: 'person', main: '#8fa3b8', alt: '#4c6484', skin: '#f0c9a4', hat: 'helm', hatColor: '#b9c8d6', held: 'sword', eyes: 'visor', extras: ['shield', 'plume', 'mail', 'tabard'] },
+    scene: 'hall',
     might: 1,
     opens: { earned: 2000000000 },
     manager: {
@@ -21,7 +22,7 @@ export const GUILD: BusinessDef[] = [
       title: 'Captain',
       blurb: 'Leads from the middle, where it is safest.',
       cost: 20000000000,
-      art: { body: 'stout', main: '#8fa3b8', alt: '#4c6484', skin: '#eec39a', hat: 'helm', hatColor: '#f2c14e', eyes: 'sleepy', extras: ['beard', 'cape'] },
+      art: { body: 'stout', main: '#8fa3b8', alt: '#4c6484', skin: '#eec39a', hat: 'helm', hatColor: '#f2c14e', eyes: 'sleepy', extras: ['beard', 'cape', 'mail', 'medals'] },
     },
   },
   {
@@ -35,7 +36,8 @@ export const GUILD: BusinessDef[] = [
     revenue: 3000000000,
     seconds: 12,
     color: '#94c093',
-    art: { body: 'person', main: '#4f5b52', alt: '#333c37', skin: '#e2b58e', hat: 'hood', hatColor: '#3d4841', held: 'dagger', eyes: 'sleepy', extras: ['mask'] },
+    art: { body: 'person', main: '#4f5b52', alt: '#333c37', skin: '#e2b58e', hat: 'hood', hatColor: '#3d4841', held: 'dagger', eyes: 'sleepy', extras: ['mask', 'knives'] },
+    scene: 'hall',
     might: 5,
     opens: { earned: 30000000000 },
     manager: {
@@ -43,7 +45,7 @@ export const GUILD: BusinessDef[] = [
       title: 'Fixer',
       blurb: 'Finds things before they are lost.',
       cost: 300000000000,
-      art: { body: 'person', main: '#333c37', alt: '#8c2f3f', skin: '#c98f68', hat: 'hood', hatColor: '#8c2f3f', eyes: 'angry', extras: ['sash'] },
+      art: { body: 'person', main: '#333c37', alt: '#8c2f3f', skin: '#c98f68', hat: 'hood', hatColor: '#8c2f3f', eyes: 'angry', extras: ['sash', 'scar'] },
     },
   },
   {
@@ -57,7 +59,8 @@ export const GUILD: BusinessDef[] = [
     revenue: 50000000000,
     seconds: 18,
     color: '#e6c763',
-    art: { body: 'stout', main: '#efe6d0', alt: '#c9a94f', skin: '#c98f66', hat: 'mitre', hatColor: '#f4ecd8', held: 'mace', eyes: 'dots', extras: ['robe', 'emblem'] },
+    art: { body: 'stout', main: '#efe6d0', alt: '#c9a94f', skin: '#c98f66', hat: 'mitre', hatColor: '#f4ecd8', held: 'mace', eyes: 'dots', extras: ['robe', 'emblem', 'rosary'] },
+    scene: 'hall',
     might: 25,
     opens: { earned: 300000000000 },
     manager: {
@@ -65,7 +68,7 @@ export const GUILD: BusinessDef[] = [
       title: 'Chaplain',
       blurb: 'Forgives the accounts.',
       cost: 5000000000000,
-      art: { body: 'person', main: '#c9a94f', alt: '#8a7130', skin: '#e8b48c', hat: 'band', hatColor: '#efe6d0', eyes: 'sleepy', extras: ['robe', 'beard'] },
+      art: { body: 'person', main: '#c9a94f', alt: '#8a7130', skin: '#e8b48c', hat: 'tonsure', hatColor: '#6d4431', held: 'book', eyes: 'sleepy', extras: ['robe', 'beard', 'rosary'] },
     },
   },
   {
@@ -80,6 +83,7 @@ export const GUILD: BusinessDef[] = [
     seconds: 26,
     color: '#a6a9ea',
     art: { body: 'person', main: '#5b5fb0', alt: '#3b3e80', skin: '#f2d2b4', hat: 'wizard', hatColor: '#4a4e9c', held: 'staff', eyes: 'dots', extras: ['beard', 'robe', 'stars'] },
+    scene: 'hall',
     might: 125,
     opens: { earned: 3000000000000 },
     manager: {
@@ -87,7 +91,7 @@ export const GUILD: BusinessDef[] = [
       title: 'Archmage',
       blurb: 'Has been about to retire for ninety years.',
       cost: 80000000000000,
-      art: { body: 'person', main: '#2f2b6b', alt: '#f2c14e', skin: '#d9a679', hat: 'wizard', hatColor: '#2f2b6b', eyes: 'glow', extras: ['beard', 'robe', 'highcollar'] },
+      art: { body: 'person', main: '#2f2b6b', alt: '#f2c14e', skin: '#d9a679', hat: 'wizard', hatColor: '#2f2b6b', held: 'book', eyes: 'glow', extras: ['beard', 'robe', 'highcollar', 'stars'] },
     },
   },
   {
@@ -102,7 +106,8 @@ export const GUILD: BusinessDef[] = [
     revenue: 9000000000000,
     seconds: 32,
     color: '#edcf6a',
-    art: { body: 'person', main: '#f4e3a1', alt: '#b08a2c', skin: '#e8b48c', hat: 'helm', hatColor: '#f2c14e', held: 'mace', eyes: 'visor', extras: ['shield', 'cape', 'emblem'] },
+    art: { body: 'person', main: '#f4e3a1', alt: '#b08a2c', skin: '#e8b48c', hat: 'helm', hatColor: '#f2c14e', held: 'mace', eyes: 'visor', extras: ['shield', 'cape', 'emblem', 'mail'] },
+    scene: 'hall',
     might: 600,
     opens: { earned: 30000000000000 },
     manager: {
@@ -110,7 +115,7 @@ export const GUILD: BusinessDef[] = [
       title: 'Grand Paladin',
       blurb: 'Has never once been wrong. Ask anyone allowed to answer.',
       cost: 1000000000000000,
-      art: { body: 'stout', main: '#f4e3a1', alt: '#8a6d1f', skin: '#c98f66', hat: 'laurel', hatColor: '#f2c14e', eyes: 'angry', extras: ['cape', 'emblem'] },
+      art: { body: 'stout', main: '#f4e3a1', alt: '#8a6d1f', skin: '#c98f66', hat: 'laurel', hatColor: '#f2c14e', eyes: 'angry', extras: ['cape', 'emblem', 'mail', 'braids'] },
     },
   },
   {
@@ -126,6 +131,7 @@ export const GUILD: BusinessDef[] = [
     seconds: 40,
     color: '#ea8c93',
     art: { body: 'person', main: '#8c2f3f', alt: '#4a1a22', skin: '#d9a679', hat: 'horns', hatColor: '#f3d8a0', held: 'axe', eyes: 'angry', extras: ['cape', 'eyepatch', 'warpaint'] },
+    scene: 'hall',
     might: 3000,
     opens: { earned: 30000000000000000 },
     manager: {
@@ -133,7 +139,7 @@ export const GUILD: BusinessDef[] = [
       title: 'Veteran',
       blurb: 'One eyebrow, many stories.',
       cost: 300000000000000000,
-      art: { body: 'stout', main: '#4a1a22', alt: '#f2763f', skin: '#c98f68', hat: 'band', hatColor: '#f2763f', eyes: 'sleepy', extras: ['beard', 'warpaint'] },
+      art: { body: 'stout', main: '#4a1a22', alt: '#f2763f', skin: '#c98f68', hat: 'band', hatColor: '#f2763f', held: 'mug', eyes: 'sleepy', extras: ['beard', 'warpaint', 'soot', 'earring'] },
     },
   },
 ];

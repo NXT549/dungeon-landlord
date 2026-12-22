@@ -109,9 +109,10 @@ export interface BusinessDef {
   /** Seconds per cycle. */
   seconds: number;
   color: string;
-  /** A drawn icon, or else the creature in `art` is shown. */
+  /** The picture on its card: its wares, or else the creature in `art`, standing in a `scene`. */
   icon?: 'mug' | 'pot' | 'bed' | 'lute' | 'stall' | 'anvil' | 'flask' | 'vault';
   art?: CreatureArt;
+  scene?: 'hall' | 'cellar' | 'cave' | 'tomb' | 'boiler' | 'dock' | 'suite';
   /** Pays more for every piece of gear salvaged from public quests. */
   salvage?: boolean;
   /** Only joins once this perk is owned. */
@@ -183,6 +184,8 @@ export interface RivalDef {
   id: RivalId;
   name: string;
   leader: string;
+  /** What the leader looks like. */
+  art?: CreatureArt;
   color: string;
   /** How they do business, in a line. */
   habit?: string;
@@ -213,6 +216,10 @@ export interface RegionDef {
   owner: RivalId;
   /** Regions across a border from this one. */
   next: string[];
+  /** Pushes its borders out by about this much, so there's more of it than its neighbours. */
+  room?: number;
+  /** Something to see: where it stands, from the region's centre, and what the guidebook says. */
+  sight?: { x: number; y: number; name: string; text: string };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -220,84 +227,93 @@ export interface RegionDef {
 // ---------------------------------------------------------------------------------------------
 
 export interface CreatureArt {
-  body:
-    | 'person'
-    | 'stout'
-    | 'small'
-    | 'blob'
-    | 'rat'
-    | 'spider'
-    | 'mushroom'
-    | 'bones'
-    | 'ghost'
-    | 'golem'
-    | 'bull'
-    | 'tentacle'
-    | 'dragon'
-    | 'chest';
+  body: 'person' | 'stout' | 'small' | 'bones' | 'rat' | 'mushroom' | 'golem' | 'tentacle' | 'dragon' | 'goose';
   main: string;
   alt: string;
   skin: string;
   hat?:
-    | 'helm'
-    | 'horns'
-    | 'hood'
-    | 'wizard'
-    | 'mitre'
-    | 'feather'
     | 'band'
-    | 'crown'
-    | 'tricorn'
-    | 'explorer'
+    | 'bonnet'
     | 'cap'
-    | 'hardhat'
+    | 'eyeshade'
+    | 'feather'
     | 'hair'
-    | 'laurel';
+    | 'helm'
+    | 'hood'
+    | 'horns'
+    | 'laurel'
+    | 'mitre'
+    | 'pot'
+    | 'scarf'
+    | 'tonsure'
+    | 'topper'
+    | 'toque'
+    | 'tricorn'
+    | 'wizard';
   hatColor?: string;
   held?:
-    | 'sword'
     | 'axe'
-    | 'dagger'
-    | 'staff'
-    | 'mace'
-    | 'bow'
-    | 'lute'
-    | 'shovel'
-    | 'spoon'
-    | 'wrench'
-    | 'fork'
+    | 'basket'
+    | 'book'
+    | 'cane'
     | 'clipboard'
-    | 'skull'
-    | 'hook'
-    | 'stopwatch';
-  eyes?: 'dots' | 'angry' | 'sleepy' | 'glow' | 'many' | 'visor';
-  /** Details on top of the body. `robe` replaces the legs, `runner` is headband tails and red shoes. */
+    | 'dagger'
+    | 'hammer'
+    | 'lantern'
+    | 'lute'
+    | 'mace'
+    | 'mug'
+    | 'potion'
+    | 'spoon'
+    | 'staff'
+    | 'sword';
+  eyes?: 'dots' | 'angry' | 'sleepy' | 'glow' | 'visor';
+  /** What else they wear, carry or have grown. `robe` replaces the legs, and `bare` the shirt. */
   extras?: (
-    | 'cape'
+    | 'apron'
+    | 'backpack'
+    | 'bare'
     | 'beard'
     | 'bowtie'
-    | 'fangs'
-    | 'shield'
-    | 'backpack'
-    | 'wings'
-    | 'tie'
-    | 'flames'
-    | 'monocle'
-    | 'plume'
-    | 'mask'
-    | 'quiver'
+    | 'braids'
+    | 'bun'
+    | 'cape'
+    | 'chain'
+    | 'cravat'
+    | 'earring'
     | 'emblem'
-    | 'stars'
-    | 'sash'
-    | 'ruff'
-    | 'bonecollar'
-    | 'highcollar'
-    | 'warpaint'
-    | 'bare'
-    | 'robe'
-    | 'runner'
-    | 'tail'
     | 'eyepatch'
+    | 'flames'
+    | 'freckles'
+    | 'glasses'
+    | 'highcollar'
+    | 'hoard'
+    | 'keys'
+    | 'knives'
+    | 'mail'
+    | 'mask'
+    | 'medals'
+    | 'monocle'
+    | 'motley'
+    | 'moustache'
+    | 'plume'
+    | 'ponytail'
+    | 'pouch'
+    | 'robe'
+    | 'rosary'
+    | 'ruff'
+    | 'sash'
+    | 'scar'
+    | 'shield'
+    | 'soot'
+    | 'stars'
+    | 'tabard'
+    | 'tail'
+    | 'tie'
+    | 'towel'
+    | 'vest'
+    | 'warpaint'
+    | 'wings'
   )[];
   size?: number;
 }

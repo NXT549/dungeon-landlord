@@ -5,9 +5,11 @@ import { B, MARSHAL, RIVALS, TACTICS, regionDef, rivalDef } from '../../data';
 import type { Tactic } from '../../data/types';
 import { freeMight } from '../../sim/business';
 import { battleSeconds, defendersInTime, holdOdds, likelyStance, marchCost, odds, scoutRight, strengthOf, warOpen } from '../../sim/war';
-import { Gold, Meter, Portrait } from '../bits';
+import { Badge } from '../art/Badge';
+import { Gold, Meter } from '../bits';
 import { act } from '../control';
 import { num } from '../hooks';
+import { Hire, Hired } from './parts';
 
 const tactic = (id: Tactic) => TACTICS.find((t) => t.id === id)!;
 const percent = (p: number): string => `${Math.round(p * 100)}%`;
@@ -45,6 +47,7 @@ export function RaidBanner() {
   return (
     <section class="raid" role="alert">
       <div class="campaign-title">
+        <Badge name="war" size={30} />
         <b>
           {rivalDef(raid.rival).name} is coming for {r.name}
         </b>
@@ -69,6 +72,7 @@ export function Campaign() {
   const left = Math.ceil(war.left / B.TPS);
   return (
     <section class="price-war">
+      <Badge name="guild" size={34} />
       <b>
         {tactic(war.tactic).name} on {r.name}, {num(war.might)} Might
       </b>
@@ -125,27 +129,7 @@ export function AttackPlanner({ region }: { region: string }) {
 export function Marshal() {
   const sim = game.sim!;
   if (!warOpen(sim)) return null;
-  if (sim.s.run.marshal) {
-    return (
-      <div class="manager hired">
-        <Portrait art={MARSHAL.art} size={34} />
-        <span>
-          <b>{MARSHAL.name}</b> meets every raid
-        </span>
-      </div>
-    );
-  }
+  if (sim.s.run.marshal) return <Hired who={MARSHAL}>meets every raid</Hired>;
   const can = sim.s.run.gold >= MARSHAL.cost;
-  return (
-    <button type="button" class={`manager steward hire ${can ? 'can' : ''}`} aria-disabled={!can} title={MARSHAL.blurb} onClick={() => act({ do: 'marshal' })}>
-      <Portrait art={MARSHAL.art} size={34} />
-      <span>
-        Hire <b>{MARSHAL.name}</b>
-        <small>Gives the orders against raids</small>
-      </span>
-      <span class="buy-cost">
-        <Gold n={MARSHAL.cost} />
-      </span>
-    </button>
-  );
+  return <Hire who={MARSHAL} can={can} does="Gives the orders against raids" hire={() => act({ do: 'marshal' })} wide />;
 }
