@@ -8,7 +8,7 @@ git history. Where this and `src/data` disagree, the data is right.
 
 ## Milestones
 
-- [ ] 1. Scaffold and legacy cleanup: old game out, an empty shell boots, every check is clean
+- [x] 1. Scaffold and legacy cleanup: old game out, an empty shell boots, every check is clean
 - [ ] 2. Headless simulation: clock, chains, markets, treasury, loans, caravans, contracts, events, saves, soak tests
 - [ ] 3. Playable world: board, placement, construction, jobs, needs
 - [ ] 4. Interface: market, trade, contracts, loans, ledger, charts, alerts

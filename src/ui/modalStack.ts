@@ -1,6 +1,6 @@
 /**
- * Open dialogs, newest last. Escape closes the top one, and keyboard shortcuts stay quiet while any
- * dialog is open, whether it lives in the UI store (settings, confirm) or in the game (away report, letters).
+ * Open dialogs, newest last. Escape closes the top one, and keyboard shortcuts stay quiet while any dialog is open,
+ * whether the interface opened it (settings, confirm) or the game did (a messenger who wants an answer).
  */
 const stack: { close?: () => void }[] = [];
 

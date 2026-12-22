@@ -4,20 +4,18 @@
 import { audio, hiss } from './context';
 
 export type Sound =
-  | 'click' // pouring one yourself
-  | 'coin' // and being paid for it
-  | 'buy'
-  | 'hire'
-  | 'quest'
-  | 'milestone'
-  | 'unlock'
+  | 'click' // a page turned
+  | 'coin' // money in
+  | 'spend' // and out
+  | 'place' // a site pegged out
+  | 'built' // and finished
+  | 'arrive' // somebody new at the gate
+  | 'caravan' // off down the road, or back up it
   | 'goal'
-  | 'march'
-  | 'raid'
+  | 'charter'
+  | 'alarm' // bad news from outside
   | 'win'
   | 'lose'
-  | 'abdicate'
-  | 'crowned'
   | 'error';
 
 /** The shared context, once there is one and this has been set up in it. */
@@ -29,7 +27,7 @@ let volume = 0.6;
 const lastPlayed = new Map<Sound, number>();
 
 /** Quietest time between two of the same, in ms, so a burst of events is one noise. */
-const GAP: Partial<Record<Sound, number>> = { click: 30, coin: 70, buy: 80, quest: 400, milestone: 250, goal: 200, unlock: 300, error: 150 };
+const GAP: Partial<Record<Sound, number>> = { click: 30, coin: 90, spend: 80, place: 60, built: 300, arrive: 500, caravan: 400, goal: 200, error: 150 };
 
 export function configureSound(on: boolean, vol: number): void {
   enabled = on;
@@ -100,59 +98,48 @@ export function play(sound: Sound): void {
       tone(1319 * tune, 0.14, 'square', 0.04, 0.06);
       break;
     }
-    case 'buy':
+    case 'spend':
+      tone(1100, 0.06, 'square', 0.03);
+      tone(740, 0.12, 'square', 0.03, 0.05);
+      break;
+    case 'place':
       tone(130, 0.16, 'sine', 0.18, 0, 60);
       noise(0.12, 0.12, 'lowpass', 600);
       break;
-    case 'hire':
-      tone(220, 0.12, 'triangle', 0.08);
-      tone(330, 0.12, 'triangle', 0.06, 0.1);
-      tone(440, 0.18, 'triangle', 0.06, 0.2);
+    case 'built':
+      // Three taps of a mallet, and somebody pleased with themselves.
+      [0, 0.11, 0.22].forEach((at) => noise(0.05, 0.16, 'bandpass', 1500, at));
+      tone(660, 0.12, 'triangle', 0.07, 0.34);
+      tone(880, 0.2, 'triangle', 0.07, 0.43);
       break;
-    case 'quest':
-      tone(660, 0.08, 'triangle', 0.07);
-      tone(990, 0.12, 'triangle', 0.07, 0.09);
+    case 'arrive':
+      tone(440, 0.1, 'triangle', 0.07);
+      tone(587, 0.16, 'triangle', 0.07, 0.1);
       break;
-    case 'milestone':
-      [784, 988, 1175].forEach((f, i) => tone(f, 0.12, 'triangle', 0.09, i * 0.05));
-      tone(2350, 0.3, 'sine', 0.03, 0.15);
-      break;
-    case 'unlock':
-      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, 'triangle', 0.09, i * 0.07));
+    case 'caravan':
+      // Hooves, over a bridge.
+      [0, 0.12, 0.3, 0.42].forEach((at) => tone(240, 0.06, 'triangle', 0.1, at, 130));
       break;
     case 'goal':
       tone(880, 0.18, 'sine', 0.08);
       tone(1320, 0.25, 'sine', 0.07, 0.08);
       break;
-    case 'march':
-      // Three drum beats.
-      [0, 0.16, 0.32].forEach((at) => {
-        tone(95, 0.14, 'sine', 0.22, at, 55);
-        noise(0.08, 0.14, 'lowpass', 300, at);
-      });
+    case 'charter':
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.16, 'triangle', 0.09, i * 0.07));
       break;
-    case 'raid':
+    case 'alarm':
       // Two blasts on a horn.
-      tone(196, 0.35, 'sawtooth', 0.07);
-      tone(196, 0.6, 'sawtooth', 0.07, 0.42, 262);
+      tone(196, 0.35, 'sawtooth', 0.06);
+      tone(196, 0.6, 'sawtooth', 0.06, 0.42, 262);
       break;
     case 'win':
-      [523, 659, 784].forEach((f, i) => tone(f, 0.12, 'square', 0.05, i * 0.1));
-      tone(1047, 0.45, 'square', 0.05, 0.3);
-      break;
-    case 'lose':
-      [392, 330, 262].forEach((f, i) => tone(f, i === 2 ? 0.5 : 0.18, 'triangle', 0.09, i * 0.18));
-      break;
-    case 'abdicate':
-      // A held chord, then the next heir.
-      [262, 330, 392].forEach((f) => tone(f, 1.1, 'sine', 0.06));
-      tone(523, 0.8, 'sine', 0.07, 0.55);
-      break;
-    case 'crowned':
       [523, 523, 523].forEach((f, i) => tone(f, 0.11, 'square', 0.05, i * 0.13));
       tone(659, 0.25, 'square', 0.05, 0.4);
       tone(784, 0.25, 'square', 0.05, 0.66);
       [523, 659, 784, 1047].forEach((f) => tone(f, 1.2, 'triangle', 0.06, 0.94));
+      break;
+    case 'lose':
+      [392, 330, 262].forEach((f, i) => tone(f, i === 2 ? 0.7 : 0.2, 'triangle', 0.09, i * 0.2));
       break;
     case 'error':
       tone(150, 0.13, 'square', 0.05);

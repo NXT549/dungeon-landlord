@@ -1,4 +1,4 @@
-// Dungeon Landlord for Windows: one exe that carries the whole built game inside it.
+// Freehold for Windows: one exe that carries the whole built game inside it.
 //
 // Double-click it and it serves the game on 127.0.0.1 (nothing outside this PC can reach it) to an
 // Edge or Chrome app window, then quits by itself once the last game window has closed. Saves live in
@@ -31,15 +31,15 @@ using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-[assembly: AssemblyTitle("Dungeon Landlord")]
-[assembly: AssemblyDescription("A dungeon run as a business. Heroes are the customers.")]
-[assembly: AssemblyProduct("Dungeon Landlord")]
+[assembly: AssemblyTitle("Freehold")]
+[assembly: AssemblyDescription("A medieval colony, run at a profit.")]
+[assembly: AssemblyProduct("Freehold")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
 static class Launcher
 {
-    const string Title = "Dungeon Landlord";
+    const string Title = "Freehold";
     const string Marker = "dungeon-landlord";
     // The port stays the same from one launch to the next, because the browser files saves under it.
     const int FirstPort = 41739;
@@ -120,8 +120,8 @@ static class Launcher
         }
         catch (Exception e)
         {
-            if (selfTest || noWindow) Console.Error.WriteLine("Dungeon Landlord couldn't start: " + e.Message);
-            else MessageBox.Show("Dungeon Landlord couldn't start.\n\n" + e.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (selfTest || noWindow) Console.Error.WriteLine("Freehold couldn't start: " + e.Message);
+            else MessageBox.Show("Freehold couldn't start.\n\n" + e.Message, Title, MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 2;
         }
     }
@@ -859,7 +859,7 @@ static class Launcher
         return null;
     }
 
-    /// Finds the open game window (an app window titled "Dungeon Landlord") and brings it to the front.
+    /// Finds the open game window (an app window titled "Freehold") and brings it to the front.
     static void BringForward()
     {
         IntPtr found = IntPtr.Zero;

@@ -1,7 +1,7 @@
 /**
  * The interface's plain icons: one set, drawn on a 24×24 grid in the text's own colour, so they match on every
  * machine (emoji don't). Icons are decoration; whatever they sit beside says the same thing in words. The
- * coloured ones are in art/Badge.tsx.
+ * coloured ones are in src/render/art.
  */
 import type { ComponentChildren } from 'preact';
 
@@ -45,29 +45,9 @@ const SHAPES = {
       <path d="M6 3.5h14l-4 5 4 5H6z" fill="currentColor" stroke="none" />
     </>
   ),
-  swords: () => (
-    <>
-      <path d="M4 3.5l12.5 12.5M20 3.5 7.5 16" stroke-width="2.8" />
-      <path d="M3.5 14.5 9.5 20.5M20.5 14.5l-6 6" stroke-width="2.4" />
-      <path d="M3 21h.01M21 21h.01" stroke-width="3.6" />
-    </>
-  ),
   star: () => <path d="M12 1.8 15 8.7l7.5.8-5.6 5 1.6 7.3L12 18l-6.5 3.8 1.6-7.3-5.6-5 7.5-.8z" fill="currentColor" stroke="none" />,
   /** Somebody, for the purposes of a board. */
   pawn: () => <path d="M12 2.5a4.3 4.3 0 0 1 2.5 7.8H16v2.4h-1.5q.4 3.9 3.5 6.3v2.5H6V19q3.1-2.4 3.5-6.3H8v-2.4h1.5A4.3 4.3 0 0 1 12 2.5z" fill="currentColor" stroke="none" />,
-  cake: () => (
-    <>
-      <path d="M3.5 11.5h17V21h-17z" fill="currentColor" stroke="none" />
-      <path d="M8 11V7M12 11V7M16 11V7M8 3.8h.01M12 3.8h.01M16 3.8h.01" />
-    </>
-  ),
-  /** Something nasty underfoot. */
-  spikes: () => (
-    <>
-      <path d="M2.5 17 5.5 5l3 12zM9 17l3-14 3 14zM15.5 17l3-12 3 12z" fill="currentColor" stroke="none" />
-      <path d="M2 20.5h20" stroke-width="3" stroke-linecap="butt" />
-    </>
-  ),
 } satisfies Record<string, () => ComponentChildren>;
 
 export type IconName = keyof typeof SHAPES;

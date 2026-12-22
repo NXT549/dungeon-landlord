@@ -6,7 +6,13 @@ only when somebody decides to call something a release, but the web version upda
 
 ## Unreleased
 
-Everything since 2.0.0.
+A new game, Freehold, is replacing Dungeon Landlord on a branch. Entries for it come first.
+
+### Removed
+- The idle empire: inn, town, guild, dungeon, rivals, war and abdication, with its map, screens, saves, balance bot and
+  tests. Its inks, textures, wooden pieces, portraits and music stay, and the new game is drawn with them. (2026-12-22)
+
+Everything else since 2.0.0, which is live.
 
 ### Added
 - Music, made up as it goes along, with its own switch and volume in Settings. It turns minor while a campaign or a

@@ -4,8 +4,8 @@
  * here makes a noise, or knows about the browser: music.ts plays what this writes.
  */
 
-/** `war` turns whatever is playing minor and brings in the drum. */
-export type Mood = 'home' | 'war';
+/** `lean` turns whatever is playing minor and brings in the drum. */
+export type Mood = 'home' | 'lean';
 export type Voice = 'bell' | 'pluck' | 'bass' | 'brush' | 'drum';
 
 export interface Note {
@@ -46,7 +46,7 @@ const CHORDS = {
 } as const;
 type Chord = keyof typeof CHORDS;
 
-const SCALES: Record<Mood, readonly number[]> = { home: [0, 2, 4, 5, 7, 9, 11], war: [0, 2, 3, 5, 7, 8, 10] };
+const SCALES: Record<Mood, readonly number[]> = { home: [0, 2, 4, 5, 7, 9, 11], lean: [0, 2, 3, 5, 7, 8, 10] };
 
 /** Eight bars each. The tune comes home at the end of a verse, and hangs in the air at the end of a middle. */
 const VERSES: Record<Mood, readonly (readonly Chord[])[]> = {
@@ -56,7 +56,7 @@ const VERSES: Record<Mood, readonly (readonly Chord[])[]> = {
     ['I', 'iii', 'IV', 'V', 'vi', 'IV', 'V', 'I'],
     ['I', 'I', 'IV', 'iv', 'I', 'ii', 'V', 'I'],
   ],
-  war: [
+  lean: [
     ['i', 'm7', 'm6', 'V', 'i', 'm7', 'V', 'i'],
     ['i', 'm4', 'i', 'V', 'i', 'm4', 'V', 'i'],
     ['i', 'i', 'm6', 'm7', 'i', 'm6', 'V', 'i'],
@@ -68,7 +68,7 @@ const MIDDLES: Record<Mood, readonly (readonly Chord[])[]> = {
     ['vi', 'iii', 'IV', 'I', 'vi', 'ii', 'IV', 'V'],
     ['IV', 'iv', 'I', 'vi', 'ii', 'ii', 'V', 'V'],
   ],
-  war: [
+  lean: [
     ['m6', 'm7', 'i', 'i', 'm6', 'm7', 'V', 'V'],
     ['m4', 'i', 'm4', 'i', 'm6', 'm4', 'V', 'V'],
   ],
@@ -192,7 +192,7 @@ export function composer(rand: Rand): { next: (mood: Mood) => Bar } {
 
       // A brush keeps time once the tune has settled in.
       if (name === 'again' || name === 'middle') for (let b = 1; b < beats; b++) add('brush', b, 0, 0.3, b === 1 ? 0.5 : 0.35);
-      if (mood === 'war' && !closing) {
+      if (mood === 'lean' && !closing) {
         add('drum', 0, 0, 1, 0.8);
         add('drum', beats - 0.5, 0, 0.5, 0.35);
         if (bar % 2 === 1) add('drum', beats - 1, 0, 0.5, 0.45);
@@ -202,7 +202,7 @@ export function composer(rand: Rand): { next: (mood: Mood) => Bar } {
       if (name === 'verse' || name === 'again' || name === 'middle') {
         const tune = name === 'middle' ? piece.tunes.middle : piece.tunes.verse;
         const scale = SCALES[mood];
-        const down = mood === 'war' ? 12 : 0;
+        const down = mood === 'lean' ? 12 : 0;
         const pitchOf = (step: number): number => root + 12 * Math.floor(step / 7) + scale[((step % 7) + 7) % 7]! - down;
         if (bar === 7) {
           add(lead, 0, settle(name === 'middle' ? pitchOf(11) : pitchOf(7), key, name === 'middle' ? chord : [0]), beats, 0.62);

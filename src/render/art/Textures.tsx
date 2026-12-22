@@ -1,11 +1,11 @@
 /**
- * What the pictures share: the printed textures as SVG patterns, and the map's trees, cows and cottages. Mounted
+ * What the pictures share: the printed textures as SVG patterns, and the board's trees, cows and cottages. Mounted
  * once, at the top of the page.
  */
-import { WEAVES, type Weave, type WeaveName } from '../../render/art/weaves';
-import { PieceDefs } from '../map/pieces';
+import { PieceDefs } from '../board/pieces';
 import { still } from '../still';
 import { C } from './palette';
+import { WEAVES, type Weave, type WeaveName } from './weaves';
 
 export const Textures = still(() => (
   <svg class="textures" width="0" height="0" aria-hidden="true" focusable="false">

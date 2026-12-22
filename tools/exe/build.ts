@@ -91,7 +91,7 @@ function main(): void {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// The icon: index.html's favicon, a gold house with a door on a dark tile, in a 32-unit square
+// The icon: a gold house with a door on a dark tile, in a 32-unit square
 // ---------------------------------------------------------------------------------------------------
 
 const HOUSE: readonly (readonly [number, number])[] = [[8, 26], [8, 12], [16, 6], [24, 12], [24, 26], [19, 26], [19, 19], [13, 19], [13, 26]];

@@ -1,8 +1,8 @@
 /** Things in hands. Each is drawn with the grip at 0,0, and the hand goes over it afterwards. */
-import type { CreatureArt } from '../../data/types';
 import { INK, at, box, cel, dot, etch, fill, ink, oval, shade, stitch, type Ctx } from './draw';
 
-type Prop = NonNullable<CreatureArt['held']>;
+export type Prop =
+  | 'sword' | 'dagger' | 'axe' | 'staff' | 'mace' | 'hammer' | 'lute' | 'spoon' | 'clipboard' | 'mug' | 'potion' | 'basket' | 'book' | 'lantern' | 'cane';
 
 const METAL = '#cbd5de';
 const WOOD = '#8a6238';
