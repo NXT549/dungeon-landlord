@@ -4,6 +4,8 @@ An idle tycoon that starts as one ale tap and ends as the whole map. Full game: 
 of play. The numbers below are printed from `src/data`; where this and the data disagree, the data
 is right.
 
+What's finished, limited or proposed is in [ROADMAP.md](ROADMAP.md); what changed is in [CHANGELOG.md](CHANGELOG.md).
+
 ## Pillars
 
 1. **Grindy, then not.** Tapping by hand gives way to managers, managers to stewards, and each reign
@@ -273,3 +275,21 @@ no outlines on the art, light always from the left, and fine engraved lines for 
 Type is Jost, a Futura revival. Portraits are drawn on canvas. Sounds are synthesised: a coin for what you
 pour yourself, a thump for buying, fanfares for milestones and the ending, drums for a march, a horn
 for a raid.
+
+## Decisions
+
+Choices that look odd until you know the reason. Add to this when you make one.
+Reasons marked * were worked out from the code afterwards, not written down at the time.
+
+| Decision | Why |
+| --- | --- |
+| Rebuilt as a new game rather than extending version 1 * | The loop changed entirely, from building rooms to automating businesses, so its rules and saves had nothing to carry over |
+| Production is worked out from the time passed, never cycle by cycle | A night away costs the same to calculate as a second |
+| Randomness is seeded and stored in the save | The same state and actions always play out the same way, so tests and the bot can be trusted |
+| Stewards only buy what costs under 10% of your gold | You can still save up for something yourself |
+| Spending Crowns doesn't lower their bonus * | A perk is never a step backwards |
+| Regions past the twelfth cost far more | It keeps the whole map out of reach of a single reign |
+| No raids while you're away, home can't be taken, and you can't go bankrupt * | Nobody should come back to a loss they couldn't have prevented |
+| Regions given by a perk don't raise the next price * | Otherwise A Foothold would be a penalty |
+| Everything is drawn in code | No image files, no network calls, and the Windows program stays under 1 MB |
+| The map is a still picture with small moving pieces on top | Redrawing it took nearly all of a slow phone's processor |

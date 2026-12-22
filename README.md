@@ -103,6 +103,8 @@ a game somewhere else.
 
 [DESIGN.md](DESIGN.md) is the design document: systems, formulas, content and pacing.
 [CLAUDE.md](CLAUDE.md) covers the architecture and the rules for changing the code.
+[ROADMAP.md](ROADMAP.md) says where the game stands and what might come next, and
+[CHANGELOG.md](CHANGELOG.md) what has changed. AI agents should start at [AGENTS.md](AGENTS.md).
 
 ## Licence
 

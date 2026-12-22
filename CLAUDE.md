@@ -2,8 +2,10 @@
 
 An idle "automation empire" game for the browser: inn, town, guild, dungeon, rivals, wars and
 abdication, on an SVG kingdom map. Design lives in [DESIGN.md](DESIGN.md), player-facing docs in
-[README.md](README.md). This is version 2, on `main`. The repository is public
-(github.com/NXT549/dungeon-landlord), and **every push to `main` republishes the web version** at
+[README.md](README.md), current state and what might come next in [ROADMAP.md](ROADMAP.md), history in
+[CHANGELOG.md](CHANGELOG.md). [AGENTS.md](AGENTS.md) says which to update when.
+
+This is version 2, on `main`. The repository is public (github.com/NXT549/dungeon-landlord), and **every push to `main` republishes the web version** at
 https://nxt549.github.io/dungeon-landlord/ through `.github/workflows/pages.yml`. Version 1, a room-building dungeon
 tycoon on Phaser, is git tag `v1.0`; nothing of its rules or saves carries over.
 
@@ -14,7 +16,7 @@ tycoon on Phaser, is git tag `v1.0`; nothing of its rules or saves carries over.
 | `npm run dev` | Vite dev server on http://localhost:5173 (`?debug=1` exposes `window.dungeon = { game, ui }`; `&play=1` skips the title screen when there's a save) |
 | `npm run build` | Static build into `dist/`, all paths relative |
 | `npm test` | Vitest (`tests/unit`), about a minute because some tests play hours of game |
-| `npm run test:e2e` | Playwright smoke test (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, visits every screen at 1280, 375 and 320 px wide, fails on console errors or anything off the side, writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` to change) and reuses a server already on port 4173 |
+| `npm run test:e2e` | Playwright smoke test (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, visits every screen at 1280, 375 and 320 px wide, fails on console errors or anything off the side, writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` or `chromium` to change) and reuses a server already on port 4173 |
 | `npm run sim -- 600 30` | Balance bot: plays 600 minutes, abdicating as it goes; prints events, a curve, and the longest wait between purchases in the first 30 minutes |
 | `npm run exe` | Windows only: builds the game, compiles `release\DungeonLandlord.exe` with it inside, then runs the exe's `--self-test` |
 | `npm run lint` / `npm run typecheck` | ESLint; `tsc` over the app, sim and tools configs |
@@ -135,6 +137,8 @@ To run the smoke test against the exe: `release\DungeonLandlord.exe --no-window 
 5. Before committing: `npm run typecheck`, `npm run lint`, `npm test` all pass.
 6. Player-facing text is deadpan property-management prose. Every number needs a tooltip.
 7. Colour never carries meaning alone: pair it with a word, icon or shape.
+8. Add notable changes to CHANGELOG.md under "Unreleased", and keep ROADMAP.md true. Its ideas aren't approved
+   work: ask the owner before starting one.
 
 ## Conventions
 

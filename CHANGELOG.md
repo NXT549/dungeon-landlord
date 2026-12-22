@@ -1,0 +1,50 @@
+# Changelog
+
+Notable changes, newest first. Dates are when the work was committed. The `version` in `package.json` moves
+only when somebody decides to call something a release, but the web version updates on every push to
+`main`, so "Unreleased" work that is on `main` is already live.
+
+## Unreleased
+
+Everything since 2.0.0. The game changes below are on `main` and live. No rules, balance or saves changed.
+
+### Added
+- `AGENTS.md`, `ROADMAP.md` and this file, and a "Decisions" section in `DESIGN.md`.
+- A landmark with a line of text for every region but your own, and postcards for regions. (2026-12-22)
+- Buildings that grow in stages with the business, travellers, smoke, boats and takings floating off the
+  roof. (2026-12-22)
+- A picture at the head of each page and on each business's deed, with a green house for every milestone and
+  a red hotel for every fifth. (2026-12-22)
+- The Jost typeface, bundled, so the game still makes no network calls. (2026-12-22)
+
+### Changed
+- The whole look: a mid-century property board game replaces navy, gold and outlines. It was then redrawn in
+  much finer detail. (2026-12-22)
+- Big pictures are drawn once and left alone, and only small pieces move, by CSS. The map takes about a fifth
+  of a slow phone's processor, where it used to take nearly all of it. (2026-12-22)
+- "Reduce motion" now stills the decoration as well. (2026-12-22)
+
+## 2.0.0 - 2026-12-22
+
+A new game under the same name. Commit `cc14015`; not tagged.
+
+### Added
+- The idle empire: inn, town, guild, dungeon and quest board, rivals, price wars and buyouts, war and raids,
+  and abdication with Crowns, perks and achievements.
+- An SVG kingdom map, a new sound set and a phone layout.
+- Unit tests, a browser smoke test and a balance bot for the new rules.
+- A web version on GitHub Pages, republished on every push to `main`.
+
+### Removed
+- The room-building dungeon tycoon and Phaser. Version 1 saves and `DL1:` codes don't carry over.
+
+## 1.0.0 - 2026-12-21
+
+The first game: a room-building dungeon tycoon on Phaser.
+
+- Raids, traps, tenants, a shop, upgrades, letters, contracts, prestige and offline progress.
+- Saves with migrations, export and import, phone and tablet layouts, synthesised sound.
+- A single-file Windows program.
+
+The tag `v1.0` is one commit later (`0c41f80`, 2026-12-22) and includes an unfinished redraw of the art.
+Its own design document is there too: `git show v1.0:DESIGN.md`.
