@@ -8,6 +8,15 @@ only when somebody decides to call something a release, but the web version upda
 
 A new game, Freehold, is replacing Dungeon Landlord on a branch. Entries for it come first.
 
+### Added
+- The whole simulation, without a screen yet: an island from a seed, settlers with purses and moods, 21 buildings, 12
+  goods, five markets on one supply-and-demand engine, caravans both ways, loans, contracts, charters, seasons, 12 kinds
+  of trouble and luck, and saves that survive being damaged. (2026-12-22)
+- `npm run sim`, a bot that plays whole games and prints how they went, and soak tests that check every number in years
+  of play, idle and active. (2026-12-22)
+- `npm run docs` writes the tables in DESIGN.md from `src/data`, and a unit test fails when they're out of date.
+  (2026-12-22)
+
 ### Removed
 - The idle empire: inn, town, guild, dungeon, rivals, war and abdication, with its map, screens, saves, balance bot and
   tests. Its inks, textures, wooden pieces, portraits and music stay, and the new game is drawn with them. (2026-12-22)

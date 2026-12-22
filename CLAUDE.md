@@ -17,6 +17,8 @@ and address keep the old name, because the deploy depends on them.
 | `npm run build` | Static build into `dist/`, all paths relative |
 | `npm test` | Vitest (`tests/unit`) |
 | `npm run test:e2e` | Playwright smoke test (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, and writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` or `chromium` to change) and reuses a server already on port 4173 |
+| `npm run sim -- 8 10 fair` | The bot plays 8 games of 10 years on the fair lease and prints how they went. `3,` plays seed 3 alone, season by season; `-v` adds events |
+| `npm run docs` | Writes the tables in DESIGN.md from `src/data`. A unit test fails until you do |
 | `npm run exe` | Windows only: builds the game, compiles `release\DungeonLandlord.exe` with it inside, then runs the exe's `--self-test` |
 | `npm run lint` / `npm run typecheck` | ESLint; `tsc` over the app, sim and tools configs |
 
@@ -31,12 +33,14 @@ automatic `px`; `useRef` needs an initial value.
 ## Architecture
 
 ```
-src/sim/     every game rule, pure TypeScript. Runs headless in Node
+src/data/    content and balance, typed, no logic. balance.ts holds the constants
+src/sim/     every game rule, pure TypeScript. Runs headless in Node. step.ts is the order of the day,
+             actions.ts everything a player can do, save/ the format, its checks and its migrations
 src/render/  everything drawn. art/: inks, textures, portraits. board/: the wooden pieces
 src/ui/      Preact controls
 src/audio/   Web Audio synth: effects (sfx.ts) and music
 src/app/     glue: start-up, settings, storage
-tools/       Windows launcher (exe/), static server
+tools/       balance bot (sim/), DESIGN.md's tables (docs.ts), Windows launcher (exe/), static server
 tests/unit   Vitest; tests/e2e Playwright
 ```
 
@@ -62,21 +66,23 @@ To run the smoke test against the exe: `release\DungeonLandlord.exe --no-window 
 ## Rules
 
 1. `src/sim` stays pure: no Preact, DOM, timers, `Date` or `Math.random`.
-2. Content stays in `src/data`. A new business, region, upgrade, perk or achievement is a data edit.
-   If it needs new code, add a general mechanism (an effect stat, a condition type), not a special
-   case.
+2. Content stays in `src/data`. A new good, building, town, event, patron or goal is a data edit. If it needs new code,
+   add a general mechanism (an effect stat, a condition type), not a special case. Then run `npm run docs`.
 3. The UI only reads state and dispatches actions. It never changes state directly.
-4. Saves are versioned (`SAVE_VERSION` in `src/sim/create.ts`). Any change to the shape of
-   `GameState` needs a migration in `src/sim/save/` and a test.
-5. Before committing: `npm run typecheck`, `npm run lint`, `npm test` all pass.
-6. Player-facing text is deadpan property-management prose. Every number needs a tooltip.
-7. Colour never carries meaning alone: pair it with a word, icon or shape.
-8. Add notable changes to CHANGELOG.md under "Unreleased", and keep ROADMAP.md true. What's under "Planned" there is
+4. Saves are versioned (`SAVE_VERSION` in `src/sim/create.ts`). Any change to the shape of `GameState` needs a line in
+   `save/check.ts` (it won't compile without one), a migration in `save/index.ts` once the game is live, and a test.
+5. Every mark in or out goes through `pay(sim, heading, n)`, so the books balance. The soak tests check that daily.
+6. A rule that produces a number takes an optional `lines: Line[]` and writes its working there. Tooltips show that,
+   never a second version of the sum.
+7. Before committing: `npm run typecheck`, `npm run lint`, `npm test` all pass.
+8. Player-facing text is deadpan property-management prose. Every number needs a tooltip.
+9. Colour never carries meaning alone: pair it with a word, icon or shape.
+10. Add notable changes to CHANGELOG.md under "Unreleased", and keep ROADMAP.md true. What's under "Planned" there is
    approved, except where it waits on the owner. Ask before starting anything else.
 
 ## Conventions
 
 - Strict TypeScript, ES modules, 2-space indent, single quotes, 140-column lines.
 - Sim modules export plain functions that take `sim` first. No classes in `src/sim`.
-- Unlock values in `run.unlocked` are tick numbers and 0 is valid: test with `=== undefined`.
+- Days and hours count from 0, and a hex is a number that can be 0: test with `=== null` or `=== undefined`.
 - Commit messages: imperative summary line, then what and why.

@@ -1,0 +1,244 @@
+import { describe, expect, it } from 'vitest';
+import { B, EVENTS, EVENT_LIST, GOALS, TOWN_IDS, type EventId } from '../../src/data';
+import {
+  alerts, atWork, canSend, dispatch, draw, foodDays, fuelDays, goals, happen, hint, hours, marketDay, met, news, priceOf, progress, rate, seasonNo, shareOut, step, times,
+  type Sim,
+} from '../../src/sim';
+import { built, days, game, ok, stock, why } from './helpers';
+
+const said = (sim: Sim, id: string): string => alerts(sim).find((a) => a.id === id)?.text ?? '';
+
+describe('what comes up', () => {
+  it('leaves the first two seasons alone, then follows the lease', () => {
+    const drawn = (lease: 'peppercorn' | 'hard'): number => {
+      let n = 0;
+      for (let seed = 0; seed < 150; seed++) {
+        const sim = game(seed, lease);
+        sim.s.tick = B.DAYS * B.HOURS;
+        draw(sim);
+        expect(sim.s.coming).toBeNull();
+        sim.s.tick = 2 * B.DAYS * B.HOURS;
+        draw(sim);
+        if (sim.s.coming) n++;
+      }
+      return n / 150;
+    };
+    expect(drawn('peppercorn')).toBeGreaterThan(0.38);
+    expect(drawn('peppercorn')).toBeLessThan(0.62);
+    expect(drawn('hard')).toBeGreaterThan(0.8);
+  });
+
+  it('suits the season and the year', () => {
+    const seen = new Set<EventId>();
+    for (let seed = 0; seed < 400; seed++) {
+      const sim = game(seed);
+      sim.s.tick = (2 + (seed % 10)) * B.DAYS * B.HOURS;
+      draw(sim);
+      const { coming } = sim.s;
+      if (!coming) continue;
+      const def = EVENTS[coming.id];
+      seen.add(coming.id);
+      expect(def.seasons).toContain(seasonNo(sim.s.tick) % 4);
+      expect(Math.floor(seasonNo(sim.s.tick) / 4) + 1).toBeGreaterThanOrEqual(def.year);
+      // This season, not next.
+      expect(seasonNo(coming.at)).toBe(seasonNo(sim.s.tick));
+      expect(coming.at).toBeGreaterThan(sim.s.tick);
+    }
+    expect(seen.size).toBe(EVENT_LIST.filter((e) => e.weight > 0).length);
+  });
+
+  it('happens on the day, and stops when it says', () => {
+    const sim = game();
+    sim.s.coming = { id: 'wedding', at: sim.s.tick + 10 };
+    step(sim, 9);
+    expect(sim.s.events).toHaveLength(0);
+    step(sim);
+    expect(sim.s.events.map((e) => e.id)).toEqual(['wedding']);
+    expect(times(sim, 'demand.ale')).toBe(1.8);
+    stock(sim, { bread: 100, fish: 100 });
+    days(sim, EVENTS.wedding.days);
+    expect(sim.s.events).toHaveLength(0);
+    expect(times(sim, 'demand.ale')).toBe(1);
+    expect(sim.out).toContainEqual({ t: 'eventOver', id: 'wedding', town: undefined });
+  });
+});
+
+describe('what it does', () => {
+  /** What a market price comes to after a week of it, against a week without. */
+  const effect = (id: EventId, good: 'grain' | 'ale' | 'cloth' | 'wool' | 'firewood' | 'tools'): number => {
+    const [with_, without] = [game(6), game(6)];
+    with_.s.events.push({ id, until: 1e6 });
+    for (let i = 0; i < 7; i++) {
+      marketDay(with_);
+      marketDay(without);
+    }
+    return priceOf(with_, 'wether', good) / priceOf(without, 'wether', good);
+  };
+
+  it('moves prices the way it says it does', () => {
+    expect(effect('harvest', 'grain')).toBeLessThan(0.85);
+    expect(effect('drought', 'grain')).toBeGreaterThan(1.15);
+    expect(effect('frost', 'firewood')).toBeGreaterThan(1.2);
+    expect(effect('wedding', 'cloth')).toBeGreaterThan(1.1);
+    expect(effect('murrain', 'wool')).toBeGreaterThan(1.2);
+    expect(effect('tax', 'tools')).toBeGreaterThan(1.1);
+  });
+
+  it('makes farms grow half as much again, or half as much', () => {
+    const sim = game();
+    const farm = built(sim, 'farm');
+    shareOut(sim);
+    const usual = rate(sim, farm);
+    happen(sim, 'harvest');
+    expect(rate(sim, farm)).toBeCloseTo(usual * 1.5);
+    sim.s.events = [];
+    happen(sim, 'drought');
+    expect(rate(sim, farm)).toBeCloseTo(usual * 0.5);
+  });
+
+  it('makes a harsh winter eat into the woodpile', () => {
+    const sim = game();
+    sim.s.tick = 3 * B.DAYS * B.HOURS + 12;
+    stock(sim, { firewood: 100 });
+    const usual = fuelDays(sim);
+    happen(sim, 'frost');
+    expect(fuelDays(sim)).toBeLessThan(usual);
+    expect(sim.s.events[0]!.until).toBe(sim.s.tick + hours(EVENTS.frost.days));
+  });
+
+  it('burns one building down, never the Hall', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const sim = game(seed);
+      built(sim, 'mill');
+      happen(sim, 'fire');
+      const burnt = sim.s.buildings.filter((b) => b.hurt);
+      expect(burnt).toHaveLength(1);
+      expect(burnt[0]!.what).not.toBe('hall');
+      expect(atWork(sim, burnt[0]!.id)).toHaveLength(0);
+      expect(sim.out.at(-1)).toEqual({ t: 'event', id: 'fire', what: burnt[0]!.what });
+      expect(said(sim, `hurt${burnt[0]!.what}`)).toMatch(/shut until it’s mended/);
+    }
+  });
+
+  it('closes a town, and says which', () => {
+    const sim = game();
+    happen(sim, 'embargo');
+    const [e] = sim.s.events;
+    expect(TOWN_IDS).toContain(e!.town);
+    const yard = built(sim, 'yard');
+    yard.first = true;
+    shareOut(sim);
+    expect(why(canSend(sim, yard, { town: e!.town!, load: { timber: 5 }, buy: {}, purse: 0, guards: false, repeat: false }))).toMatch(/isn’t letting anyone in/);
+  });
+});
+
+describe('somebody at the gate', () => {
+  it('brings five people, beds or no beds', () => {
+    const sim = game();
+    happen(sim, 'refugees');
+    ok(sim, { t: 'answer', choice: 0 });
+    expect(sim.s.settlers).toHaveLength(13);
+    expect(sim.s.standing).toBe(B.STANDING + B.REFUGEES_STANDING);
+    expect(said(sim, 'homeless')).toMatch(/5 settlers have nowhere to live/);
+  });
+
+  it('or goes away, and people mind', () => {
+    const sim = game();
+    const mood = sim.s.settlers.map((p) => p.mood);
+    happen(sim, 'refugees');
+    expect(said(sim, 'question')).toMatch(/waiting for an answer, for another 3 days/);
+    ok(sim, { t: 'answer', choice: 1 });
+    expect(sim.s.settlers.map((p) => p.mood)).toEqual(mood.map((m) => m - B.REFUGEES_MOOD));
+  });
+
+  it('closes the gates for as long as the plague lasts, however late the answer', () => {
+    const sim = game();
+    happen(sim, 'plague');
+    expect(sim.s.settlers.filter((p) => p.sick > 0)).toHaveLength(Math.ceil(8 * B.PLAGUE.start));
+    sim.s.tick += 30;
+    ok(sim, { t: 'answer', choice: 0 });
+    const [plague, gates] = sim.s.events;
+    expect(gates).toEqual({ id: 'quarantine', until: plague!.until });
+    built(sim, 'cottage');
+    days(sim, 5);
+    expect(sim.s.settlers.length).toBeLessThanOrEqual(8);
+    sim.s.tick = plague!.until;
+    news(sim);
+    expect(sim.s.events.some((e) => e.id === 'quarantine')).toBe(false);
+  });
+});
+
+describe('alerts', () => {
+  it('are quiet when there’s nothing the matter', () => {
+    const sim = game();
+    built(sim, 'cottage');
+    built(sim, 'farm');
+    built(sim, 'fishery');
+    shareOut(sim);
+    stock(sim, { firewood: 100 });
+    expect(alerts(sim).filter((a) => a.how > 1)).toEqual([]);
+  });
+
+  it('notice what’s short, what’s stuck and what’s due, worst first', () => {
+    const sim = game();
+    const mill = built(sim, 'mill');
+    shareOut(sim);
+    stock(sim, { bread: 0, fish: 4, grain: 0, firewood: 2, tools: 0 });
+    sim.s.coin = -5;
+    const list = alerts(sim);
+    expect(list.map((a) => a.how)).toEqual([...list.map((a) => a.how)].sort((a, b) => b - a));
+    expect(foodDays(sim)).toBe(0.5);
+    expect(said(sim, 'food')).toMatch(/no supper/);
+    expect(said(sim, 'broke')).toMatch(/in 12 days/);
+    expect(said(sim, 'tools')).toMatch(/no tools/);
+    expect(list.find((a) => a.id === 'withoutmill')).toMatchObject({ text: 'The mill is out of grain.', page: 'trade', building: mill.id });
+    sim.s.loans.push({ id: 90, lender: 'abbey', borrowed: 300, owed: 330.2, rate: 0.05, due: sim.s.tick + hours(4) });
+    expect(alerts(sim).find((a) => a.id === 'loan90')).toMatchObject({ how: 3, text: 'The Abbey want 331 marks back in 4 days.' });
+  });
+
+  it('say when people are going hungry beside a full store', () => {
+    const sim = game();
+    ok(sim, { t: 'policy', set: { wage: 2 } });
+    for (const p of sim.s.settlers) Object.assign(p, { coin: 0, slate: B.SLATE, supper: null, since: -1 });
+    expect(said(sim, 'skint')).toMatch(/8 settlers went to bed hungry. They can’t pay/);
+  });
+});
+
+describe('the steward’s list', () => {
+  it('goes one at a time and pays for each', () => {
+    const sim = game();
+    expect(GOALS[0]!.done).toEqual({ built: 'fishery' });
+    built(sim, 'farm');
+    goals(sim);
+    expect(sim.s.goal).toBe(0);
+    const { coin } = sim.s;
+    built(sim, 'fishery');
+    goals(sim);
+    // The farm was up already, so both come off at once.
+    expect(sim.s.goal).toBe(2);
+    expect(sim.s.coin).toBe(coin + GOALS[0]!.reward + GOALS[1]!.reward);
+    expect(progress(sim, GOALS[2]!.done)).toEqual([1, 2]);
+    expect(met(sim, { settlers: 8 })).toBe(true);
+    expect(met(sim, { season: 1 })).toBe(false);
+  });
+
+  it('quotes what a charter costs on this lease', () => {
+    const village = GOALS.find((g) => g.id === 'village')!;
+    expect(hint(game(1, 'fair'), village)).toContain('200 marks');
+    expect(hint(game(1, 'hard'), village)).toContain('300 marks');
+    for (const g of GOALS) expect(hint(game(), g)).not.toMatch(/[{}]/);
+  });
+});
+
+it('nobody can order something that isn’t there', () => {
+  const sim = game();
+  const nonsense: Parameters<typeof dispatch>[1][] = [
+    { t: 'improve', id: 999 }, { t: 'mend', id: 999 }, { t: 'demolish', id: 999 }, { t: 'hands', id: 999, want: 2 }, { t: 'first', id: 999, on: true },
+    { t: 'recipe', id: 999, recipe: 1 }, { t: 'assign', who: 999, job: null }, { t: 'assign', who: sim.s.settlers[0]!.id, job: 999 }, { t: 'stay', yard: 999 },
+    { t: 'sellVisit', good: 'ale', qty: 1 }, { t: 'buyVisit', good: 'ale', qty: 1 }, { t: 'sign', id: 999 }, { t: 'decline', id: 999 }, { t: 'deliver', id: 999, qty: 1 },
+    { t: 'answer', choice: 0 }, { t: 'clear', at: 999 }, { t: 'deed', at: 999 }, { t: 'repay', id: 999, amount: 5 }, { t: 'stall', n: 99, guild: 'smiths' },
+  ];
+  const was = JSON.stringify(sim.s);
+  for (const a of nonsense) expect(why(dispatch(sim, a)), a.t).not.toBe('');
+  expect(JSON.stringify(sim.s)).toBe(was);
+});

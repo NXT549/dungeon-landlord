@@ -1,15 +1,16 @@
 # Freehold: design
 
 A medieval colony, run at a profit. You hold an island by lease from the Crown. Settle it, feed it, sell what it
-makes, and buy the place outright. One game is about ten in-game years, or 45 to 90 minutes.
+makes, and buy the place outright. That takes five to ten in-game years: an hour or so, with pauses to think.
 
 This is the blueprint for the rebuild on this branch. It replaces the idle game "Dungeon Landlord", which stays in
-git history. Where this and `src/data` disagree, the data is right.
+git history. The tables are written from `src/data` by `npm run docs`, and a unit test fails when they're out of
+date. The formulas are kept by hand, so where they and `src/sim` disagree, the code is right.
 
 ## Milestones
 
 - [x] 1. Scaffold and legacy cleanup: old game out, an empty shell boots, every check is clean
-- [ ] 2. Headless simulation: clock, chains, markets, treasury, loans, caravans, contracts, events, saves, soak tests
+- [x] 2. Headless simulation: clock, chains, markets, treasury, loans, caravans, contracts, events, saves, soak tests
 - [ ] 3. Playable world: board, placement, construction, jobs, needs
 - [ ] 4. Interface: market, trade, contracts, loans, ledger, charts, alerts
 - [ ] 5. Balance, cleanup, docs
@@ -48,7 +49,7 @@ src/render/  everything drawn: art/ (inks, textures, goods, portraits), board/ (
 src/ui/      controls: top bar, ledger pages, inspectors, dialogs, charts
 src/app/     glue: game loop, speed, autosave, settings, interface state
 src/audio/   Web Audio synth: effects and music
-tools/       balance bot (sim/), static server, Windows launcher (exe/)
+tools/       balance bot (sim/), tables for this file (docs.ts), static server, Windows launcher (exe/)
 tests/unit   Vitest, soak tests included; tests/e2e Playwright
 ```
 
@@ -57,58 +58,91 @@ state and calls `dispatch(sim, action)`, which answers `{ ok: true }` or `{ ok: 
 
 ## Time and chance
 
-- **A tick is an hour.** 24 to a day, 12 days to a season, 48 days to a year. 1× is 5 ticks a second, so a day is
-  4.8 s and a season just under a minute. 2× and 3× run more ticks, never longer ones. Pause runs none.
+- **A tick is an hour.** 24 to a day, 12 days to a season, 48 days to a year. 1× is 4 ticks a second, so a day is
+  6 s and a season 72 s. 2× and 3× run more ticks, never longer ones. Pause runs none, and a new game starts paused.
 - **Daylight** is when work happens: 12 hours in spring, 15 in summer, 11 in autumn, 8 in winter.
-- **Each day:** at dawn hands are shared out and carts move; by daylight things are built and made; at noon standing
-  orders trade; at seven in the evening wages are paid, then settlers shop, eat, warm up and make up their minds;
-  at midnight markets move, interest accrues, and offers, events and seasons turn.
-- **Chance** is mulberry32, with a separate stream each for land, people, markets, events and offers, all kept in the
-  save. The same seed and the same actions give the same game, to the last coin.
+- **Each day,** in this order. *Midnight:* markets move, upkeep is paid, interest accrues, debts and deadlines fall
+  due; on the first of a season dues are paid, the accounts are closed and the season's event is drawn. *Dawn:*
+  newcomers arrive, homes and jobs are shared out, caravans call and set off. *Daylight:* every hour things are built
+  and made. *Noon:* standing orders trade. *Eight in the evening:* wages are paid, then settlers pay rent, shop, eat,
+  warm up and make up their minds. Caravans, events and goals are looked at every hour.
+- **Chance** is mulberry32, with a separate stream each for land, people, markets, events, offers and the road, all kept
+  in the save. The same seed and the same actions give the same game, to the last coin.
 
 ## State
 
-One plain JSON object: `v, seed, rng, tick, name, lease, land[], buildings[], settlers[], stock, coin, orders, policy,
-stalls, markets, towns, visit, caravans, contracts, loans, rank, standing, events, decision, ledger, history, count,
-goals, broke, over, won`. The runtime wrapper `Sim` adds caches (distances, neighbours, amenities) and an outbox of
-events for toasts and sounds. Neither is saved.
+One plain JSON object, typed and commented in `src/sim/types.ts`:
+
+| Part | Fields |
+|---|---|
+| The game | `v seed rng tick name lease next count goal broke over won` |
+| The colony | `land[] buildings[] settlers[] gate coin stock wear policy` |
+| Markets | `markets` (stock, flow and drift of each good in each of five markets), `prices` (96 days each), `orders stalls` |
+| The road | `caravans visit nextVisit goodwill` |
+| The Crown | `rank standing gifts contracts nextOffer events coming question` |
+| Money | `loans blacklist ledger` (books for the day, the season and 40 seasons past, and daily charts), `flows pace` |
+
+The runtime wrapper `Sim` adds a plan of the board (what's on each hex, walks to the nearest store, room in the stores)
+and an outbox of events for toasts and sounds. Neither is saved.
+
+## The start
+
+An hour before dawn on the first day of spring: a Hall, a cottage, a woodcutter, eight settlers with 12 marks each, and
+in the store 40 timber, 12 stone, 40 firewood, 72 bread, 24 fish, 4 tools, 2 cloth and 6 ale. That's 12 days of food.
+The lease sets the money, and how hard the Crown is:
+
+<!-- table:leases -->
+| Lease | Marks | Dues | Charter fees | Trouble, a season |
+|---|---|---|---|---|
+| Peppercorn lease | 900 | ×0.5 | ×0.75 | 50% |
+| Fair lease | 600 | ×1 | ×1 | 70% |
+| Hard lease | 400 | ×2 | ×1.5 | 90% |
+<!-- /table -->
 
 ## Land
 
 Pointy-top hexes. Terrain is grown from the seed: an island with a mere (small lake) near the middle, hills around a
-mountain, woods, good soil and meadow. The Hall starts on the central meadow with 14 hexes leased: enough wood, soil
-and water to live on. `tests/unit` checks 200 seeds for that.
+mountain, woods, good soil and meadow. The Hall starts on the central meadow with 14 hexes leased: at least 3 of forest,
+2 of good soil, 1 of hills, 4 of meadow, and open ground beside water. `tests/unit` checks 250 seeds for that.
 
-| Terrain | What goes there |
-|---|---|
-| Meadow | Anything but a woodcutter, quarry or mine. Farms yield 65% |
-| Good soil | The same, and farms yield 100% |
-| Forest | A woodcutter. Clearing it costs 15 marks and gives 12 timber and a meadow |
-| Hills | A quarry or a sheepfold |
-| Mountain | A mine |
-| Water | Nothing, but a fishery must be next to some |
+<!-- table:terrain -->
+| Terrain | Deed | Takes |
+|---|---|---|
+| Meadow | 1 | Anything but a woodcutter, quarry, iron mine |
+| Good soil | 1.3 | Anything but a woodcutter, quarry, iron mine |
+| Forest | 1.1 | Woodcutter only |
+| Hills | 1.2 | Anything but a woodcutter, farm, iron mine |
+| Mountain | 1.5 | Iron mine only |
+| Water | Not for sale | Nothing |
+<!-- /table -->
 
-**Deeds.** You can build only on land you lease. A hex next to yours costs `30 × terrain × 1.06^(owned − 14)`:
-meadow 1, forest 1.1, hills 1.2, good soil 1.3, mountain 1.5, water 0.5.
+Farms on meadow yield 65%. Clearing a forest costs 15 marks and gives 12 timber and a meadow.
+
+**Deeds.** You can build only on land you lease. A hex next to yours costs `30 × deed × 1.06^(owned − 14)`.
 
 **Cartage.** Output walks to the nearest Hall or storehouse, `d` hexes by land: `max(55%, 100% − 7% × (d − 1))`.
 
 ## Goods
 
-| Good | Usual price | Loads | Guild | Dear in | Cheap in |
-|---|---|---|---|---|---|
-| Timber | 3 | 2 | Builders | summer | winter |
-| Firewood | 1.5 | 1 | Builders | winter | summer |
-| Stone | 4 | 3 | Builders | summer | winter |
-| Grain | 1.8 | 1 | Victuallers | winter, spring | autumn |
-| Flour | 2.4 | 1 | Victuallers | winter | autumn |
-| Bread | 2.5 | 1 | Victuallers | winter | autumn |
-| Fish | 2.5 | 1 | Victuallers | winter | summer |
-| Ale | 2.8 | 1 | Victuallers | summer | winter |
-| Wool | 5 | 1 | Drapers | winter | spring |
-| Cloth | 15 | 1 | Drapers | autumn, winter | summer |
-| Iron ore | 5 | 2 | Smiths | winter | summer |
-| Tools | 20 | 1 | Smiths | spring | winter |
+<!-- table:goods -->
+| Good | Price | Flow | e | Loads | Guild | Demand by season | Supply by season |
+|---|---|---|---|---|---|---|---|
+| Timber | 3 | 4 | 0.65 | 2 | Builders | 1.2, 1.3, 1, 0.6 | 1, 1, 1, 0.9 |
+| Firewood | 1.5 | 8 | 0.75 | 1 | Builders | 0.9, 0.6, 1.2, 1.9 | 1, 1.1, 1, 0.8 |
+| Stone | 4 | 3 | 0.6 | 3 | Builders | 1.2, 1.3, 1, 0.6 |  |
+| Grain | 1.8 | 7 | 0.75 | 1 | Victuallers |  | 0.7, 0.9, 1.8, 0.6 |
+| Flour | 2.4 | 5 | 0.7 | 1 | Victuallers |  | 0.8, 0.9, 1.5, 0.8 |
+| Bread | 2.5 | 5 | 0.8 | 1 | Victuallers |  | 0.85, 1, 1.35, 0.8 |
+| Fish | 2.5 | 5 | 0.8 | 1 | Victuallers |  | 1.1, 1.25, 1, 0.6 |
+| Ale | 2.8 | 4.3 | 0.65 | 1 | Victuallers | 1, 1.35, 1.1, 0.85 | 0.9, 1, 1.15, 0.95 |
+| Wool | 5 | 2.4 | 0.6 | 1 | Drapers |  | 1.7, 1.1, 0.8, 0.6 |
+| Cloth | 15 | 0.9 | 0.5 | 1 | Drapers | 0.9, 0.7, 1.3, 1.25 |  |
+| Iron ore | 5 | 2.4 | 0.6 | 2 | Smiths |  | 1, 1.2, 1, 0.7 |
+| Tools | 20 | 0.7 | 0.5 | 1 | Smiths | 1.3, 1, 1.1, 0.7 |  |
+<!-- /table -->
+
+Price is the usual one. Flow is units a day in a market of size 1, and `e` is how hard the price answers to a shortage.
+Seasons run spring, summer, autumn, winter, and a blank is 1 all year.
 
 The Hall keeps 100 of each good and every storehouse 100 more. A full store stops work.
 
@@ -117,37 +151,54 @@ The Hall keeps 100 of each good and every storehouse 100 more. A full store stop
 One to a hex. Marks and materials are paid when it's placed. A site gets through one crew-day a day, plus one for
 each idle settler, up to three.
 
-| Building | Rank | Marks | Materials | Crew-days | Upkeep a day | Hands | Does |
+<!-- table:buildings -->
+| Building | Charter | Marks | Materials | Crew-days | Upkeep | Hands | Does |
 |---|---|---|---|---|---|---|---|
-| Hall | start | | | | 1 | | 4 beds, stores 100 of each |
-| Cottage | 0 | 40 | 10 timber | 2 | 0.2 | | 4 beds, comfort 60 |
-| Townhouse | 2 | 150 | 14 timber, 16 stone, 2 tools | 5 | 0.8 | | 8 beds, comfort 86 |
-| Storehouse | 0 | 70 | 16 timber | 3 | 0.6 | | Stores 100 of each, takes deliveries |
-| Woodcutter | 0 | 45 | 4 timber | 2 | 0.5 | 2 | 2 timber, or 4 firewood, per 8 h |
-| Fishery | 0 | 55 | 8 timber | 2 | 0.5 | 2 | 3 fish per 9 h |
-| Farm | 0 | 60 | 6 timber | 2 | 0.5 | 3 | 5 grain per 10 h; in winter 3 firewood |
-| Quarry | 0 | 80 | 10 timber | 3 | 0.8 | 3 | 2 stone per 9 h |
-| Mill | 0 | 130 | 14 timber, 8 stone | 4 | 1.2 | 2 | 10 grain to 10 flour per 7 h |
-| Bakery | 0 | 110 | 8 timber, 10 stone | 3 | 1 | 2 | 6 flour, 1 firewood to 10 bread per 8 h |
-| Well | 0 | 35 | 8 stone | 2 | 0.1 | | Comfort +12 to homes within 2 hexes, less sickness |
-| Market square | 0 | 90 | 12 timber | 3 | 1 | | Full market, stalls to let, visiting caravans |
-| Sheepfold | 1 | 80 | 14 timber | 3 | 0.7 | 2 | 2 wool per 12 h |
-| Weaver | 1 | 160 | 14 timber, 4 stone | 4 | 1.2 | 2 | 3 wool to 2 cloth per 14 h |
-| Brewhouse | 1 | 150 | 12 timber, 8 stone | 4 | 1.2 | 2 | 6 grain, 1 firewood to 8 ale per 10 h |
-| Tavern | 1 | 130 | 14 timber, 6 stone | 4 | 1 | 1 | Serves ale to homes within 3 hexes |
-| Caravan yard | 1 | 190 | 20 timber | 4 | 1.5 | 2 | One caravan of 60 loads |
-| Mine | 2 | 220 | 24 timber, 6 stone | 6 | 2 | 3 | 2 ore per 11 h |
-| Smithy | 2 | 240 | 10 timber, 18 stone | 5 | 1.8 | 2 | 3 ore, 2 firewood to 2 tools per 18 h |
-| Chapel | 2 | 260 | 12 timber, 28 stone | 7 | 1.2 | 1 | Mood +7 to homes within 4 hexes |
-| Counting house | 2 | 480 | 16 timber, 30 stone, 4 tools | 8 | 2.5 | 2 | Cheaper credit, bigger lenders, stall rents up |
+| Hall | From the start |  |  |  | 1 |  | 4 beds, comfort 50; stores 100 of each |
+| Cottage |  | 40 | 10 timber | 2 | 0.2 |  | 4 beds, comfort 60 |
+| Townhouse | Market | 150 | 14 timber, 16 stone, 2 tools | 5 | 0.8 |  | 8 beds, comfort 86 |
+| Storehouse |  | 70 | 16 timber | 3 | 0.6 |  | stores 100 of each |
+| Woodcutter |  | 45 | 4 timber | 2 | 0.5 | 2 | 2 timber per 8 h; 4 firewood per 8 h |
+| Fishery |  | 55 | 8 timber | 2 | 0.5 | 2 | 3 fish per 9 h (1, 1.2, 1, 0.6) |
+| Farm |  | 60 | 6 timber | 2 | 0.5 | 3 | 5 grain per 10 h (0.8, 1.2, 1.9, 0); 3 firewood per 10 h (0, 0, 0, 1) |
+| Sheepfold | Village | 80 | 14 timber | 3 | 0.7 | 2 | 2 wool per 12 h (1.5, 1.2, 0.8, 0.5) |
+| Quarry |  | 80 | 10 timber | 3 | 0.8 | 3 | 2 stone per 9 h; comfort −10 next door |
+| Iron mine | Market | 220 | 24 timber, 6 stone | 6 | 2 | 3 | 2 iron ore per 11 h; comfort −10 next door |
+| Mill |  | 130 | 14 timber, 8 stone | 4 | 1.2 | 2 | 10 grain to 10 flour per 7 h |
+| Bakery |  | 110 | 8 timber, 10 stone | 3 | 1 | 2 | 6 flour, 1 firewood to 10 bread per 8 h |
+| Brewhouse | Village | 150 | 12 timber, 8 stone | 4 | 1.2 | 2 | 6 grain, 1 firewood to 8 ale per 10 h |
+| Weaver’s loft | Village | 160 | 14 timber, 4 stone | 4 | 1.2 | 2 | 3 wool to 2 cloth per 14 h |
+| Smithy | Market | 240 | 10 timber, 18 stone | 5 | 1.8 | 2 | 3 iron ore, 2 firewood to 2 tools per 18 h; comfort −10 next door |
+| Well |  | 35 | 8 stone | 2 | 0.1 |  | comfort +12 within 2, less illness |
+| Tavern | Village | 130 | 14 timber, 6 stone | 4 | 1 | 1 | serves ale within 3 |
+| Chapel | Market | 260 | 12 timber, 28 stone | 7 | 1.2 | 1 | mood +7 within 4 |
+| Market square |  | 90 | 12 timber | 3 | 1 |  | full-sized market, stalls, visiting caravans |
+| Caravan yard | Village | 190 | 20 timber | 4 | 1.5 | 2 | one caravan of 60 loads |
+| Counting house | Market | 480 | 16 timber, 30 stone, 4 tools | 8 | 2.5 | 2 | interest ×0.75, stalls ×1.5, the Goldsmiths |
+<!-- /table -->
 
-Workplaces and stores improve twice, for 90% of their price each time: one more hand and 12% more output, or 60 more
-of each good, or 30 more loads.
+Workplaces and stores improve twice, for 90% of their price and 60% of their crew-days each time: one more hand and 12%
+more output, or 60 more of each good, or 30 more loads. Upkeep goes up by half each time. The first improvement takes a
+village charter and the second a market charter. Pulling something down gives back half its materials and a quarter of
+its marks, or everything if it was never finished. Mending costs 40% of the price.
 
-**Neighbours.** Per adjacent hex: woodcutter +10% for forest (to 40%), farm +8% for good soil (to 24%), quarry and
-mine +10% for hills and mountain (to 30%), fishery +12% for water beyond the first (to 36%), sheepfold +8% for open
-grazing (to 40%), mill +10% for farms (to 30%), bakery +10% for a mill, brewhouse +10% for water. Smithies, mines and
-quarries take 10 comfort off the homes beside them.
+**Neighbours** make a workplace faster, for each hex beside it:
+
+<!-- table:neighbours -->
+| Building | Beside | Each | At most |
+|---|---|---|---|
+| Woodcutter | Forest | +10% | +40% |
+| Fishery | Water, past the first | +12% | +36% |
+| Farm | Good soil | +8% | +24% |
+| Sheepfold | Open ground | +8% | +40% |
+| Quarry | Hills | +10% | +30% |
+| Quarry | Mountain | +10% | +30% |
+| Iron mine | Mountain | +10% | +30% |
+| Iron mine | Hills | +10% | +30% |
+| Mill | Farm | +10% | +30% |
+| Bakery | Mill | +10% | +10% |
+| Brewhouse | Water | +10% | +10% |
+<!-- /table -->
 
 ## Work
 
@@ -155,21 +206,21 @@ Every daylight hour each staffed workplace gains worker-hours:
 
 `Σ hands (0.6 + 0.5 × mood) × (1 + 0.2 × skill) × season × site × cartage × level × tools × events`
 
-- Season: farm 0.8, 1.2, 1.9, winter hedging; sheepfold 1.5, 1.2, 0.8, 0.5; fishery 1, 1.2, 1, 0.6.
+- Seasons are in the table of buildings.
 - Skill grows from 0 to 1 over 48 days in the same trade, and starts again in a new one.
 - Without tools in the store everyone works at 80%. Working wears out one tool per 30 worker-days.
-- A batch takes its inputs when it starts and gives its output when its hours are done.
+- A batch takes its inputs when it starts and gives its output when its hours are done. It won't start without room.
 
 At usual prices a worker adds about 9 to 14 marks a day and is paid 5, before upkeep, winter and bad temper.
 
 ## Settlers
 
-Each has a name, a face, a purse, a home, a job, a skill, a coat, and four needs from 0 to 100.
+Each has a name, a face, a purse, a home, a job, a skill, a coat, and food, warmth and mood from 0 to 100.
 
 | Need | A day's worth | Going without |
 |---|---|---|
 | Food | 1 bread or fish, or 1.5 grain as gruel | −22, against +25 when fed |
-| Warmth | firewood 0.25, 0.1, 0.35, 0.8 by season; half as much again if homeless | up to −10, 0, −14, −30 |
+| Warmth | firewood 0.25, 0.1, 0.35, 0.8 by season; half as much again if homeless | −10, 0, −14, −30 by season, against +20 |
 | Shelter | the comfort of their home, wells and neighbours included | 0 |
 | Clothes | 1 cloth per 40 days, 24 in winter | 30% more firewood, mood −5 |
 
@@ -179,11 +230,15 @@ and it comes out of their wages.
 
 **Mood** moves a quarter of the way each day towards `28 × food + 20 × warmth + 20 × shelter` (as shares of 100), plus
 `4 × (wage − 5)` up to ±14, minus `10 × (rent − 0.4)`, plus tavern and ale 8, chapel 7, two kinds of food 4, and
-minus unpaid 14, idle 8, slate 6, gruel 6, no coat 5, and whatever is going on.
+minus unpaid 14, idle 8, slate 6, gruel 6, ill 6, no coat 5, plus 5 for half-price provisions or 9 for free ones, and
+whatever is going on.
 
-**Coming and going.** `pull = (mood − 40) / 60 + 0.08 × (wage − 5) + 0.06 × vacancies (to 0.3)`. Each day
-`0.5 × pull × min(1, free beds / 3)` of a settler arrives. Six days under 25 mood and one leaves. Four days with
-nothing in them, or four frozen, and one dies.
+**Coming and going.** `pull = (mood − 40) / 60 + 0.08 × (wage − 5) + 0.06 × vacancies (to 0.3) + 0.12 × charter`. Each
+day `0.5 × pull × min(1, free beds / 3)` of a settler arrives. After six days under 25 mood somebody leaves. From the
+second day with nothing in them, or frozen, a settler has a 60% chance a day of leaving instead, and on the fourth they
+die of it. A death puts the colony in mourning: mood −5 for 6 days.
+
+**Illness.** 0.4% a day, 1.6% if cold or hungry, half as likely by a well. It lasts four days, without work or wages.
 
 **Jobs.** You set how many hands each workplace wants; idle settlers fill the places, best-suited first, and
 workplaces marked "first pick" go first. You can also give any settler any job by name.
@@ -201,51 +256,66 @@ Each midnight merchants bring and buy, more or less as the price suggests. With 
 
 - **Buying or selling** walks along the curve: the bill is the area under the price between the stock before and
   after, so a big sale costs itself money and splitting it gains nothing. Merchants keep 5% each way.
-- **Your market's flow** is `(0.5 + settlers / 40) × (1 − 3 × toll)`, and 35% of that until there's a Market square.
-  Each stall let to a guild adds 60% to its goods.
+- **Your market's size** is `(0.8 + settlers / 40) × (1 − 3 × toll)`, and 45% of that until there's a Market square.
+  Each stall let to a guild adds 60% to its goods. A market takes a few days to grow into a new size.
 - **Standing orders** per good: keep so many, sell the rest at noon while the price is over 70% of usual, or buy up to
   that many while it's under 150%.
 - The last 96 days of every price are kept, and that's what the charts draw.
 
-| Town | Days | Size | Duty | Cheap | Dear |
-|---|---|---|---|---|---|
-| Ashby Fen | 2 | 2 | 12% | grain 0.65, flour 0.7, ale 0.85 | stone 1.5, timber 1.35, tools 1.3 |
-| Cragfast | 3 | 2 | 12% | ore 0.6, stone 0.65, tools 0.85 | bread 1.5, ale 1.5, flour 1.45 |
-| Wether Down | 3 | 1.8 | 12% | wool 0.6, cloth 0.85 | firewood 1.5, tools 1.35, bread 1.35 |
-| Merrowport | 4 | 3.2 | 12% | fish 0.55 | timber 1.5, cloth 1.45, tools 1.4 |
+<!-- table:towns -->
+| Town | Days away | Size | Cheap | Dear |
+|---|---|---|---|---|
+| Ashby Fen | 2 | 2 | grain 0.65, flour 0.7, bread 0.8, ale 0.85 | stone 1.5, timber 1.35, tools 1.3, firewood 1.3, cloth 1.15 |
+| Cragfast | 3 | 2 | iron ore 0.6, stone 0.65, tools 0.85 | bread 1.5, ale 1.5, flour 1.45, fish 1.4, grain 1.4, cloth 1.2, firewood 1.15 |
+| Wether Down | 3 | 1.8 | wool 0.6, cloth 0.85 | firewood 1.5, tools 1.35, bread 1.35, timber 1.35, grain 1.25, ale 1.2, fish 1.2 |
+| Merrowport | 4 | 3.2 | fish 0.55 | timber 1.5, cloth 1.45, tools 1.4, iron ore 1.35, ale 1.3, stone 1.2, wool 1.2 |
+<!-- /table -->
 
 **Your caravans** carry 60 loads to a town, sell along its curve, buy what you listed with the takings and any coin
-you sent, and walk back. Duty is 12% less 0.1% per point of goodwill, which trade earns. The road costs 4 marks a
-day, takes 1.4 times as long in winter, and 4 trips in 100 are robbed of 40% unless you pay 15 for guards.
+you sent, and walk back. Duty is 12% less 0.1% per point of goodwill, which starts at 20 and grows by one for every 60
+marks traded. The road costs 4 marks a day, takes 1.4 times as long in winter, and 4 trips in 100 are robbed of 40%
+unless you pay 15 for guards. A repeating caravan waits for 60% of its load.
 
-**Their caravans** call every 10 to 16 days if you have a square, less often in winter and at high tariffs, and stay
-three days. They trade with your merchants wherever the price gap beats the tariff and 10% carriage, and with you at
-their own prices less 10%.
+**Their caravans** call every 10 to 16 days if you have a square, `1 / (1 − 3 × tariff)` times as long between visits and
+half as long again in winter. They stay three days with `40 + settlers` loads. They trade with your merchants wherever
+the price gap beats the tariff and 10% carriage, and with you at their own prices, 10% carriage each way.
 
 ## Money
 
 | In | Out |
 |---|---|
-| Sales to settlers, to merchants, abroad | Wages, 5 a day by default (2 to 10) |
-| Contracts | Upkeep |
-| Rent, 0.4 a settler a day by default (0 to 2) | Goods bought |
-| Toll on merchants' sales, 5% (0 to 25%) | Cartage and guards |
-| Tariff on visiting caravans, 8% (0 to 30%) | Interest |
+| Sales to settlers, to merchants, abroad | Wages |
+| Contracts and goals | Upkeep |
+| Rent | Goods bought |
+| Toll on merchants' sales | Haulage and guards |
+| Tariff on visiting caravans | Interest |
 | Stalls, 2 a day each | Crown dues, war tax, penalties |
+
+<!-- table:policies -->
+| Policy | From | To | Starts at |
+|---|---|---|---|
+| Wage, a day | 2 | 10 | 5 |
+| Rent, a settler a day | 0 | 2 | 0.4 |
+| Toll on merchants’ sales | 0% | 25% | 5% |
+| Tariff on visiting caravans | 0% | 30% | 8% |
+| Provisions, against the market price | free | full | full |
+<!-- /table -->
 
 - **Operating profit** is the two columns. Building, land, charters and loans are shown apart, as investment.
 - **Toll** shrinks trade by three times its rate, so it earns most near 17% and costs you prices well before that.
-- **Crown dues** are `2 × hexes × (1 + 0.25 × rank)` each season.
+- **Crown dues** are `2 × hexes × (1 + 0.25 × charter) × lease` each season.
 - **Net worth** is coin, goods at local prices, goods and coin on the road, buildings at 60% and deeds at 80% of cost,
   less debts.
 
 **Loans** compound daily at `(1 + rate)^(1/12)` a season. You can't owe more than half your net worth, or 300.
 
+<!-- table:lenders -->
 | Lender | Up to | A season | Term | Needs |
 |---|---|---|---|---|
-| The Abbey | 400 | 3% | 6 seasons | |
+| The Abbey | 400 | 3% | 6 seasons |  |
 | Bardolf & Sons | 1,500 | 5% | 8 seasons | Village |
-| The Goldsmiths | 5,000 | 4% | 10 seasons | Counting house |
+| The Goldsmiths | 5,000 | 4% | 10 seasons | Market, Counting house |
+<!-- /table -->
 
 A loan not repaid by its day is taken from the treasury. If that isn't enough the bailiffs take goods at 60% of their
 price, standing drops 15, nobody lends for 4 seasons, and what's left puts the treasury below zero.
@@ -256,49 +326,80 @@ days in a row the Crown takes the lease back.
 ## Crown, contracts and charters
 
 **Standing** runs from 0 to 100 and starts at 20. A contract kept is worth 4 to 8, a season's dues paid 1, a gift at
-court 5 for 100 marks, half as much again each time. A contract broken costs 8.
+court 5 for 100 marks, half as much again each time. A contract broken costs 8, a loan defaulted on 15.
 
-**Contracts** come from the Exchequer and four patrons, every 5 to 10 days, up to three offers at once. They ask for
-goods worth `(60 + 12 × settlers) × 0.7 to 1.6`, within 12 to 24 days, for 1.35 to 1.85 times the usual price. Goods can
-be handed over in parts. Late means no pay, a penalty of 35% of the reward, and standing.
+**Contracts** come from the Exchequer and four patrons, every 5 to 10 days, and an offer stays open for 6. Three can be
+signed at once. They ask for goods worth `(60 + 12 × settlers) × 0.7 to 1.6`, and 1.4 times that for a borough, within
+12 to 24 days, for 1.35 to 1.85 times the usual price, more with more standing. Goods can be handed over in parts. Late
+means no pay, a penalty of 35% of the reward, and lost standing.
 
+<!-- table:charters -->
 | Charter | Settlers | Standing | Fee | Gives |
 |---|---|---|---|---|
-| Lease | | | | 2 stalls |
-| Village | 14 | | 200 | Sheep, cloth, ale, caravans, 1st improvement |
-| Market town | 26 | 25 | 800 | Iron, tools, townhouses, chapel, counting house, 3rd stall, 2nd improvement |
-| Borough | 42 | 40 | 2,500 | 4th stall, bigger contracts |
-| **Royal Charter** | 60 | 60 | 10,000 | The freehold. You win |
+| Lease |  |  |  | Fourteen hexes and the benefit of the doubt |
+| Village charter | 14 |  | 200 | Sheepfolds, weavers, brewhouses and taverns. Caravan yards. First improvements. Loans from Bardolf & Sons |
+| Market charter | 26 | 25 | 800 | Iron mines and smithies. Townhouses and a chapel. A counting house, and loans from the Goldsmiths. A third market stall. Second improvements |
+| Borough charter | 42 | 40 | 2,500 | A fourth market stall. Bigger contracts. An audience about the Royal Charter |
+| Royal Charter | 60 | 60 | 10,000 | The freehold |
+<!-- /table -->
+
+The lease multiplies the fees.
 
 **Winning:** buy the Royal Charter, or be worth 30,000 marks and be called a Merchant Prince. You can play on.
 **Losing:** 12 days insolvent, or nobody left.
 
 ## Seasons and shocks
 
-Each season after the first two has a 70% chance of one of these, on a day drawn in advance. Those with a choice wait
-three days for an answer, then take the first.
+After the first two seasons, each may bring one of these: 50%, 70% or 90% of them do, depending on the lease. Which one
+goes by weight, and the day is drawn in advance. Those with a choice wait three days for an answer, then take the first.
 
-| Event | When | Does |
-|---|---|---|
-| Bumper harvest | summer, autumn | Farms ×1.5 for 12 days, grain floods every market |
-| Harsh winter | winter | Firewood need ×1.6, roads ×1.4, firewood dear |
-| Dry spell | summer | Farms ×0.5 for 12 days, grain dear |
-| War tax | from year 2 | Pay 8% of net worth, or refuse and lose 15 standing. Tools and bread dear |
-| Plague | from year 2 | A fifth fall sick. Close the gates 10 days to halve it, or carry on |
-| Trade embargo | from year 2 | One town shuts for 18 days, and what it makes goes dear elsewhere |
-| Bandits | spring to autumn | Robbery 30% for 12 days without guards |
-| Murrain | spring, autumn | Sheepfolds ×0.4 for 12 days, wool dear |
-| Fire | any | One workshop shut until repaired |
-| Royal wedding | any | Ale and cloth wanted everywhere for 12 days |
-| Charter fair | summer | Local trade ×1.6 for 8 days, mood +6 |
-| Refugees | from year 2 | Five settlers at the gate: take them in, or don't |
+<!-- table:events -->
+| Event | Weight | When | Days | Does |
+|---|---|---|---|---|
+| Bumper harvest | 3 | summer, autumn | 12 | Farms grow half as much again for 12 days. So do everyone else’s, so grain is cheap everywhere. |
+| Harsh winter | 6 | winter | 10 | Homes burn 60% more firewood for 10 days. Roads are slower, the mere is freezing over, and firewood is dear. |
+| Dry spell | 3 | summer | 12 | Farms grow half as much for 12 days, and grain is dear everywhere. Ale is selling well. |
+| War tax | 3 | any season, from year 2 | 16 | The King is having a war and would like you to contribute. Tools, ore and bread are dear for 16 days. **Pay it:** Hand over 8% of what the colony is worth. **Decline:** Keep the money and lose 15 standing. The King has a long memory, and a list. |
+| Plague | 2 | any season, from year 2 | 10 | A fifth of the colony is ill already. It lasts 10 days, and spreads. **Close the gates:** It spreads half as fast. For 10 days no caravan and no settler comes or goes. **Carry on:** Trade as usual. More will fall ill, and somebody may not get up. |
+| Trade embargo | 3 | any season, from year 2 | 18 | One town has closed its gates to foreign trade for 18 days. What it usually sells is dearer everywhere else. |
+| Bandits on the road | 3 | spring, summer, autumn | 12 | For 12 days, 30 caravans in 100 are robbed unless they have guards. |
+| Murrain | 2 | spring, autumn | 12 | The sheep are unwell. Sheepfolds give 40% of the usual wool for 12 days, and everyone else’s do the same, so wool is dear. |
+| Fire | 2 | any season |  | One building, never the Hall, is shut until it’s mended |
+| Royal wedding | 3 | any season | 12 | The whole kingdom needs a new coat and a drink. Cloth and ale are dear everywhere for 12 days. |
+| Charter fair | 3 | summer | 8 | Eight days of stalls, visitors and a bear. Your market gets through 60% more, and everyone is in a better mood. |
+| Refugees | 3 | any season, from year 2 |  | Five people are at the gate with everything they own, which is each other. **Let them in:** Five more settlers, beds or no beds. The Crown approves: 3 standing. **Send them on:** Nothing changes, except what people say about you. Mood falls for a while. |
+<!-- /table -->
 
 ## Guidance
 
-A list of goals leads through the first two years, one at a time, each with a small payment. **Alerts** are worked out
-from the state, never stored: food and firewood in days, idle hands, short-handed or starved workplaces, full stores,
-homeless settlers, deadlines, debts due, insolvency. Each one opens the page that fixes it. Every number with parts
-has a tooltip built from the same lines the rule used, so the two can't disagree.
+A list of goals leads through the game, one at a time, each with a small payment:
+
+<!-- table:goals -->
+| Goal | Pays |
+|---|---|
+| Find something to eat | 30 |
+| Plant something | 30 |
+| Make up some beds | 30 |
+| Sell something | 20 |
+| Open a market | 50 |
+| Lay in firewood | 40 |
+| Let a stall | 30 |
+| Do the Crown a favour | 60 |
+| Become a village | 80 |
+| Bake 100 loaves | 80 |
+| See out a winter | 80 |
+| Send a caravan | 80 |
+| Weave 20 cloths | 100 |
+| Become a market town | 200 |
+| Forge 20 tools | 200 |
+| Become a borough | 400 |
+| Buy the freehold |  |
+<!-- /table -->
+
+**Alerts** are worked out from the state, never stored: food and firewood in days, idle hands, short-handed or starved
+workplaces, full stores, homeless settlers, people who can't pay for supper, deadlines, debts due, insolvency. Each one
+opens the page that fixes it. Every number with parts has a tooltip built from the same lines the rule used, so the two
+can't disagree.
 
 ## Saves
 
@@ -327,7 +428,12 @@ neither read nor deleted.
 8. **The company store.** Settlers spend their wages with you, so feeding them well is good business as well as good
    manners. It's also historically what happened.
 9. **Overdrafts, then a clock.** Going below zero is a warning with twelve days on it, not an instant loss.
-10. **Work stays on `claude/laughing-brown-70vr1j`,** the branch this session was given, instead of a new
+10. **The lease is the difficulty.** It changes the money you start with, the dues, the price of charters and how often
+    things go wrong. The rules stay the same, so what you learn on one lease holds on the others.
+11. **Hunger drives people out before it kills them.** An early version of the rule killed the whole colony on one
+    night. Now most leave first, one bad week can be recovered from, and a death means something.
+12. **Tables in this file are generated,** because the balance pass was going to change half of them.
+13. **Work stays on `claude/laughing-brown-70vr1j`,** the branch this session was given, instead of a new
     `feat/` one. It isn't `main`, which publishes to players on every push.
 
 **Sub-agents consulted:** none so far, of at most four.

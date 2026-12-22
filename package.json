@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "sim": "tsx tools/sim/run.ts",
+    "docs": "tsx tools/docs.ts",
     "exe": "tsx tools/exe/build.ts",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json && tsc -p tsconfig.node.json"
