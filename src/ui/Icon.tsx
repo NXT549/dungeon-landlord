@@ -14,6 +14,12 @@ const GEAR = Array.from({ length: 32 }, (_, i) => {
 }).join(' ');
 
 const SHAPES = {
+  map: () => (
+    <>
+      <path d="M3 6.5 9 4l6 2.500 6-2.500v13.500L15 20l-6-2.500L3 20z" />
+      <path d="M9 4v13.500M15 6.500V20" />
+    </>
+  ),
   build: () => (
     <>
       <path d="M4 20 14.6 9.4" />

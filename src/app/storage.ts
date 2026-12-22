@@ -2,7 +2,8 @@
  * localStorage, carefully. Storage can be full, disabled (private browsing) or shared with other games
  * on the same host (itch.io), so every key is prefixed and every call is wrapped.
  */
-const PREFIX = 'dungeon-landlord.';
+// Not the first game's prefix, so its save is left exactly where it was.
+const PREFIX = 'dungeon-landlord2.';
 export const KEYS = {
   save: `${PREFIX}save`,
   backup: `${PREFIX}save.backup`,

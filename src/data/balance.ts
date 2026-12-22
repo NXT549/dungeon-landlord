@@ -1,155 +1,93 @@
 /** Every tuning constant in one place. `npm run sim` shows what changing one does. */
 export const B = {
-  // time
   TPS: 10,
 
-  // grid
-  W: 5,
-  H: 4,
+  startGold: 0,
 
-  // growth per level
-  powerGrowth: 1.09,
-  wealthGrowth: 1.12,
+  // Owned-count milestones: these, then every `milestoneEvery` after the last.
+  milestones: [10, 25, 50, 100] as readonly number[],
+  milestoneEvery: 50,
+  /** They alternate: first a speed boost, then a profit boost. */
+  milestoneSpeed: 2,
+  milestoneProfit: 2,
+  /** Getting every business in a layer to a milestone pays this on the whole layer. */
+  layerProfit: 2,
 
-  // customers
-  purseBase: 15,
-  purseSpread: [0.7, 1.4] as const,
-  guildScale: 5.2,
-  guildFame: 12,
-  levelSkew: 0.62,
-  baseDemand: 1.75, // parties a minute at neutral Buzz
-  minDemand: 0.75, // the queue never dries up completely
-  feeElasticity: 1.3,
-  feeSteps: [0.5, 0.75, 1, 1.25, 1.5, 2, 3] as readonly number[],
-  queueCap: 4,
-  patience: 150, // seconds
-  occupancy: 1, // parties per floor
-  sizeWeights: [34, 38, 20, 8] as const,
-  regularChance: 0.3,
-  regularCap: 12,
+  // Tapping a bar that's already filling moves it along.
+  hurrySeconds: 0.2,
+  hurryShare: 0.04,
 
-  // movement, in seconds
-  walk: 2.1,
-  trapPause: 1.3,
-  lootPause: 1.4,
-  shopPause: 2.2,
-  usePause: 1.6,
-  fleeSpeed: 1.7,
+  // A steward buys a level only when it costs no more than this share of your gold, so you can
+  // still save up for something yourself.
+  stewardShare: 0.1,
+  stewardBuys: 25,
 
-  // Buzz: [share of heroes who died, multiplier]. Between points it is a straight line.
-  buzzWindow: 30,
-  buzzLow: 0.6,
-  buzzHigh: 0.35,
-  buzzPeak: 1.3,
-  sweetSpot: [0.3, 0.6] as const,
+  // The dungeon. A guild contract pays this many times what a public quest does, but ties up Might.
+  contractPay: 3,
+  /** Each trap level adds this share to its floor's takings. */
+  trapBonus: 0.25,
+  /** While a public quest runs, its visitors raise inn pay by this share, times the bounty's draw. */
+  publicDraw: 0.25,
+  /** One quest at a time, plus one for each of these Renown totals. */
+  questSlots: [6, 30, 90, 220, 500] as readonly number[],
+  /** Gear off fallen visitors: each piece raises Smithy pay by this share, up to `gearMax` pieces. */
+  gearPay: 0.005,
+  gearMax: 200,
 
-  // fame
-  fameBase: 0.3,
-  fameGrowth: 1.07,
-  fledFame: 0.25,
-  // [lowest health under, share of fame that gets passed on, why]
-  thrill: [
-    [0.3, 1.5, 'Nearly died'],
-    [0.5, 1.2, 'Properly scared'],
-    [0.75, 0.75, 'A bit of a fright'],
-    [0.9, 0.3, 'Barely scratched'],
-    [2, 0.08, 'Never in danger'],
-  ] as readonly (readonly [number, number, string])[],
-  // multiplier for 1, 2, 3, 4 and 5 stars
-  starFame: [-0.35, 0.15, 1, 1.7, 2.6] as const,
+  // Rivals. They notice you once you've earned this much.
+  rivalsOpen: 2e16,
+  /** The first region's price at the going rate, and what each one taken multiplies the next by. */
+  buyoutBase: 2e15,
+  buyoutGrowth: 3.5,
+  /** The last holdouts are a different matter: past this many regions, each one costs far more than the last. */
+  lateAfter: 12,
+  lateGrowth: 12,
+  /** Every region held raises all pay by this much, compounding. */
+  regionProfit: 1.3,
+  /** Buying out a rival entirely multiplies all pay again. */
+  provinceProfit: 2,
 
-  // building
-  startGold: 100,
-  digCost: 14,
-  digGrowth: 1.17,
-  sellBack: 0.6,
-  roomUpgrade: 1.9, // cost growth per room level
-  roomUpgradeBase: 1.1, // first upgrade as a multiple of build cost
-  baseRoomLevel: 5,
-  trapPerLevel: 1.24,
-  baitPerLevel: 1.35,
-  moveCost: 0.25,
+  // Wars. They open once you hold the rivals' attention and have earned this much.
+  warOpens: 1e19,
+  /** Might defending a region at the going rate before you hold any, and what each one you hold multiplies it by. */
+  warBase: 8000,
+  warGrowth: 1.2,
+  warLateGrowth: 1.4,
+  /** Supplies cost this share of what buying the region would. */
+  marchShare: 0.1,
+  battleMin: 30,
+  battlePerRegion: 3,
+  battleMax: 90,
+  /** How steeply the odds follow the difference in strength. */
+  battlePower: 3,
+  tacticEdge: 1.5,
+  /** Defending your own ground counts for this much more. */
+  homeEdge: 1.2,
+  scoutRight: 0.7,
+  /** Share of those sent who come back hurt, and the share of all Might that recovers each second. */
+  winHurt: 0.2,
+  lossHurt: 0.5,
+  healPerSecond: 0.005,
+  /** Seconds between raids when nobody has heard of you, how much each point of notoriety shortens that, and the floor. */
+  raidEvery: 600,
+  raidPerNotoriety: 0.25,
+  raidMin: 180,
+  raidWarning: 90,
+  /** A raiding party against a region's own defenders. */
+  raidShare: 0.6,
+  /** Seconds for a point of notoriety to be forgotten. */
+  notorietyFade: 300,
 
-  // tenants
-  lairLevels: 2, // level cap gained per lair level
-  moodStart: 60,
-  moodDrift: 0.9, // points a second towards the target
-  moodNotice: 20,
-  noticeSeconds: 75,
-  recoverSeconds: 26,
-  helpMood: 35,
-  helpDelay: 2.5,
-  helpScale: 0.65, // neighbours fight at this strength away from home
-  listingSeconds: 75,
-  listingSlots: 3,
-  rerollMinutes: 0.5,
-  xpBase: 1.8,
-  xpGrowth: 1.12,
-
-  // shop
-  stockCap: 6,
-  wholesale: 0.55,
-  markupSteps: [0.6, 0.8, 1, 1.25, 1.6, 2.2] as readonly number[],
-  spendShare: 0.62, // most of a purse a hero will spend in one visit
-  wearPerDeath: [0.1, 0.24] as const,
-  restoreCost: 0.35, // of fair price, to bring a piece back to full condition
-  scrapValue: 0.3,
-  rackCap: 14, // plus whatever the shelves hold
-  infamyAt: 3,
-  infamyBonus: 0.28, // extra value per owner lost from the third on
-
-  // running costs, per minute
-  upkeepPerRoom: 0.55,
-  freeRooms: 8,
-  wageShare: 0.22, // of the dearest ticket, per member of staff
-
-  // Kevin
-  legendEvery: 270, // seconds between visits
-  legendTitle: 45, // level at which he counts as a Legend
-  legendPower: 1.5,
-  legendGain: 1, // levels per visit
-  legendSnack: 0.5, // health a sandwich gives him between floors
-  legendBounty: 1.5, // minutes of income fans leave when he's carried out
-  legendFame: 0.5, // what his good word is worth, next to anyone else's
-  appeals: 3,
-  appealMinutes: 6, // of income, doubling each time
-  appealLevels: 5, // what an appeal costs him
-  holidayFavours: 2,
-  holidayVisits: 3,
-
-  // contracts and letters
-  contractSlots: 2,
-  contractEvery: 75, // seconds between offers
-  contractOffer: 260, // seconds an offer stays on the board
-  letterFirst: 330, // seconds before the first letter
-  letterEvery: [210, 380] as const,
-
-  // staff rounds, in seconds, by level
-  rounds: {
-    gates: [1],
-    collect: [10, 5, 2],
-    rearm: [9, 4, 2],
-    restock: [14, 6],
-    bait: [10, 5],
-    letting: [25],
-    contracts: [5],
-    foreman: [12, 5],
-  } as const,
-  foremanShare: 0.04,
-
-  // prestige
-  deedGold: 1e5,
-  deedGoldPow: 0.35,
-  deedFame: 500,
-  deedFamePow: 0.5,
-  deedFloor: 2,
-  deedEvicted: 1.25,
-  sellUpFloors: 3, // floors needed before selling up
+  // Abdication. A reign is worth crownScale × (earnings / crownBase) ^ crownExp Crowns.
+  crownScale: 14,
+  crownBase: 1e22,
+  crownExp: 0.2,
+  crownsToAbdicate: 20,
+  /** Every Crown ever earned, and every achievement, adds this share to all pay. */
+  crownProfit: 0.02,
+  achievementProfit: 0.02,
 
   // offline
   offlineCap: 8, // hours
   offlineRate: 0.6,
-  internSeconds: 40, // how often the intern gets round to a chore
 } as const;
-
-export const TICKS = (seconds: number): number => Math.max(1, Math.round(seconds * B.TPS));

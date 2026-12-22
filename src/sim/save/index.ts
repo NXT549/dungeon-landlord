@@ -9,9 +9,11 @@ import LZString from 'lz-string';
 import { SAVE_VERSION, blankMeta, blankRun } from '../create';
 import type { GameState } from '../types';
 
-export const GAME_ID = 'dungeon-landlord';
+export const GAME_ID = 'dungeon-landlord-2';
 /** Export codes start with this, so a pasted string can be recognised (and rejected) at a glance. */
-export const CODE_PREFIX = 'DL1:';
+export const CODE_PREFIX = 'DL2:';
+/** Codes from the first game, which was a different game altogether. */
+const OLD_PREFIX = 'DL1:';
 
 export interface SaveFile {
   game: typeof GAME_ID;
@@ -36,19 +38,25 @@ const isObject = (x: unknown): x is Json => typeof x === 'object' && x !== null 
  * shipped: add a new one and bump SAVE_VERSION in src/sim/create.ts.
  */
 export const MIGRATIONS: Record<number, (s: Json) => void> = {
-  // v1 -> v2: the goal "Reach 18 fame" became "Reach 14 fame" when floor 2 got cheaper.
+  // Version 2 added the Town and with it district stewards.
   1: (s) => {
-    const run = s.run as Json;
-    if (Array.isArray(run.goals)) run.goals = run.goals.map((g: unknown) => (g === 'fame18' ? 'fame14' : g));
+    (s.run as Json).stewards = {};
   },
-  // v2 -> v3: per-floor raid counts arrived, and some unlocks wait for them. Count the raids so far as
-  // first-floor raids, and treat every other open floor as already busy, so nothing re-locks.
+  // Version 3 added the Guild, the dungeon and its quest board.
   2: (s) => {
-    const run = s.run as Json;
-    const stats = (isObject(run.stats) ? run.stats : (run.stats = {})) as Record<string, number>;
-    const floors = Array.isArray(run.floors) ? run.floors.length : 1;
-    stats['raids.f1'] ??= stats.raids ?? 0;
-    for (let f = 2; f <= floors; f++) stats[`raids.f${f}`] ??= 200;
+    Object.assign(s.run as Json, { renown: 0, gear: 0, quests: {}, traps: {}, clerk: false });
+  },
+  // Version 4 added rivals and buyouts.
+  3: (s) => {
+    Object.assign(s.run as Json, { regions: [], willing: [], priceWar: null });
+  },
+  // Version 5 added territory wars.
+  4: (s) => {
+    Object.assign(s.run as Json, { war: null, raid: null, raidIn: 0, notoriety: 0, wounded: 0, marshal: false });
+  },
+  // Version 6 added abdication, perks and achievements.
+  5: (s) => {
+    Object.assign(s.meta as Json, { crowns: 0, spent: 0, perks: [], achievements: [], reigns: [], crowned: null });
   },
 };
 
@@ -79,7 +87,11 @@ export function migrate(raw: unknown): Loaded {
   }
   state.v = SAVE_VERSION;
   const run = state.run as Json;
-  fillMissing(run, blankRun(typeof run.n === 'number' ? run.n : 1, '', 'standard', state.tick) as unknown as Json);
+  // What's owned is left alone: a missing business means none, not the starting one.
+  const template = blankRun(typeof run.n === 'number' ? run.n : 1, state.tick);
+  template.owned = {};
+  fillMissing(run, template as unknown as Json);
+  if (!isObject(state.rng)) throw new Error('That save is damaged.');
   fillMissing(state.meta as Json, blankMeta() as unknown as Json);
   const savedAt = typeof raw.savedAt === 'number' ? raw.savedAt : 0;
   return { state: state as unknown as GameState, savedAt, from };
@@ -103,6 +115,7 @@ export const exportCode = (state: GameState, savedAt: number): string => CODE_PR
 
 export function importCode(code: string): Loaded {
   const trimmed = code.replace(/\s+/g, '');
+  if (trimmed.startsWith(OLD_PREFIX)) throw new Error('That code is from the first Dungeon Landlord. This is a new game, so it can’t be brought over.');
   if (trimmed.startsWith('{')) return unpack(trimmed);
   if (!trimmed.startsWith(CODE_PREFIX)) throw new Error('That doesn’t look like a Dungeon Landlord save code.');
   const json = LZString.decompressFromBase64(trimmed.slice(CODE_PREFIX.length));

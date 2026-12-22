@@ -1,9 +1,9 @@
 {
   "name": "dungeon-landlord",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "A 2D tycoon game. You own the dungeon. Heroes are the customers.",
+  "description": "A 2D idle tycoon. Start with one ale tap, end up owning the map.",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
@@ -12,15 +12,12 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "sim": "tsx tools/sim/run.ts",
-    "raidlog": "tsx tools/sim/raidlog.ts",
-    "docs": "tsx tools/docs.ts",
     "exe": "tsx tools/exe/build.ts",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json && tsc -p tsconfig.node.json"
   },
   "dependencies": {
     "lz-string": "1.5.0",
-    "phaser": "4.3.0",
     "preact": "11.3.0"
   },
   "devDependencies": {

@@ -1,56 +1,43 @@
-import { ACHIEVEMENTS, CURIOS, CURIO_SETS, PERKS, UPGRADES, charterDef } from '../data';
+import { B, REGIONS, RIVALS, TERRAIN_BONUS, perkDef, regionDef, upgradeDef } from '../data';
 import type { Effect, StatKey } from '../data/types';
 import type { GameState, Line, Mods, Sim } from './types';
 
-/** Each achievement adds this much to all income. */
-export const ACHIEVEMENT_BONUS = 0.01;
+function apply(m: Mods, label: string, e: Effect): void {
+  const lines = (m.src[e.stat] ??= []);
+  if (e.mul !== undefined) {
+    m.mul[e.stat] = (m.mul[e.stat] ?? 1) * e.mul;
+    lines.push({ label, op: 'x', value: e.mul });
+  }
+  if (e.add !== undefined) {
+    m.add[e.stat] = (m.add[e.stat] ?? 0) + e.add;
+    lines.push({ label, op: '+', value: e.add });
+  }
+}
 
-/** Adds up everything that changes a stat. Rebuilt whenever something is bought, earned or ends. */
+/** Adds up everything that changes a stat. Rebuilt whenever something is bought. */
 export function buildMods(s: GameState): Mods {
-  const m: Mods = { mul: {}, add: {}, src: {}, auto: {}, banKinds: [], banItems: [], deathFame: 0, alwaysHelp: false };
-
-  const note = (stat: StatKey, line: Line): void => {
-    (m.src[stat] ??= []).push(line);
-  };
-  const apply = (label: string, effects: readonly Effect[], lvl = 1): void => {
-    for (const e of effects) {
-      if (e.pct !== undefined || e.mul !== undefined) {
-        const factor = e.pct !== undefined ? Math.max(0.1, 1 + e.pct * lvl) : e.mul! ** lvl;
-        m.mul[e.stat] = (m.mul[e.stat] ?? 1) * factor;
-        note(e.stat, { label, op: 'x', value: factor });
-      }
-      if (e.add !== undefined) {
-        m.add[e.stat] = (m.add[e.stat] ?? 0) + e.add * lvl;
-        note(e.stat, { label, op: '+', value: e.add * lvl });
-      }
-    }
-  };
-
-  for (const u of UPGRADES) {
-    const lvl = s.run.upgrades[u.id] ?? 0;
-    if (lvl === 0) continue;
-    if (u.effects) apply(u.max > 1 ? `${u.name} ${lvl}` : u.name, u.effects, lvl);
-    if (u.auto) m.auto[u.auto] = lvl;
+  const m: Mods = { mul: {}, add: {}, src: {} };
+  for (const id of s.run.upgrades) {
+    const u = upgradeDef(id);
+    for (const e of u.effects) apply(m, u.name, e);
   }
-  for (const p of PERKS) {
-    const lvl = s.meta.perks[p.id] ?? 0;
-    if (lvl > 0 && p.effects) apply(`${p.name}${p.max > 1 ? ` ${lvl}` : ''} (perk)`, p.effects, lvl);
+  const { crowns, perks, achievements } = s.meta;
+  if (crowns > 0) apply(m, `${crowns} Crowns`, { stat: 'profit', mul: 1 + B.crownProfit * crowns });
+  if (achievements.length > 0) apply(m, 'Achievements', { stat: 'profit', mul: 1 + B.achievementProfit * achievements.length });
+  for (const id of perks) {
+    const p = perkDef(id);
+    for (const e of p.effects ?? []) apply(m, p.name, e);
   }
-
-  const charter = charterDef(s.run.charter);
-  apply(`Charter: ${charter.name}`, charter.effects);
-  m.banKinds = charter.bans?.kinds ?? [];
-  m.banItems = charter.bans?.items ?? [];
-  m.deathFame = charter.deathFame ?? 0;
-  m.alwaysHelp = charter.alwaysHelp ?? false;
-
-  for (const set of CURIO_SETS) {
-    if (CURIOS.every((c) => c.set !== set.id || (s.meta.curios[c.id] ?? 0) > 0)) apply(`Set: ${set.name}`, set.bonus);
+  const held = s.run.regions;
+  if (held.length > 0) apply(m, held.length === 1 ? '1 region' : `${held.length} regions`, { stat: 'profit', mul: B.regionProfit ** held.length });
+  for (const id of held) {
+    const r = regionDef(id);
+    for (const e of TERRAIN_BONUS[r.terrain].effects) apply(m, r.name, e);
   }
-  const earned = ACHIEVEMENTS.reduce((n, a) => n + (s.meta.achievements.includes(a.id) ? 1 : 0), 0);
-  if (earned > 0) apply(`Achievements (${earned})`, [{ stat: 'goldGain', pct: ACHIEVEMENT_BONUS }], earned);
-  for (const b of s.run.boosts) apply(b.label, b.effects);
-
+  for (const rival of RIVALS) {
+    const theirs = REGIONS.filter((r) => r.owner === rival.id);
+    if (rival.id !== 'you' && theirs.every((r) => held.includes(r.id))) apply(m, `${rival.name} is yours`, { stat: 'profit', mul: B.provinceProfit });
+  }
   return m;
 }
 

@@ -7,10 +7,9 @@ export interface Settings {
   numbers: NumberStyle;
   /** 'auto' follows the operating system's reduced-motion setting. */
   motion: 'auto' | 'reduced' | 'full';
-  tips: boolean;
 }
 
-const DEFAULTS: Settings = { sound: true, volume: 0.6, numbers: 'short', motion: 'auto', tips: true };
+const DEFAULTS: Settings = { sound: true, volume: 0.6, numbers: 'short', motion: 'auto' };
 
 export function loadSettings(): Settings {
   try {

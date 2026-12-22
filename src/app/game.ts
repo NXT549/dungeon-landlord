@@ -7,29 +7,23 @@ import { dispatch, type Action } from '../sim/actions';
 import { attach, newGame } from '../sim/create';
 import { catchUp, type AwayReport } from '../sim/offline';
 import { exportCode, importCode, pack, unpack } from '../sim/save';
-import { step, stopped } from '../sim/step';
+import { step } from '../sim/step';
 import type { Result, Sim, SimEvent } from '../sim/types';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { KEYS, read, remove, write } from './storage';
 
-export type Speed = 1 | 2 | 4;
-
 const TICK_MS = 1000 / B.TPS;
 const AUTOSAVE_MS = 20_000;
 const BACKUP_MS = 10 * 60_000;
-const UI_MS = 200;
+const UI_MS = 100;
 /** Time away shorter than this is just played through when the tab comes back. */
 const AWAY_MIN_S = 60;
 
 class Game {
   sim: Sim | null = null;
   settings: Settings = loadSettings();
-  speed: Speed = 1;
-  paused = false;
   /** The "while you were away" report waiting to be read. */
   away: AwayReport | null = null;
-  /** Shown instead of the game when something has gone badly wrong. */
-  busy = '';
   /** Fraction of a tick since the last step, so the map can move things smoothly. */
   frac = 0;
   readonly debug = typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === '1';
@@ -99,8 +93,6 @@ class Game {
   private start(sim: Sim): void {
     this.sim = sim;
     this.away = null;
-    this.speed = 1;
-    this.paused = false;
     this.acc = 0;
     this.lastSave = Date.now();
     this.lastBackup = Date.now();
@@ -125,33 +117,13 @@ class Game {
   // Time
   // -------------------------------------------------------------------------------------------
 
-  canSpeed(speed: Speed): boolean {
-    const run = this.sim?.s.run;
-    if (!run) return false;
-    if (speed === 2) return run.unlocked['speed.2'] !== undefined;
-    if (speed === 4) return run.unlocked['speed.4'] !== undefined;
-    return true;
-  }
-
-  setSpeed(speed: Speed): void {
-    if (!this.canSpeed(speed)) return;
-    this.speed = speed;
-    this.paused = false;
-    this.notify();
-  }
-
-  togglePause(): void {
-    this.paused = !this.paused;
-    this.notify();
-  }
-
   private frame = (t: number): void => {
     this.raf = requestAnimationFrame(this.frame);
     const dt = Math.min(250, Math.max(0, t - this.last));
     this.last = t;
     const sim = this.sim;
-    if (sim && !this.paused && !stopped(sim) && !this.busy) {
-      this.acc += dt * this.speed;
+    if (sim) {
+      this.acc += dt;
       const n = Math.floor(this.acc / TICK_MS);
       if (n > 0) {
         step(sim, n);
@@ -170,12 +142,12 @@ class Game {
   /** Skips time, as offline progress: the debug panel uses this too. */
   catchUp(seconds: number): AwayReport | null {
     const sim = this.sim;
-    if (!sim || stopped(sim)) return null;
+    if (!sim) return null;
     sim.out = [];
     const report = catchUp(sim, seconds);
     sim.out = [];
     // Only worth a letter if something happened.
-    this.away = report.raids > 0 || report.gold > 0 ? report : null;
+    this.away = report.gold > 0 ? report : null;
     this.save();
     this.notify();
     return report;
@@ -191,10 +163,9 @@ class Game {
     const away = (Date.now() - this.hiddenAt) / 1000;
     this.hiddenAt = 0;
     this.last = performance.now();
-    if (this.paused) return;
     if (away >= AWAY_MIN_S) this.catchUp(away);
-    else if (away > 0.5 && !stopped(this.sim)) {
-      step(this.sim, Math.round(away * B.TPS * this.speed));
+    else if (away > 0.5) {
+      step(this.sim, Math.round(away * B.TPS));
       this.sim.out = [];
       this.notify();
     }
@@ -211,6 +182,8 @@ class Game {
   act(a: Action): Result {
     const sim = this.sim;
     if (!sim) return { ok: false, why: 'No game is running.' };
+    // A reign can't be got back any other way, so keep a copy of it first.
+    if (a.do === 'abdicate') this.backUp();
     const r = dispatch(sim, a);
     this.flush();
     this.notify();
@@ -236,6 +209,28 @@ class Game {
     return ok;
   }
 
+  /** Puts the current game in the backup slot and leaves it there a while. */
+  private backUp(): void {
+    if (!this.sim) return;
+    write(KEYS.backup, pack(this.sim.s, Date.now()));
+    this.lastBackup = Date.now();
+  }
+
+  hasBackup(): boolean {
+    return read(KEYS.backup) !== null;
+  }
+
+  /** Swaps the game with the backup, so doing it twice gets you back. Throws with a readable message. */
+  restoreBackup(): void {
+    const text = read(KEYS.backup);
+    if (!text) throw new Error('There is no backup yet.');
+    const loaded = unpack(text);
+    const current = this.sim ? pack(this.sim.s, Date.now()) : read(KEYS.save);
+    this.start(attach(loaded.state));
+    this.save();
+    if (current) write(KEYS.backup, current);
+  }
+
   exportSave(): string {
     return this.sim ? exportCode(this.sim.s, Date.now()) : '';
   }
@@ -243,6 +238,7 @@ class Game {
   /** Replaces the current game with a pasted one. Throws with a readable message. */
   importSave(code: string): void {
     const loaded = importCode(code);
+    this.backUp();
     this.start(attach(loaded.state));
     this.save();
   }

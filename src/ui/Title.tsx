@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
 import { game } from '../app/game';
-import { setUi, toast } from '../app/store';
+import { setUi } from '../app/store';
 import { unlockAudio } from '../audio/sfx';
-import { Sprite } from './bits';
+import { BUSINESSES, MORT } from '../data';
+import { Portrait } from './bits';
+import { KingdomMap } from './map/KingdomMap';
 
-const CAST = ['hero.knight', 'tenant.goblin', 'hero.legend', 'tenant.slime', 'hero.wizard', 'tenant.skeleton', 'hero.bard'];
+const CAST = [BUSINESSES[0]!.manager!.art, BUSINESSES[1]!.manager!.art, MORT, BUSINESSES[2]!.manager!.art, BUSINESSES[3]!.manager!.art];
 
 export function Title() {
   const [error, setError] = useState('');
@@ -14,7 +16,7 @@ export function Title() {
     try {
       if (fresh) game.newGame();
       else game.continueGame();
-      setUi({ floor: 0, cell: -1, tool: null, tab: 'build', modal: null });
+      setUi({ tab: 'panel', view: 'home', modal: null });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That save wouldn’t open.');
     }
@@ -25,31 +27,32 @@ export function Title() {
   }, []);
   return (
     <div class="title-screen">
+      <KingdomMap backdrop />
       <div class="title-card">
         <div class="title-cast" aria-hidden="true">
-          {CAST.map((id, i) => (
-            <Sprite key={id} id={id} size={i === 2 ? 76 : 60} class={`cast cast-${i}`} />
+          {CAST.map((art, i) => (
+            <Portrait key={i} art={art} size={i === 2 ? 72 : 56} />
           ))}
         </div>
-        <h1 class="title">
+        <h1>
           Dungeon <span>Landlord</span>
         </h1>
-        <p class="title-sub">Heroes are customers. Monsters are tenants. The house always wins.</p>
+        <p>Start with one ale tap. End up owning the map.</p>
         <div class="title-buttons">
           {saved && (
-            <button type="button" class="btn btn-primary big" onClick={() => start(false)}>
+            <button type="button" class="btn btn-gold big" onClick={() => start(false)}>
               Continue
             </button>
           )}
           <button
             type="button"
-            class={`btn ${saved ? 'btn-plain' : 'btn-primary'} big`}
+            class={`btn ${saved ? 'btn-plain' : 'btn-gold'} big`}
             onClick={() =>
               saved
                 ? setUi({
                     confirm: {
                       title: 'Start a new game?',
-                      text: 'Your saved dungeon, Deeds and collections will be replaced. Export a save code from Settings first if you might want them.',
+                      text: 'Your saved game will be replaced.',
                       yes: 'Start again',
                       danger: true,
                       run: () => start(true),
@@ -64,15 +67,7 @@ export function Title() {
             Settings
           </button>
         </div>
-        {error && (
-          <p class="error">
-            {error}{' '}
-            <button type="button" class="link" onClick={() => toast('info', 'Try importing a save code', 'Settings → Save tools.')}>
-              What now?
-            </button>
-          </p>
-        )}
-        <p class="title-foot muted small">Saves in this browser. No accounts, no internet needed.</p>
+        {error && <p class="error">{error}</p>}
       </div>
     </div>
   );
