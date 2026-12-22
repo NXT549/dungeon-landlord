@@ -86,7 +86,7 @@ function mindTheBoard(sim: Sim): void {
   for (const [id, quest] of Object.entries(plan)) if (!sim.s.run.quests[id]) dispatch(sim, { do: 'quest', floor: id, ...quest });
 }
 
-type Choice = { cost: number; wait: number; value: number; buy: () => boolean; label?: string };
+type Choice = { cost: number; wait: number; value: number; buy: () => boolean; label?: string; /** Not worth saving for: only on offer with the gold in hand. */ cash: boolean };
 
 /** What income would be if something changed, without keeping the change. */
 function gainFrom(sim: Sim, change: () => () => void): number {
@@ -99,12 +99,37 @@ function gainFrom(sim: Sim, change: () => () => void): number {
   return Math.max(0, after - before);
 }
 
+/** Everything `weigh` looks at apart from gold. While this is the same, so are its answers. */
+function situation(sim: Sim): string {
+  const { run, meta } = sim.s;
+  const fought = Object.entries(run.stats).filter(([k]) => k.startsWith('fought.'));
+  return JSON.stringify([
+    run.n, run.owned, run.managers, run.upgrades, run.stewards, run.renown, Math.min(run.gear, B.gearMax), run.quests, run.traps, run.clerk,
+    run.regions, run.willing, run.priceWar?.region, run.war?.region, run.war?.might, run.wounded, run.marshal, Object.keys(run.unlocked).length,
+    fought, meta.crowns, meta.perks.length, meta.achievements.length,
+  ]);
+}
+
+const weighed = new WeakMap<Sim, { key: string; perSecond: number; list: Choice[] }>();
+
+/** What's on offer. Weighing it all up is slow, so it's only done again when something has changed. */
 function choices(sim: Sim): Choice[] {
+  const key = situation(sim);
+  let known = weighed.get(sim);
+  if (known?.key !== key) {
+    const perSecond = Math.max(0.5, income(sim));
+    known = { key, perSecond, list: weigh(sim, perSecond) };
+    weighed.set(sim, known);
+  }
+  for (const c of known.list) c.wait = Math.max(0, c.cost - sim.s.run.gold) / known.perSecond;
+  return known.list.filter((c) => !c.cash || c.cost <= sim.s.run.gold);
+}
+
+function weigh(sim: Sim, perSecond: number): Choice[] {
   const out: Choice[] = [];
-  const perSecond = Math.max(0.5, income(sim));
   const wait = (cost: number): number => Math.max(0, cost - sim.s.run.gold) / perSecond;
-  const add = (cost: number, value: number, buy: () => boolean, label?: string): void => {
-    out.push({ cost, wait: wait(cost), value, buy, label });
+  const add = (cost: number, value: number, buy: () => boolean, label?: string, cash = false): void => {
+    out.push({ cost, wait: wait(cost), value, buy, label, cash });
   };
   const run = sim.s.run;
   const withOwned = (id: string, n: number) => (): (() => void) => {
@@ -119,7 +144,7 @@ function choices(sim: Sim): Choice[] {
     const have = owned(sim, b.id);
     add(costOf(sim, b.id, 1), gainFrom(sim, withOwned(b.id, 1)), () => dispatch(sim, { do: 'buy', biz: b.id, mode: 1 }).ok, have === 0 ? `First ${b.name}` : undefined);
     const toMark = nextMilestone(have) - have;
-    if (toMark > 1 && costOf(sim, b.id, toMark) <= sim.s.run.gold) add(costOf(sim, b.id, toMark), gainFrom(sim, withOwned(b.id, toMark)), () => dispatch(sim, { do: 'buy', biz: b.id, mode: 'next' }).ok);
+    if (toMark > 1) add(costOf(sim, b.id, toMark), gainFrom(sim, withOwned(b.id, toMark)), () => dispatch(sim, { do: 'buy', biz: b.id, mode: 'next' }).ok, undefined, true);
     const boss = b.manager;
     if (boss && !managed(sim, b.id) && have > 0) {
       // A manager is worth the bar it frees up: more the longer the game has gone on.
