@@ -1,0 +1,380 @@
+/**
+ * The island: drag it about, zoom in, point at it, press it. The land is one still picture, the pencil marks are
+ * another over it, and whatever moves is laid on top of both.
+ */
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { game } from '../app/game';
+import { reducedMotion } from '../app/settings';
+import { setUi, ui } from '../app/store';
+import { BUILDINGS, type BuildingId } from '../data';
+import { Choices, Cursor, Ghost, Picked, Reach, Tag, Way } from '../render/board/Marks';
+import { Land, viewOf } from '../render/board/Land';
+import { Movers } from '../render/board/Movers';
+import { BOARD, centre, hexFrom, wayTo } from '../render/board/geometry';
+import { chartOf } from '../render/board/Sea';
+import { canPlace, clamp, colOf, dayOf, entries, fits, hexAt, now, recipeOf, rowOf, within, type Sim } from '../sim';
+import { act, pick } from './control';
+import { useSize } from './hooks';
+import { BuildBar } from './BuildBar';
+import { Icon } from './Icon';
+import { hexText, prospect } from './say';
+
+/** Pixels to a board unit, at the closest. */
+const CLOSEST = 2.6;
+/** How far a press can wander and still be a press. */
+const SLIP = 5;
+/** A pause this long and whoever is zooming has finished. */
+const SETTLED_MS = 130;
+
+// ---------------------------------------------------------------------------------------------
+// Where something could go
+// ---------------------------------------------------------------------------------------------
+
+let sums: { key: string; spots: string } | undefined;
+
+/** Every hex a building could go on and what it would be worth there, as a string for the marks. Worked out once a day. */
+function spotsFor(sim: Sim, what: BuildingId, seen: string): string {
+  const key = `${what}|${dayOf(sim.s.tick)}|${seen}`;
+  if (sums?.key === key) return sums.spots;
+  const list = sim.s.land.flatMap((_, at) => (fits(sim, what, at).ok ? [{ at, ...prospect(sim, what, at) }] : []));
+  const top = Math.max(...list.map((p) => p.n));
+  // If half the island is the best place for it, none of it is.
+  const best = list.filter((p) => p.n > top - 1e-6).length;
+  const star = best <= 3 && best < list.length && top > 0;
+  sums = { key, spots: list.map((p) => `${p.at}:${p.show}:${star && p.n > top - 1e-6 ? 1 : 0}`).join(' ') };
+  return sums.spots;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The board
+// ---------------------------------------------------------------------------------------------
+
+interface Hold {
+  /** The point of the board under the pointer, and where on the screen it has to stay. */
+  board: [number, number];
+  screen: [number, number];
+}
+
+export function Board({ hidden = false }: { hidden?: boolean }) {
+  const sim = game.sim!;
+  const frame = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const [w, h] = useSize(frame);
+  /** Pixels to a unit, or null for whatever suits the window. */
+  const [zoom, setZoom] = useState<number | null>(null);
+  const [hover, setHover] = useState(-1);
+  /** Where the arrow keys are, or the last tap. */
+  const [cursor, setCursor] = useState(-1);
+  const [keys, setKeys] = useState(false);
+
+  // ----- How it's laid out -----
+
+  const whole = Math.min(w / BOARD.w, h / BOARD.h);
+  // On a tall screen the island is as high as the window, and wider than it: swipe along.
+  const scale = clamp(zoom ?? (w > h ? whole : h / BOARD.h), whole, CLOSEST);
+  const [sw, sh] = [Math.max(w, BOARD.w * scale), Math.max(h, BOARD.h * scale)];
+  const [ox, oy] = [(sw - BOARD.w * scale) / 2, (sh - BOARD.h * scale) / 2];
+  const box = `${-ox / scale} ${-oy / scale} ${sw / scale} ${sh / scale}`;
+
+  // ----- Zooming -----
+
+  const hold = useRef<Hold | null>(null);
+  const stretch = useRef<{ k: number; x: number; y: number; timer?: ReturnType<typeof setTimeout> } | null>(null);
+
+  const zoomTo = (to: number, x = w / 2, y = h / 2): void => {
+    const el = frame.current!;
+    hold.current = { board: [(el.scrollLeft + x - ox) / scale, (el.scrollTop + y - oy) / scale], screen: [x, y] };
+    const next = clamp(to, whole, CLOSEST);
+    if (next === scale) stage.current!.style.transform = '';
+    setZoom(next);
+  };
+  /** While it's going on, the finished picture is stretched, which costs nothing. It's drawn afresh once it stops. */
+  const pull = (k: number, x: number, y: number): void => {
+    const s = (stretch.current ??= { k: 1, x, y });
+    s.k = clamp(scale * k, whole, CLOSEST) / scale;
+    const [el, sheet] = [frame.current!, stage.current!];
+    sheet.style.transformOrigin = `${el.scrollLeft + s.x}px ${el.scrollTop + s.y}px`;
+    sheet.style.transform = `scale(${s.k})`;
+  };
+  const settle = (): void => {
+    const s = stretch.current;
+    stretch.current = null;
+    if (s) zoomTo(scale * s.k, s.x, s.y);
+  };
+
+  useLayoutEffect(() => {
+    const el = frame.current!;
+    stage.current!.style.transform = '';
+    const at = hold.current;
+    hold.current = null;
+    if (!at) return;
+    el.scrollLeft = at.board[0] * scale + ox - at.screen[0];
+    el.scrollTop = at.board[1] * scale + oy - at.screen[1];
+  }, [scale]);
+
+  // A new board starts with the Hall in the middle.
+  const hall = sim.s.buildings.find((b) => b.what === 'hall')?.at ?? 0;
+  const ready = w > 0;
+  useLayoutEffect(() => {
+    if (ready) show(hall, true);
+  }, [ready, sim.s.seed]);
+
+  /** Scrolls until a hex is comfortably in view, or right to the middle. */
+  const show = (at: number, middle = false): void => {
+    const el = frame.current!;
+    const [x, y] = [centre(at)[0] * scale + ox, centre(at)[1] * scale + oy];
+    const room = middle ? [w / 2, h / 2] : [Math.min(w / 2, 90), Math.min(h / 2, 90)];
+    el.scrollLeft = clamp(el.scrollLeft, x + room[0]! - w, x - room[0]!);
+    el.scrollTop = clamp(el.scrollTop, y + room[1]! - h, y - room[1]!);
+  };
+
+  // ----- Pressing things -----
+
+  const hexAtPoint = (e: { clientX: number; clientY: number }): number => {
+    const at = stage.current!.getBoundingClientRect();
+    return hexFrom((e.clientX - at.left - ox) / scale, (e.clientY - at.top - oy) / scale);
+  };
+
+  const place = (at: number, more: boolean): void => {
+    if (!ui.placing || at < 0) return;
+    if (act({ t: 'place', what: ui.placing, at }).ok && !more) setUi({ placing: null });
+  };
+  const press = (at: number): void => {
+    const b = sim.plan.at[at];
+    // The sea is nobody's file.
+    if (at < 0 || chartOf(view.letters).sea[at]) pick(null);
+    else pick(b ? { k: 'building', id: b.id } : { k: 'hex', at });
+  };
+
+  const drag = useRef<{ x: number; y: number; left: number; top: number; far: boolean; touch: boolean } | null>(null);
+  const onDown = (e: PointerEvent): void => {
+    const el = frame.current!;
+    drag.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, far: false, touch: e.pointerType !== 'mouse' };
+    setKeys(false);
+  };
+  const onMove = (e: PointerEvent): void => {
+    if (e.pointerType !== 'mouse') return;
+    const d = drag.current;
+    if (d && e.buttons & 1) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > SLIP && !d.far) {
+        d.far = true;
+        (e.currentTarget as Element).setPointerCapture(e.pointerId);
+      }
+      if (d.far) {
+        frame.current!.scrollLeft = d.left - (e.clientX - d.x);
+        frame.current!.scrollTop = d.top - (e.clientY - d.y);
+        return;
+      }
+    }
+    setHover(hexAtPoint(e));
+  };
+  const onClick = (e: MouseEvent): void => {
+    if (drag.current?.far) return;
+    const at = hexAtPoint(e);
+    if (!ui.placing) return press(at);
+    // With a finger there's no pointing first, so the first tap says where and the second says yes.
+    if (drag.current?.touch && at !== cursor) return setCursor(at);
+    place(at, e.shiftKey);
+  };
+
+  const onKeyDown = (e: KeyboardEvent): void => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const at = cursor >= 0 ? cursor : hall;
+    const [c, r] = [colOf(at), rowOf(at)];
+    const to: Record<string, number> = { ArrowLeft: hexAt(c - 1, r), ArrowRight: hexAt(c + 1, r), ArrowUp: hexAt(c, r - 1), ArrowDown: hexAt(c, r + 1) };
+    if (e.key in to) {
+      e.preventDefault();
+      const next = cursor < 0 ? hall : to[e.key]! < 0 ? at : to[e.key]!;
+      setKeys(true);
+      setHover(-1);
+      setCursor(next);
+      show(next);
+    } else if (e.key === 'Enter' && cursor >= 0) {
+      if (ui.placing) place(cursor, e.shiftKey);
+      else press(cursor);
+    } else if (e.key === '+' || e.key === '=') zoomTo(scale * 1.25);
+    else if (e.key === '-') zoomTo(scale / 1.25);
+    else if (e.key === '0') setZoom(null);
+  };
+
+  // The wheel, and two fingers. The browser has to be told in advance that these might be ours.
+  const latest = useRef({ pull, settle });
+  latest.current = { pull, settle };
+  useEffect(() => {
+    const el = frame.current!;
+    const at = (x: number, y: number): [number, number] => {
+      const r = el.getBoundingClientRect();
+      return [x - r.left, y - r.top];
+    };
+    const onWheel = (e: WheelEvent): void => {
+      e.preventDefault();
+      const by = Math.exp(-clamp(e.deltaY * (e.deltaMode === 1 ? 24 : 1), -120, 120) * 0.0022);
+      latest.current.pull((stretch.current?.k ?? 1) * by, ...at(e.clientX, e.clientY));
+      const s = stretch.current!;
+      clearTimeout(s.timer);
+      s.timer = setTimeout(() => latest.current.settle(), SETTLED_MS);
+    };
+    let apart = 0;
+    const span = (t: TouchList): number => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    const onTouch = (e: TouchEvent): void => {
+      if (e.touches.length !== 2) {
+        if (apart > 0) latest.current.settle();
+        apart = 0;
+        return;
+      }
+      if (e.cancelable) e.preventDefault();
+      const [a, b] = [e.touches[0]!, e.touches[1]!];
+      if (apart === 0) apart = span(e.touches);
+      latest.current.pull(span(e.touches) / apart, ...at((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) el.addEventListener(t, onTouch, { passive: false });
+    return () => {
+      el.removeEventListener('wheel', onWheel);
+      for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) el.removeEventListener(t, onTouch);
+    };
+  }, []);
+
+  // ----- What to draw over it -----
+
+  const view = viewOf(sim);
+  const moving = !reducedMotion(game.settings);
+  const { placing, picked } = ui;
+  const at = hover >= 0 ? hover : cursor;
+  useEffect(() => {
+    // Nothing left over from the last building.
+    if (!keys) setCursor(-1);
+  }, [placing]);
+
+  // People keep pace with the clock, and stop when it does.
+  const quick = useRef(false);
+  const rate = game.moving ? 1 + (game.speed - 1) / 2 : 1;
+  useEffect(() => {
+    if (rate === 1 && !quick.current) return;
+    quick.current = rate !== 1;
+    const hurry = (): void => {
+      for (const a of stage.current?.getAnimations({ subtree: true }) ?? []) if (a.playbackRate !== rate) a.updatePlaybackRate(rate);
+    };
+    hurry();
+    if (rate === 1) return;
+    const timer = setInterval(hurry, 1000);
+    return () => clearInterval(timer);
+  }, [rate]);
+
+  const text = at >= 0 ? describe(sim, at, view.letters) : '';
+  return (
+    <div class={`map ${placing ? 'placing' : ''}`} hidden={hidden}>
+      <div
+        ref={frame}
+        class="map-scroll"
+        tabIndex={0}
+        role="application"
+        aria-label="The island. Arrow keys move from hex to hex, and Enter picks one."
+        onKeyDown={onKeyDown}
+      >
+        <div
+          ref={stage}
+          class={`map-stage ${game.moving ? '' : 'halt'}`}
+          style={{ width: `${sw}px`, height: `${sh}px` }}
+          onPointerDown={onDown}
+          onPointerMove={onMove}
+          onPointerLeave={() => setHover(-1)}
+          onClick={onClick}
+        >
+          {ready && (
+            <>
+              <svg viewBox={box} aria-hidden="true">
+                <Land {...view} />
+              </svg>
+              <div class="movers" style={{ transform: `translate(${ox}px,${oy}px) scale(${scale})` }} aria-hidden="true">
+                <Movers sim={sim} frac={game.frac} road={view.road} moving={moving} tracks={view.tracks} />
+              </div>
+              <svg class="marks" viewBox={box} aria-hidden="true">
+                {placing ? <Placing sim={sim} what={placing} at={at} seen={view.works + view.own + view.letters} letters={view.letters} /> : <Shown sim={sim} at={at} keys={keys && hover < 0} letters={view.letters} />}
+              </svg>
+            </>
+          )}
+        </div>
+      </div>
+      {text && !placing && (
+        <p class={`plaque ${picked ? 'plaque-aside' : ''}`} aria-hidden="true">
+          {text}
+        </p>
+      )}
+      <p class="sr" aria-live="polite">
+        {keys && text}
+      </p>
+      <div class="zoom">
+        <button type="button" onClick={() => zoomTo(scale * 1.35)} disabled={scale >= CLOSEST - 0.01} aria-label="Closer">
+          <Icon name="more" size={18} />
+        </button>
+        <button type="button" onClick={() => zoomTo(scale / 1.35)} disabled={scale <= whole + 0.001} aria-label="Further off">
+          <Icon name="less" size={18} />
+        </button>
+        <button type="button" onClick={() => zoomTo(whole)} disabled={scale <= whole + 0.001} aria-label="The whole island">
+          <Icon name="whole" size={18} />
+        </button>
+      </div>
+      {placing && <BuildBar sim={sim} what={placing} at={at} build={() => place(at, false)} />}
+    </div>
+  );
+}
+
+/** What the plaque says about a hex. The sea has nothing to declare. */
+const describe = (sim: Sim, at: number, letters: string): string => (chartOf(letters).sea[at] ? '' : hexText(sim, at));
+
+/** While something's being placed: everywhere it could go, and what it would look like under the pointer. */
+function Placing({ sim, what, at, seen, letters }: { sim: Sim; what: BuildingId; at: number; seen: string; letters: string }) {
+  const def = BUILDINGS[what];
+  const makes = def.recipes && entries((def.pick ? def.recipes[0]! : (def.recipes.find((r) => (r.season?.[now(sim)] ?? 1) > 0) ?? def.recipes[0]!)).makes)[0]?.[0];
+  const land = at >= 0 && !chartOf(letters).sea[at];
+  const reach = def.reach ?? (def.nuisance ? 1 : 0);
+  return (
+    <>
+      <Choices letters={letters} spots={spotsFor(sim, what, seen)} good={makes} />
+      {land && reach > 0 && fits(sim, what, at).ok && <Reach hexes={within(at, reach).join(' ')} />}
+      {land && <Ghost what={what} at={at} ok={canPlace(sim, what, at).ok} />}
+    </>
+  );
+}
+
+/** The rest of the time: the hex under the pointer, and whatever's picked. */
+function Shown({ sim, at, keys, letters }: { sim: Sim; at: number; keys: boolean; letters: string }) {
+  const { picked } = ui;
+  const land = at >= 0 && !chartOf(letters).sea[at];
+  const cursor = land && <Cursor at={at} keys={keys} />;
+  if (!picked) return cursor;
+  if (picked.k === 'hex') {
+    return (
+      <>
+        {cursor}
+        <Picked at={picked.at} />
+      </>
+    );
+  }
+  if (picked.k === 'settler') {
+    const p = sim.s.settlers.find((q) => q.id === picked.id);
+    const [home, work] = [p?.home, p?.job ?? p?.site].map((id) => (id == null ? undefined : sim.plan.byId.get(id)));
+    return (
+      <>
+        {cursor}
+        {home && <Picked at={home.at} />}
+        {work && <Picked at={work.at} />}
+        {home && <Tag at={home.at} text={home === work ? 'Lives and works here' : 'Lives here'} />}
+        {work && work !== home && <Tag at={work.at} text="Works here" />}
+      </>
+    );
+  }
+  const b = sim.plan.byId.get(picked.id);
+  if (!b) return cursor;
+  const reach = BUILDINGS[b.what].reach;
+  const way = recipeOf(sim, b) ? wayTo(sim.plan.walk, b.at) : [];
+  return (
+    <>
+      {reach && <Reach hexes={within(b.at, reach).join(' ')} />}
+      {way.length > 1 && <Way hexes={way.join(' ')} />}
+      {cursor}
+      <Picked at={b.at} />
+    </>
+  );
+}

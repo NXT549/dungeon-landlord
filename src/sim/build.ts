@@ -29,6 +29,8 @@ export function salvage(b: Building): Price {
 
 /** What it has cost so far, improvements included. */
 export const spentOn = (b: Building): number => BUILDINGS[b.what].marks * (1 + B.IMPROVE_COST * Math.max(0, b.level - 1));
+/** Crew-days in whatever is being done to it. `todo` counts down from this. */
+export const jobOf = (b: Building): number => BUILDINGS[b.what].crew * (b.hurt ? B.REPAIR : b.level > 0 ? B.IMPROVE_CREW : 1);
 /** Marks a day just for standing there. */
 export const upkeepOf = (b: Building): number => (b.level === 0 ? 0 : BUILDINGS[b.what].upkeep * (1 + B.IMPROVE_UPKEEP * (b.level - 1)));
 
@@ -106,7 +108,7 @@ export function improve(sim: Sim, b: Building): Result {
   const can = canImprove(sim, b);
   if (!can.ok) return can;
   spend(sim, priceToImprove(b.what));
-  b.todo = BUILDINGS[b.what].crew * B.IMPROVE_CREW;
+  b.todo = jobOf(b);
   sim.out.push({ t: 'placed', what: b.what });
   shareOut(sim);
   return OK;
@@ -123,7 +125,7 @@ export function mend(sim: Sim, b: Building): Result {
   const can = canMend(sim, b);
   if (!can.ok) return can;
   spend(sim, priceToMend(b.what));
-  b.todo = BUILDINGS[b.what].crew * B.REPAIR;
+  b.todo = jobOf(b);
   shareOut(sim);
   return OK;
 }

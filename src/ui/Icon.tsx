@@ -30,6 +30,19 @@ const SHAPES = {
   close: () => <path d="m6 6 12 12M18 6 6 18" stroke-width="3.4" stroke-linecap="butt" />,
   check: () => <path d="M4.5 12.5 10 18 19.5 6.5" stroke-width="3.4" stroke-linecap="butt" stroke-linejoin="miter" />,
   box: () => <path d="M4.5 4.5h15v15h-15z" stroke-linejoin="miter" />,
+  more: () => <path d="M12 4.5v15M4.5 12h15" stroke-width="3.4" stroke-linecap="butt" />,
+  less: () => <path d="M4.5 12h15" stroke-width="3.4" stroke-linecap="butt" />,
+  /** All of it at once. */
+  whole: () => <path d="M3.5 9V3.5H9M15 3.5h5.5V9M20.5 15v5.5H15M9 20.5H3.5V15" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" />,
+  pause: () => <path d="M5.5 4h4.5v16H5.5zM14 4h4.5v16H14z" fill="currentColor" stroke="none" />,
+  /** One arrow for each speed. */
+  play: () => <path d="M6 3.5 19.5 12 6 20.5z" fill="currentColor" stroke="none" />,
+  fast: () => <path d="M2.5 4 12 12l-9.5 8zM12 4l9.5 8-9.5 8z" fill="currentColor" stroke="none" />,
+  faster: () => <path d="M1 5l7.5 7L1 19zM8.5 5l7.5 7-7.5 7zM16 5l7 7-7 7z" fill="currentColor" stroke="none" />,
+  menu: () => <path d="M3.5 6.5h17M3.5 12h17M3.5 17.5h17" stroke-width="3" stroke-linecap="butt" />,
+  /** Onwards, to whatever it's about. */
+  go: () => <path d="m9 4.5 8 7.5-8 7.5" stroke-width="3.2" stroke-linecap="butt" stroke-linejoin="miter" />,
+  down: () => <path d="M12 21 3 11.5h5V3h8v8.5h5z" fill="currentColor" stroke="none" />,
   clock: () => (
     <>
       <circle cx="12" cy="12" r="9.3" />

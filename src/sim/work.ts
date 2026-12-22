@@ -119,7 +119,7 @@ export function recipeNo(sim: Sim, b: Building): number {
 export const recipeOf = (sim: Sim, b: Building): RecipeDef | undefined => BUILDINGS[b.what].recipes?.[recipeNo(sim, b)];
 
 /** Everything but the people: worker-hours done for each hour worked. */
-function conditions(sim: Sim, b: Pick<Building, 'what' | 'at' | 'level'>, r: RecipeDef, lines?: Line[]): number {
+function conditions(sim: Sim, b: { what: BuildingId; at: number | null; level: number }, r: RecipeDef, lines?: Line[]): number {
   let mul = 1;
   const add = (text: string, by: number): void => {
     if (by === 1) return;
@@ -128,8 +128,10 @@ function conditions(sim: Sim, b: Pick<Building, 'what' | 'at' | 'level'>, r: Rec
   };
   const season = now(sim);
   add(SEASONS[season], r.season?.[season] ?? 1);
-  mul *= siting(sim, b.what, b.at, lines);
-  mul *= haul(sim, b.at, lines);
+  if (b.at !== null) {
+    mul *= siting(sim, b.what, b.at, lines);
+    mul *= haul(sim, b.at, lines);
+  }
   add(b.level === 2 ? 'Improved' : 'Improved twice', 1 + B.IMPROVE * (b.level - 1));
   add('No tools in the store', sim.s.stock.tools < 1 ? B.NO_TOOLS : 1);
   mul *= times(sim, 'work', lines);
@@ -153,8 +155,8 @@ export function output(sim: Sim, b: Building): Bundle {
   return r ? scale(r.makes, (rate(sim, b) * B.DAYLIGHT[now(sim)]) / r.hours) : {};
 }
 
-/** The same for one that isn't built yet, with every place filled by somebody ordinary. */
-export function forecast(sim: Sim, what: BuildingId, at: number, lines?: Line[]): Bundle {
+/** The same for one that isn't built yet, with every place filled by somebody ordinary. No hex means nowhere special. */
+export function forecast(sim: Sim, what: BuildingId, at: number | null, lines?: Line[]): Bundle {
   const { recipes, hands, pick } = BUILDINGS[what];
   if (!recipes) return {};
   const r = pick ? recipes[0]! : (recipes.find((x) => (x.season?.[now(sim)] ?? 1) > 0) ?? recipes[0]!);

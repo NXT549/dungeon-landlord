@@ -1,0 +1,151 @@
+/* Whatever moves on the board. Everything here only slides, turns or fades, which the graphics card does by itself. */
+
+/* Measured in board units, then scaled to fit. */
+.movers {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.bit,
+.bit > svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  transform-origin: 0 0;
+}
+
+/* Moved a little at a time by the clock, and smoothed over in between. */
+.glide {
+  transition: transform 100ms linear;
+}
+
+/* Pawns don't walk, they're moved: a hop to a square. */
+.hop {
+  animation: hop 0.42s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate;
+}
+
+@keyframes hop {
+  to {
+    transform: translateY(-3.5px);
+  }
+}
+
+/* What a porter carries, on the way there and not on the way back. */
+.load {
+  animation: load 1s steps(1) infinite;
+}
+
+@keyframes load {
+  50% {
+    opacity: 0;
+  }
+}
+
+.turn {
+  animation: turn 16s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.rise {
+  animation: rise 2.7s linear infinite;
+  opacity: 0;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0.9;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(9px, -26px);
+  }
+}
+
+.sail {
+  animation: sail 9s ease-in-out infinite;
+}
+
+@keyframes sail {
+  25% {
+    transform: translate(5px, 1.5px) rotate(1.6deg);
+  }
+  75% {
+    transform: translate(-5px, -1px) rotate(-1.6deg);
+  }
+}
+
+.arrive {
+  animation: arrive 0.45s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(-7px);
+  }
+}
+
+.pop {
+  animation: pop 1.5s ease-out forwards;
+}
+
+.pop text {
+  font-size: 13px;
+  font-weight: 800;
+  fill: #fff;
+  stroke: #22202b;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.pop-loss text {
+  fill: #ffb9a6;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  15% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+
+/* When the clock stops, so does the work. The sea, the smoke and the gulls take no notice. */
+.halt .bit:not(.free),
+.halt .bit:not(.free) * {
+  animation-play-state: paused !important;
+}
+
+.calm :is(.bit, .bit *) {
+  animation: none !important;
+}
+
+.calm .glide {
+  transition: none;
+}

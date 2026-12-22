@@ -46,7 +46,7 @@ export function alerts(sim: Sim): Alert[] {
     void list.push({ id, how, text, page, ...(building === undefined ? {} : { building }) });
 
   if (s.coin < 0) add(3, 'broke', `The treasury is empty. The Crown takes the island back in ${plural(B.GRACE - s.broke, 'day')}.`, 'accounts');
-  if (s.question) add(3, 'question', `Somebody’s waiting for an answer, for another ${inDays(sim, s.question.until)}.`, 'crown');
+  if (s.question) add(3, 'question', `Somebody’s waiting for an answer: ${inDays(sim, s.question.until)} left.`, 'crown');
 
   const food = foodDays(sim);
   if (food < 1) add(3, 'food', 'There’s no supper in the stores tonight.', 'trade');

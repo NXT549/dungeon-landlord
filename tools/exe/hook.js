@@ -110,7 +110,7 @@
           button.click();
           clicked = Date.now();
         }
-      } else if (document.querySelector('.map svg, .biz') && Date.now() - clicked > 3000) {
+      } else if (document.querySelector('.topbar') && Date.now() - clicked > 3000) {
         report(true, 'started a new game');
       }
     }, 250);

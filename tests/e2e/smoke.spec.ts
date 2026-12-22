@@ -1,22 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { overflow, watchConsole } from './helpers';
 
 // Smoke test against the built game, served from a sub-folder (see playwright.config.ts).
-
-function watchConsole(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (m) => {
-    if (m.type() === 'error') errors.push(m.text());
-  });
-  page.on('pageerror', (e) => errors.push(e.message));
-  return errors;
-}
-
-/**
- * How far the page sticks out past the screen. A phone browser widens its layout to fit anything that
- * sticks out, so innerWidth grows with it; the visual viewport stays the size of the screen.
- */
-const overflow = (page: Page): Promise<number> =>
-  page.evaluate(() => document.documentElement.scrollWidth - (window.visualViewport?.width ?? window.innerWidth));
 
 for (const [width, height] of [[1280, 800], [375, 812], [320, 568]] as const) {
   test(`boots at ${width} wide`, async ({ page }) => {
@@ -24,8 +9,11 @@ for (const [width, height] of [[1280, 800], [375, 812], [320, 568]] as const) {
     const errors = watchConsole(page);
     await page.goto('./');
     await expect(page.getByRole('heading', { name: 'Freehold' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+    // The smallest screens have room for the lid and nothing else.
+    if (height > 600) await expect(page.locator('.title-screen .map svg').first()).toBeVisible();
     expect(await overflow(page), 'wider than the screen').toBeLessThanOrEqual(0);
-    await page.screenshot({ path: `test-results/screens/cover-${width}.png` });
+    await page.screenshot({ path: `test-results/screens/title-${width}.png` });
     expect(errors, 'console errors').toEqual([]);
   });
 }

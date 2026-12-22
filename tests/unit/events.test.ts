@@ -146,7 +146,7 @@ describe('somebody at the gate', () => {
     const sim = game();
     const mood = sim.s.settlers.map((p) => p.mood);
     happen(sim, 'refugees');
-    expect(said(sim, 'question')).toMatch(/waiting for an answer, for another 3 days/);
+    expect(said(sim, 'question')).toMatch(/waiting for an answer: 3 days left/);
     ok(sim, { t: 'answer', choice: 1 });
     expect(sim.s.settlers.map((p) => p.mood)).toEqual(mood.map((m) => m - B.REFUGEES_MOOD));
   });

@@ -1,9 +1,9 @@
-/**
- * What the pictures share: the printed textures as SVG patterns, and the board's trees, cows and cottages. Mounted
- * once, at the top of the page.
- */
+/** What the pictures share: the printed textures as SVG patterns, the board's trees, and the goods. Mounted once, at the top of the page. */
+import { GroundDefs } from '../board/Ground';
 import { PieceDefs } from '../board/pieces';
+import { SeaDefs } from '../board/Sea';
 import { still } from '../still';
+import { GoodDefs } from './goods';
 import { C } from './palette';
 import { WEAVES, type Weave, type WeaveName } from './weaves';
 
@@ -23,8 +23,11 @@ export const Textures = still(() => (
           <path d={t.d} fill="none" stroke={t.color ?? C.ink} stroke-width={t.width} stroke-opacity={t.ink} stroke-linecap="round" />
         </pattern>
       ))}
+      <SeaDefs />
+      <GroundDefs />
     </defs>
     <PieceDefs />
+    <GoodDefs />
   </svg>
 ));
 

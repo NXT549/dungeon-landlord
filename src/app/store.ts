@@ -1,0 +1,93 @@
+/**
+ * What the player is looking at and in the middle of: page, picked building, building in hand, dialogs and notices.
+ * None of it is saved, and none of it is game state.
+ */
+import type { BuildGroup, BuildingId, GoodId } from '../data';
+import type { Page } from '../sim';
+
+export type ModalId = 'settings' | 'help' | 'question' | 'charter' | 'won' | 'over' | null;
+
+/** Something on the board, or somebody, with their file open. */
+export type Picked = { k: 'hex'; at: number } | { k: 'building'; id: number } | { k: 'settler'; id: number };
+
+export type NoticeKind = 'good' | 'bad' | 'news' | 'error';
+
+export interface Notice {
+  id: number;
+  kind: NoticeKind;
+  /** What's drawn beside it. */
+  badge: string;
+  title: string;
+  text: string;
+  /** The page it's about, which is where clicking it goes. */
+  page?: Page;
+  until: number;
+}
+
+export interface Confirm {
+  title: string;
+  text: string;
+  yes: string;
+  danger?: boolean;
+  run: () => void;
+}
+
+export const ui = {
+  page: 'build' as Page,
+  /** Phones only: whether the board is showing, or the page. */
+  map: true,
+  group: 'food' as BuildGroup,
+  people: 'work' as 'work' | 'settlers',
+  trade: 'market' as 'market' | 'towns',
+  crown: 'contracts' as 'contracts' | 'charters',
+  accounts: 'books' as 'books' | 'charts' | 'loans',
+  /** The good whose papers are out on the Trade page. */
+  good: null as GoodId | null,
+  /** The building being placed. */
+  placing: null as BuildingId | null,
+  picked: null as Picked | null,
+  modal: null as ModalId,
+  confirm: null as Confirm | null,
+  notices: [] as Notice[],
+};
+
+export type Ui = typeof ui;
+
+const subs = new Set<() => void>();
+let nextId = 1;
+
+export function subscribeUi(fn: () => void): () => void {
+  subs.add(fn);
+  return () => subs.delete(fn);
+}
+
+export function setUi(patch: Partial<Ui>): void {
+  Object.assign(ui, patch);
+  for (const fn of subs) fn();
+}
+
+/** Opens a page, with nothing in the way of it. */
+export const goTo = (page: Page, also: Partial<Ui> = {}): void => setUi({ page, map: false, picked: null, placing: null, ...also });
+
+export function notice(kind: NoticeKind, badge: string, title: string, text = '', seconds = 5, page?: Page): void {
+  const now = Date.now();
+  const until = now + seconds * 1000;
+  // The same thing twice in a row is noise.
+  const last = ui.notices.at(-1);
+  if (last && last.title === title && last.text === text && last.until > now) {
+    last.until = until;
+    setUi({});
+    return;
+  }
+  const notices = [...ui.notices.filter((n) => n.until > now), { id: nextId++, kind, badge, title, text, until, ...(page ? { page } : {}) }];
+  setUi({ notices: notices.slice(-4) });
+}
+
+export const dropNotice = (id: number): void => setUi({ notices: ui.notices.filter((n) => n.id !== id) });
+
+/** Everything as it was before anybody touched it, for a new game or a loaded one. */
+export const tidyUi = (): void =>
+  setUi({
+    page: 'build', map: true, group: 'food', people: 'work', trade: 'market', crown: 'contracts', accounts: 'books',
+    good: null, placing: null, picked: null, modal: null, confirm: null, notices: [],
+  });
