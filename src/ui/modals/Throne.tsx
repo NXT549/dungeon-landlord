@@ -10,7 +10,8 @@ import { clock, num } from '../hooks';
 import { Icon } from '../Icon';
 import { Modal } from './Dialogs';
 
-const percent = (share: number): string => `${num(Math.round(share * 100))}%`;
+/** One decimal while it's small, so half a percent doesn't read as a whole one. */
+const percent = (share: number): string => (share < 0.1 ? `${Math.round(share * 1000) / 10}%` : `${num(Math.round(share * 100))}%`);
 
 function Reign() {
   const sim = game.sim!;
@@ -91,7 +92,7 @@ function Perks() {
                 </>
               ) : (
                 <>
-                  <Badge name="crown" size={24} /> {p.cost}
+                  <Badge name="crown" size={24} /> {p.cost.toLocaleString('en-US')}
                   <span class="sr"> Crowns</span>
                 </>
               )}

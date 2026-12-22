@@ -1,6 +1,6 @@
 # Dungeon Landlord: design
 
-An idle tycoon that starts as one ale tap and ends as the whole map. Full game: about 5 to 6 hours
+An idle tycoon that starts as one ale tap and ends as the whole map. Full game: about 8 to 10 hours
 of play. The numbers below are printed from `src/data`; where this and the data disagree, the data
 is right.
 
@@ -40,16 +40,13 @@ Targets, and what the balance bot (`npm run sim`) does on seed 1:
 | War opens | about 90 min | 1 h 27 |
 | Abdication worth doing | about 2 h | 1 h 47 |
 | Longest wait to buy something, first 30 min | under 90 s | 73 s |
-| Whole map held | 8 to 10 h, 4th or 5th reign | 5 h 40, 5th reign |
+| Whole map held | 8 to 10 h, 5th to 7th reign | 8 h 16, 6th reign |
 
-The bot's reigns lasted 2 h 17, 59 min, 53 min, 57 min and then 35 min for the last. It abdicates when
-the map has stopped growing for 20 minutes (or after 3 hours) and doing so would at least double its
-Crowns. Seed 3 also won in the 5th reign, at 5 h 45, and seed 7 in the 4th, at 5 h 05. The last region took 17, 17
-and 33 minutes. It never sleeps and taps once a second, so a person's times will differ.
-
-The whole map now falls well short of its target. It took 8 h 37 when stewards spent what the bot was saving,
-two hours of that on the last region alone. Whether to lengthen the game again is an open question in
-[ROADMAP.md](ROADMAP.md).
+The bot's reigns lasted 2 h 19, 89 min, 56 min, 40 min, 2 h 02 and then 48 min for the last. They got to 14, 16, 19,
+20, 22 and all 23 regions beyond home. It abdicates when the map has stopped growing for 20 minutes (or after 3 hours)
+and doing so would at least double its Crowns. Seeds 3, 7 and 11 also won in the 6th reign, at 8 h 57, 8 h 38 and
+8 h 51. The last region took about 30 minutes on all four. It never sleeps and taps once a second, so a person's times
+will differ. `tests/unit/wholegame.test.ts` fails if the length leaves the target.
 
 ## Businesses
 
@@ -121,8 +118,8 @@ one at 6, 30, 90, 220, 500 Renown.
 ## Rivals
 
 They notice you at 20.0Qa earned. You can only deal with a region that borders yours. The
-price is `2.00Qa × 3.5^(regions taken)`, times the rival's markup; after 12 regions each
-one multiplies it by 12 instead. Every region held multiplies all pay by 1.3, its terrain adds
+price is `2.00Qa × 3.5^(regions taken)`, times the rival's markup; after 8 regions each
+one multiplies it by 10 instead. Every region held multiplies all pay by 1.3, its terrain adds
 its own bonus, and taking all of a rival's regions multiplies all pay by 2.
 
 | Rival | Leader | Regions | Price × | Strength × | Price war first | Needs |
@@ -149,7 +146,7 @@ its own bonus, and taking all of a rival's regions multiplies all pay by 2.
 Opens at 10.0Qi earned. Send some of your free Might at a bordering region with a tactic:
 **Charge** beats sneak, **Sneak** beats siege, **Siege** beats charge.
 
-- Defence is `8.00K × 1.2^taken` (×1.4 past 12), times the rival's strength.
+- Defence is `8.00K × 1.2^taken` (×1.4 past 8), times the rival's strength.
 - The winning tactic counts ×1.5. Odds are `a^3 / (a^3 + d^3)`, shown before you commit. Scouts
   are right 70% of the time.
 - A march costs 10% of the buyout price and lasts 30 to 90 s. 20% of a winning army
@@ -160,9 +157,9 @@ Opens at 10.0Qi earned. Send some of your free Might at a bordering region with 
 
 ## Abdication
 
-A reign is worth `14 × (earned / 10.0Sx)^0.2` Crowns, and you can abdicate from 20
-(about 59.5Sx earned). Everything goes except Crowns, perks, achievements and counters.
-Each Crown ever earned adds 2% to all pay, spent or not.
+A reign is worth `14 × (earned / 10.0Sx)^0.25` Crowns, and you can abdicate from 20
+(about 41.6Sx earned). Everything goes except Crowns, perks, achievements and counters.
+Each Crown ever earned adds 0.5% to all pay, spent or not.
 
 | Perk | Crowns | Gives | Needs |
 | --- | --- | --- | --- |
@@ -175,12 +172,12 @@ Each Crown ever earned adds 2% to all pay, spent or not.
 | A Foothold | 60 | Start each reign already holding Pondside and Butterby. |  |
 | Snib for Life | 80 | Start with the quest clerk. |  |
 | Old Comrades | 100 | Start with all the guild’s managers. | The Town Remembers |
-| Old Money | 120 | Everything earns triple. |  |
+| Old Money | 200 | Everything earns triple. |  |
 | Veterans | 150 | The guild’s Might counts for half as much again. |  |
 | Dragon Slayers | 200 | A second new class, worth more Might still. | Paladins |
-| A Name That Haggles | 300 | Regions and campaigns cost half. |  |
-| Dynasty | 600 | Everything earns five times as much. | Old Money |
-| Living Legends | 900 | The guild’s Might counts double. | Veterans |
+| A Name That Haggles | 500 | Regions and campaigns cost half. |  |
+| Dynasty | 1,200 | Everything earns five times as much. | Old Money |
+| Living Legends | 1,800 | The guild’s Might counts double. | Veterans |
 
 Holding all 24 regions at once is the ending ("Crowned"). Play can continue.
 
@@ -294,7 +291,8 @@ Reasons marked * were worked out from the code afterwards, not written down at t
 | Stewards only buy what costs under 10% of your gold | You can still save up for something yourself |
 | After 12 regions, stewards spend at most a third of what comes in | By then everything is cheap next to a region, and they spent the lot: two hours of waiting for the last one. Limiting them from the start brought war half an hour early |
 | Spending Crowns doesn't lower their bonus * | A perk is never a step backwards |
-| Regions past the twelfth cost far more | It keeps the whole map out of reach of a single reign |
+| Regions past the eighth cost far more | It keeps the whole map out of reach of a single reign. Starting later but steeper left most of the difficulty in the last two |
+| Crowns come quickly but add little each | The game gets its length from more reigns that each gain ground. Raising prices, or only weakening Crowns, added hours of waiting at a map that had stopped growing |
 | No raids while you're away, home can't be taken, and you can't go bankrupt * | Nobody should come back to a loss they couldn't have prevented |
 | Regions given by a perk don't raise the next price * | Otherwise A Foothold would be a penalty |
 | Everything is drawn in code | No image files, no network calls, and the Windows program stays under 1 MB |

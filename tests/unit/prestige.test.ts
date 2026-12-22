@@ -138,6 +138,27 @@ describe('saves', () => {
   });
 });
 
+describe('saves from before Crowns were revalued', () => {
+  it('are paid the difference for past reigns, and keep their perks', () => {
+    const state = JSON.parse(JSON.stringify(newGame(1).s));
+    state.meta = {
+      ...state.meta,
+      crowns: 230,
+      spent: 120,
+      perks: ['fortune'],
+      reigns: [
+        { n: 1, ticks: 1, earned: 1e26, regions: 16, crowns: 88 },
+        { n: 2, ticks: 1, earned: 1e27, regions: 17, crowns: 139 },
+      ],
+    };
+    const { meta } = migrate({ game: GAME_ID, v: 7, savedAt: 0, state }).state;
+    expect(meta.reigns.map((r) => r.crowns)).toEqual([140, 248]);
+    // The 3 that no reign on record accounts for are kept too.
+    expect(meta.crowns).toBe(140 + 248 + 3);
+    expect(meta).toMatchObject({ spent: 120, perks: ['fortune'] });
+  });
+});
+
 describe('pacing', () => {
   it('makes a first reign worth giving up at around two hours', () => {
     const report = play(1, 200);

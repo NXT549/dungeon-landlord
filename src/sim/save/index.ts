@@ -62,6 +62,16 @@ export const MIGRATIONS: Record<number, (s: Json) => void> = {
   6: (s) => {
     (s.run as Json).purse = 0;
   },
+  // Version 8 made Crowns come faster and count for less each. Past reigns are paid out again at the new
+  // rate, which is never lower. The numbers are written out so a later change of balance can't alter this.
+  7: (s) => {
+    const meta = s.meta as Json;
+    for (const reign of (meta.reigns ?? []) as { earned: number; crowns: number }[]) {
+      const crowns = Math.max(reign.crowns, Math.floor(14 * (reign.earned / 1e22) ** 0.25));
+      meta.crowns = (meta.crowns as number) + crowns - reign.crowns;
+      reign.crowns = crowns;
+    }
+  },
 };
 
 /** Copies in anything the template has and the save lacks, recursing into plain objects. */

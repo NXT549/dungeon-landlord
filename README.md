@@ -8,7 +8,7 @@ An idle tycoon for the browser. You begin by pouring drinks by hand in a failing
 over the pouring, the inn grows a town, the town gets a guild, the guild reopens the dungeon, and by
 then the neighbours have noticed you. Buy them out, or send the guild round.
 
-A full game takes about 5 to 6 hours of play, over several reigns.
+A full game takes about 8 to 10 hours of play, over several reigns.
 
 - **Inn and town.** Buy more of a business, hire a manager so it runs itself, and hit 10, 25, 50,
   100 (then every 50) for big jumps. Town businesses also make the inn earn more.
@@ -95,7 +95,7 @@ a game somewhere else.
 
 | Command | Does |
 |---|---|
-| `npm test` | Unit tests (Vitest), about a minute |
+| `npm test` | Unit tests (Vitest), about a minute and a half |
 | `npm run test:e2e` | Browser smoke test (Playwright, uses your installed Edge) at desktop and two phone widths; screenshots go to `test-results/screens/` |
 | `npm run sim -- 600` | Balance bot: plays that many minutes of game and prints when things happen |
 | `npm run exe` | Builds the Windows program |

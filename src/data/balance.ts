@@ -46,8 +46,8 @@ export const B = {
   buyoutBase: 2e15,
   buyoutGrowth: 3.5,
   /** The last holdouts are a different matter: past this many regions, each one costs far more than the last. */
-  lateAfter: 12,
-  lateGrowth: 12,
+  lateAfter: 8,
+  lateGrowth: 10,
   /** Every region held raises all pay by this much, compounding. */
   regionProfit: 1.3,
   /** Buying out a rival entirely multiplies all pay again. */
@@ -87,10 +87,10 @@ export const B = {
   // Abdication. A reign is worth crownScale × (earnings / crownBase) ^ crownExp Crowns.
   crownScale: 14,
   crownBase: 1e22,
-  crownExp: 0.2,
+  crownExp: 0.25,
   crownsToAbdicate: 20,
-  /** Every Crown ever earned, and every achievement, adds this share to all pay. */
-  crownProfit: 0.02,
+  /** Every Crown ever earned adds this share to all pay, and so does every achievement. */
+  crownProfit: 0.005,
   achievementProfit: 0.02,
 
   // offline

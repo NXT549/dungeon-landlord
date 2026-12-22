@@ -13,14 +13,14 @@ half-built, and there are no `TODO`s in the code.
 | Inn, town, guild, dungeon and quests | Done: 20 businesses, 44 upgrades, 47 goals |
 | Rivals, price wars, buyouts, war, raids | Done: 24 regions counting home, 5 rivals |
 | Abdication, perks, achievements, ending | Done: 15 perks, 17 achievements |
-| Saves | Done: format version 7, migrations from 1 to 6, backup, export and import |
+| Saves | Done: format version 8, migrations from 1 to 7, backup, export and import |
 | Offline earnings | Done |
 | Board-game look | Done, in full detail, on every screen |
 | Desktop and phone layouts | Done: tested at 1280, 375 and 320 px |
 | Web version | Live, republished on every push to `main` that passes the checks |
 | Windows program | Done in 2.0.0. Not rebuilt or checked since the new look, because it needs Windows |
 
-On the date above, typecheck, lint, all 62 unit tests and all 3 browser tests passed, and the balance bot
+On the date above, typecheck, lint, all 64 unit tests and all 3 browser tests passed, and the balance bot
 matched "Pacing" in DESIGN.md.
 
 ## Planned
@@ -122,10 +122,8 @@ Write the chosen one up in DESIGN.md before any code. It will probably change th
 
 Facts about the game today, not promises to change them.
 
-- **The game is shorter than its target.** The bot takes 5 h 05 to 5 h 45 to hold the whole map, against a target of 8
-  to 10 hours, now that stewards no longer stall the end. **Waiting on the owner:** accept the shorter game, or
-  lengthen it. Tried and dropped: steeper buyout prices (`buyoutGrowth` of 5), which leave the bot unable to finish
-  in 12 hours, and halving what Crowns add, which only stretches each reign.
+- **The fifth reign has a long climb.** The bot waits about 55 minutes there between its 21st and 22nd region, the
+  longest stretch in the game without a new one.
 - **The map can't be read by a screen reader.** It is one labelled picture. Dealing with regions is done in the
   Rivals panel, which has real buttons.
 - **No music,** only sound effects. Planned as item 4.

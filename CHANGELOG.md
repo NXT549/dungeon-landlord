@@ -21,10 +21,16 @@ Everything since 2.0.0.
 
 ### Changed
 - Once you've taken a dozen regions, the stewards together spend at most a third of what comes in, so you can save
-  for the next. The last region used to take the balance bot about two hours, and now takes 16 to 33 minutes. The
-  opening is unchanged, but the whole game is shorter: about 5 to 6 hours, from 8 to 10. Saves move to version 7,
-  and older ones still load. (2026-12-22)
-- `npm run sim` takes a seed, and says how long the last region took. (2026-12-22)
+  for the next. The last region used to take the balance bot about two hours, and now takes about 30 minutes.
+  (2026-12-22)
+- Rebalanced so the game still takes 8 to 10 hours without that wait: more reigns, each gaining ground. The opening,
+  up to war, is unchanged. (2026-12-22)
+  - Reigns are worth more Crowns, and each Crown adds 0.5% to all pay, from 2%.
+  - Regions get steeply dearer after 8, from 12, but by 10 times each, from 12.
+  - Old Money costs 200 Crowns, A Name That Haggles 500, Dynasty 1,200 and Living Legends 1,800.
+- Saves move to version 8. Older ones still load, keep their perks, and are paid the extra Crowns for past reigns.
+  Their bonus from Crowns is smaller than it was, and the next region may cost more. (2026-12-22)
+- `npm run sim` takes a seed, and says how long the last region took. It runs about twice as fast. (2026-12-22)
 - The whole look: a mid-century property board game replaces navy, gold and outlines. It was then redrawn in
   much finer detail. (2026-12-22)
 - Big pictures are drawn once and left alone, and only small pieces move, by CSS. The map takes about a fifth
