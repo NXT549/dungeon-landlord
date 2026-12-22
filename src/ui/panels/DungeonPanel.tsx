@@ -62,15 +62,15 @@ function Floor({ b }: { b: BusinessDef }) {
   const label = quest ? (quest.kind === 'contract' ? 'Guild contract' : `Public quest, ${bounty.name.toLowerCase()}`) : 'No quest posted';
   return (
     <article class={`biz floor ${have === 0 ? 'unbought' : ''}`} style={{ '--c': b.color }}>
+      <div class="biz-title">
+        <h3>{b.name}</h3>
+        <span class="biz-time">{seconds < 0.3 ? 'non-stop' : `${seconds < 10 ? Number(seconds.toFixed(1)) : Math.round(seconds)}s`}</span>
+      </div>
       <button type="button" class="biz-icon" onClick={() => act({ do: 'tap', biz: b.id })} aria-label={`Hurry the quest on ${b.name}, monster level ${have}`}>
         <Portrait art={b.art!} size={52} />
         <span class="biz-owned">{have}</span>
       </button>
       <div class="biz-main">
-        <div class="biz-title">
-          <h3>{b.name}</h3>
-          <span class="biz-time">{seconds < 0.3 ? 'non-stop' : `${seconds < 10 ? Number(seconds.toFixed(1)) : Math.round(seconds)}s`}</span>
-        </div>
         <button type="button" class="cycle" onClick={() => act({ do: 'tap', biz: b.id })} tabIndex={-1} aria-hidden="true" title={quest ? breakdown(lines) : b.blurb}>
           <CycleFill b={b} />
           <span class="cycle-text">{quest ? <Gold n={pay} sign="+" /> : have === 0 ? b.blurb : 'Waiting for a quest'}</span>

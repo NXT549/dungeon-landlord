@@ -2,9 +2,8 @@
  * Canvas helpers shared by all procedural art. Everything is drawn at RES times its logical size, so it
  * stays sharp when the map is shown large or on a high-density screen.
  */
-export const RES = 2;
-export const INK = '#241a26';
-export const PAPER = '#fff4de';
+export const RES = 4;
+export const INK = '#22202b';
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -17,15 +16,6 @@ export function canvas(w: number, h: number): { c: HTMLCanvasElement; g: Ctx } {
   g.lineJoin = 'round';
   g.lineCap = 'round';
   return { c, g };
-}
-
-/** Fills the current path, then outlines it in ink. */
-export function ink(g: Ctx, fill: string | CanvasGradient, width = 2.2): void {
-  g.fillStyle = fill;
-  g.fill();
-  g.strokeStyle = INK;
-  g.lineWidth = width;
-  g.stroke();
 }
 
 export function rrect(g: Ctx, x: number, y: number, w: number, h: number, r: number): void {
@@ -99,9 +89,8 @@ export function outline(g: Ctx, path: Path2D, color = INK, width = 2.2): void {
   g.stroke(path);
 }
 
-/** A stroked limb, rail or tail: colour inside an ink edge. */
-export function limb(g: Ctx, path: Path2D, color: string, width: number, edge = 1.3): void {
-  outline(g, path, INK, width + edge * 2);
+/** A stroked limb, rail or tail, in one flat colour. */
+export function limb(g: Ctx, path: Path2D, color: string, width: number): void {
   outline(g, path, color, width);
 }
 
@@ -115,17 +104,15 @@ function crescent(g: Ctx, path: Path2D, dx: number, dy: number, color: string): 
 }
 
 /**
- * The house style: flat colour, a shadow down the lower right, light along the upper left, an ink
- * outline. `path` must be one simple shape, and `color` a #rrggbb.
+ * The house style: a flat wooden piece. One colour, one darker plane down the right, and no outline.
+ * `path` must be one simple shape, and `color` a #rrggbb.
  */
-export function cel(g: Ctx, path: Path2D, color: string, width = 2.2, depth = 2.6): void {
+export function cel(g: Ctx, path: Path2D, color: string, depth = 2.6): void {
   fill(g, path, color);
   g.save();
   g.clip(path);
-  crescent(g, path, -depth, -depth * 1.1, shade(color, -0.22));
-  crescent(g, path, depth * 0.65, depth * 0.75, shade(color, 0.24));
+  crescent(g, path, -depth * 1.9, -depth * 0.3, shade(color, -0.24));
   g.restore();
-  if (width > 0) outline(g, path, INK, width);
 }
 
 /** Lighter or darker version of a hex colour. `amount` from -1 to 1. */
@@ -136,31 +123,6 @@ export function shade(hex: string, amount: number): string {
   const gg = mix((n >> 8) & 255);
   const b = mix(n & 255);
   return `#${((1 << 24) | (r << 16) | (gg << 8) | b).toString(16).slice(1)}`;
-}
-
-/**
- * The paper cut-out look: a light border around the whole silhouette, as if it had been cut out of a
- * magazine with slightly careless scissors.
- */
-export const CUT_PAD = Math.ceil(2.5 * RES) + 1;
-
-export function cutOut(src: HTMLCanvasElement, border = 2.5): HTMLCanvasElement {
-  const pad = Math.ceil(border * RES) + 1;
-  const out = document.createElement('canvas');
-  out.width = src.width + pad * 2;
-  out.height = src.height + pad * 2;
-  const g = out.getContext('2d')!;
-  const steps = 12;
-  for (let i = 0; i < steps; i++) {
-    const a = (i / steps) * Math.PI * 2;
-    g.drawImage(src, pad + Math.cos(a) * border * RES, pad + Math.sin(a) * border * RES);
-  }
-  g.globalCompositeOperation = 'source-in';
-  g.fillStyle = PAPER;
-  g.fillRect(0, 0, out.width, out.height);
-  g.globalCompositeOperation = 'source-over';
-  g.drawImage(src, pad, pad);
-  return out;
 }
 
 /** Deterministic noise for textures, so a room looks the same every time it is drawn. */

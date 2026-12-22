@@ -260,7 +260,11 @@ Renown, regions taken and who is now willing to sell.
 
 ## Look and sound
 
-A bright kingdom map drawn in SVG, deep blue frame, chunky gold buttons, a card per business with a
-portrait and a filling bar. Portraits are drawn on canvas. Sounds are synthesised: a coin for what you
+A mid-century property board game. The kingdom is the board, drawn in SVG, with flat wooden pieces on it:
+little houses, rooks for the rivals' seats, pawns for travellers. Each business is a title deed with its
+name in a coloured band, a picture and a filling bar. The title screen is the lid of the box, with the
+staff lined up along the edge. Mustard top bar, deep teal table, tomato for whatever you can press now.
+Flat colour, square corners, no gloss, no outlines on the art, light always from the left. Type is Jost,
+a Futura revival. Portraits are drawn on canvas. Sounds are synthesised: a coin for what you
 pour yourself, a thump for buying, fanfares for milestones and the ending, drums for a march, a horn
 for a raid.

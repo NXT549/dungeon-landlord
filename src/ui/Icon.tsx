@@ -4,7 +4,7 @@
  */
 import type { ComponentChildren } from 'preact';
 
-const INK = '#241a26';
+const INK = '#22202b';
 
 /** A gear with eight teeth, worked out once. */
 const GEAR = Array.from({ length: 32 }, (_, i) => {
@@ -98,15 +98,15 @@ const SHAPES = {
       <path d="M7.500 8.500h6m-6 4h6m-6 4h3.500" />
     </>
   ),
-  legend: () => <path d="M4.500 19 3 6.500 8.500 11 12 4l3.500 7L21 6.500 19.500 19z" fill="#f2c14e" stroke={INK} />,
+  legend: () => <path d="M4.500 19 3 6.500 8.500 11 12 4l3.500 7L21 6.500 19.500 19z" fill="#f2b632" stroke={INK} />,
   coin: () => (
     <>
-      <circle cx="12" cy="12" r="9.500" fill="#f2c14e" stroke={INK} />
-      <path d="M12 7.500v9" stroke="#a8741c" stroke-width="2.800" />
+      <circle cx="12" cy="12" r="9.500" fill="#f2b632" stroke={INK} />
+      <path d="M12 7.500v9" stroke="#22202b" stroke-width="2.800" />
     </>
   ),
-  fame: () => <path d="m12 2.500 2.800 6 6.500.8-4.800 4.500 1.300 6.500-5.800-3.300-5.800 3.300 1.300-6.500L2.700 9.300l6.500-.8z" fill="#c08be8" stroke={INK} />,
-  favour: () => <path d="M12 2.500c1 5.500 4 8.500 9.500 9.500-5.500 1-8.500 4-9.500 9.500-1-5.500-4-8.500-9.500-9.500 5.500-1 8.500-4 9.500-9.500z" fill="#7fd8c8" stroke={INK} />,
+  fame: () => <path d="m12 2.500 2.800 6 6.500.8-4.800 4.500 1.300 6.500-5.800-3.300-5.800 3.300 1.300-6.500L2.700 9.300l6.500-.8z" fill="#b9a2e6" stroke={INK} />,
+  favour: () => <path d="M12 2.500c1 5.500 4 8.500 9.500 9.500-5.500 1-8.500 4-9.500 9.500-1-5.500-4-8.500-9.500-9.500 5.500-1 8.500-4 9.500-9.500z" fill="#5bbdb0" stroke={INK} />,
   people: () => (
     <>
       <circle cx="9" cy="8" r="3.600" />
@@ -138,7 +138,7 @@ const SHAPES = {
   check: () => <path d="M4.500 12.500 10 18 19.500 6.500" stroke-width="3" />,
   trophy: () => (
     <>
-      <path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#f2c14e" stroke={INK} />
+      <path d="M7 4h10v5a5 5 0 0 1-10 0z" fill="#f2b632" stroke={INK} />
       <path d="M7 6H4v1a3.500 3.500 0 0 0 3.800 3.500M17 6h3v1a3.500 3.500 0 0 1-3.800 3.500M12 14v5m-4 1.500h8" />
     </>
   ),

@@ -28,85 +28,86 @@ export function Meter({ value, max, label }: { value: number; max: number; label
   );
 }
 
-const O = '#1b2440';
+const INK = '#22202b';
+const PAPER = '#fffaf0';
 
-/** What each business looks like, drawn on a 48 x 48 grid. */
+/** What each business looks like: flat pieces on a 48 x 48 grid, in the colour of its deed. */
 export function BizIcon({ icon, size = 44 }: { icon: BusinessDef['icon']; size?: number }) {
   return (
-    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" stroke={O} stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <svg viewBox="0 0 48 48" width={size} height={size} aria-hidden="true">
       {icon === 'mug' && (
         <>
-          <path d="M31 19h5a6 6 0 0 1 0 14h-5" fill="none" stroke-width="4" />
-          <path d="M10 16h23v24a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3z" fill="#ffb52e" />
-          <path d="M16 23v14M22 23v14M28 23v14" stroke="#ffdf8a" fill="none" />
-          <path d="M9 18c-3-6 3-10 7-8 1-5 10-6 12-1 4-3 10 1 7 7-1 3-4 3-6 2-2 3-6 3-8 0-2 3-7 2-7-1-2 2-4 2-5 1z" fill="#fff" />
+          <path d="M30 20h5a7 7 0 0 1 0 14h-5" fill="none" stroke={INK} stroke-width="4" />
+          <path d="M9 14h22v29H9z" fill="var(--c)" />
+          <path d="M24 14h7v29h-7z" fill={INK} opacity="0.25" />
+          <path d="M14 23h2.5v14H14zM20 23h2.5v14H20z" fill={INK} />
+          <path d="M7 16a5 5 0 0 1 4-8 7 7 0 0 1 12-2 6 6 0 0 1 10 5 4 4 0 0 1-3 6H9z" fill={PAPER} />
         </>
       )}
       {icon === 'pot' && (
         <>
-          <path d="M16 11c-3-3 2-4 0-7M24 11c-3-3 2-4 0-7M32 11c-3-3 2-4 0-7" fill="none" stroke="#fff" />
-          <path d="M8 21h32c0 14-6 21-16 21S8 35 8 21z" fill="#46506b" />
-          <path d="M5 17h38v6H5z" fill="#636e8c" />
-          <path d="M14 27c0 5 2 8 5 10" fill="none" stroke="#9aa4c0" />
-          <path d="M12 42l-3 3M36 42l3 3" fill="none" stroke-width="3.5" />
+          <path d="M15 14q-4-4 0-10M24 14q-4-4 0-10M33 14q-4-4 0-10" fill="none" stroke="var(--c)" stroke-width="3" />
+          <path d="M8 22h32v6a16 15 0 0 1-32 0z" fill={INK} />
+          <path d="M4 18h40v5H4z" fill={INK} />
+          <path d="M8 26h32v4H8z" fill="var(--c)" />
+          <path d="M12 38l-4 7h4l5-5zM36 38l4 7h-4l-5-5z" fill={INK} />
         </>
       )}
       {icon === 'bed' && (
         <>
-          <path d="M6 12v30M42 28v14" fill="none" stroke-width="4" />
-          <path d="M6 28h36v9H6z" fill="#e5533d" />
-          <path d="M9 22h11a3 3 0 0 1 3 3v3H9z" fill="#fff" />
-          <path d="M22 22h14a6 6 0 0 1 6 6H22z" fill="#f2735c" />
-          <path d="M30 5h9l-9 9h9" fill="none" stroke="#fff" />
+          <path d="M4 10h4v34H4zM40 24h4v20h-4z" fill={INK} />
+          <path d="M8 28h32v10H8z" fill="var(--c)" />
+          <path d="M8 34h32v4H8z" fill={INK} opacity="0.25" />
+          <path d="M10 20h11v8H10z" fill={PAPER} />
+          <path d="M23 28a8 6 0 0 1 8-6h9v6z" fill="var(--c)" />
+          <path d="M28 5h10v2.5l-6 6.5h6v3H28v-2.5l6-6.5h-6z" fill={INK} />
         </>
       )}
       {icon === 'stall' && (
         <>
-          <path d="M11 22v21M37 22v21" fill="none" stroke-width="3.5" />
-          <path d="M8 31h32v9H8z" fill="#c98a45" />
-          <circle cx="16" cy="29" r="4" fill="#e5533d" />
-          <circle cx="24" cy="28" r="4" fill="#ffb52e" />
-          <circle cx="32" cy="29" r="4" fill="#7fd35a" />
-          <path d="M5 20 10 7h28l5 13z" fill="#fff" />
-          <path d="M16 7l-2 13h8V7zM32 7l2 13h-8V7z" fill="#e5533d" />
-          <path d="M5 20q4.750 6 9.500 0t9.500 0 9.500 0 9.500 0" fill="#fff" />
+          <path d="M8 20h3v24H8zM37 20h3v24h-3z" fill={INK} />
+          <path d="M5 32h38v10H5z" fill="var(--c)" />
+          <circle cx="15" cy="29" r="4" fill="#d8432b" />
+          <circle cx="24" cy="29" r="4" fill="#f2b632" />
+          <circle cx="33" cy="29" r="4" fill="#1f7179" />
+          <path d="M4 20 9 6h30l5 14z" fill={PAPER} />
+          <path d="M12 20 14.5 6h6L20 20zM28 20l-.5-14h6L36 20z" fill={INK} />
         </>
       )}
       {icon === 'anvil' && (
         <>
-          <path d="M5 15h26v-3h12v8c-7 0-9 3-10 7H17c-1-5-5-7-12-8z" fill="#8a93ad" />
-          <path d="M19 27h12l1 8H18z" fill="#636e8c" />
-          <path d="M12 35h26l3 8H9z" fill="#46506b" />
-          <path d="M10 4l8 6" fill="none" stroke="#fff" stroke-width="3" />
-          <path d="M21 3v6M29 5l-4 6" fill="none" stroke="#ffdf8a" />
+          <path d="M3 16h26v-3h15v7q-10 1-12 9H18Q15 19 3 16z" fill={INK} />
+          <path d="M19 29h12l2 7H17z" fill={INK} />
+          <path d="M11 36h28v7H11z" fill="var(--c)" />
+          <path d="M12 3h12v6H12zM16.5 9h3v5h-3z" fill="var(--c)" />
         </>
       )}
       {icon === 'flask' && (
         <>
-          <path d="M19 6h10M21 7v12L10 37a4 4 0 0 0 3 6h22a4 4 0 0 0 3-6L27 19V7" fill="#dff2ff" />
-          <path d="M15 30h18l5 8a3 3 0 0 1-3 4H13a3 3 0 0 1-3-4z" fill="#7fd35a" />
-          <circle cx="21" cy="35" r="2.5" fill="#fff" />
-          <circle cx="28" cy="38" r="1.5" fill="#fff" />
-          <circle cx="26" cy="24" r="1.5" fill="#7fd35a" />
+          <path d="M17 4h14v4H17z" fill={INK} />
+          <path d="M20 8h8v11l12 21a3 3 0 0 1-3 4H11a3 3 0 0 1-3-4l12-21z" fill={PAPER} />
+          <path d="M14.5 29h19L40 40a3 3 0 0 1-3 4H11a3 3 0 0 1-3-4z" fill="var(--c)" />
+          <path d="M28 29h5.5L40 40a3 3 0 0 1-3 4h-6z" fill={INK} opacity="0.25" />
+          <circle cx="19" cy="37" r="2.8" fill={PAPER} />
+          <circle cx="25" cy="33" r="1.8" fill={PAPER} />
         </>
       )}
       {icon === 'vault' && (
         <>
-          <path d="M5 17 24 5l19 12z" fill="#fff" />
-          <path d="M9 20v17M19 20v17M29 20v17M39 20v17" fill="none" stroke-width="6.5" />
-          <path d="M9 20v17M19 20v17M29 20v17M39 20v17" fill="none" stroke="#fff" stroke-width="2.5" />
-          <path d="M5 37h38v6H5z" fill="#e8d9a8" />
-          <circle cx="24" cy="13" r="3" fill="#ffd34d" />
+          <path d="M4 18 24 4l20 14z" fill="var(--c)" />
+          <path d="M24 4l20 14H32z" fill={INK} opacity="0.25" />
+          <circle cx="24" cy="13" r="2.8" fill={INK} />
+          <path d="M8 21h5v15H8zM18 21h4v15h-4zM26 21h4v15h-4zM35 21h5v15h-5z" fill={INK} />
+          <path d="M4 38h40v6H4z" fill={INK} />
         </>
       )}
       {icon === 'lute' && (
         <>
-          <path d="M27 21 41 7" fill="none" stroke-width="6" />
-          <path d="M27 21 41 7" fill="none" stroke="#c98a45" stroke-width="2.5" />
-          <path d="M37 5l6 6" fill="none" stroke-width="3" />
-          <path d="M8 27c3-6 10-4 13-7 4-3 11 3 8 8-3 3-1 10-7 13-9 5-19-5-14-14z" fill="#d99a4e" />
-          <circle cx="19" cy="29" r="4" fill={O} />
-          <path d="M11 35l20-19" fill="none" stroke="#fff4d6" stroke-width="1.2" />
+          <path d="M26 20 39 7l3 3-13 13z" fill={INK} />
+          <path d="M36 5l3-3 7 7-3 3z" fill={INK} />
+          <path d="M8 26c4-5 9-3 12-7 5-4 13 4 9 9-4 3-2 8-7 12-9 7-21-4-14-14z" fill="var(--c)" />
+          <circle cx="19" cy="29" r="4.5" fill={INK} />
+          <path d="M9 34l5 5" stroke={INK} stroke-width="3" />
         </>
       )}
     </svg>

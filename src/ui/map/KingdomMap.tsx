@@ -19,10 +19,22 @@ const VIEWS: Record<MapView, Box> = {
 
 /** A red label over a castle: something is happening there. */
 const Flag = ({ text }: { text: string }) => (
-  <g transform="translate(0 -38)">
-    <rect x="-31" y="-8" width="62" height="15" rx="7.5" fill="#d63c31" stroke="#fff" stroke-width="1" />
+  <g transform="translate(0 -56)">
+    <path d="M-31-8h62v15H4L0 12-4 7h-27z" fill="#b8321c" stroke="#fffaf0" stroke-width="1.2" />
     <text y="3" text-anchor="middle" font-size="9" font-weight="800" fill="#fff">
       {text}
+    </text>
+  </g>
+);
+
+/** Which way is up, for landlords who ask. */
+const Compass = ({ x, y }: { x: number; y: number }) => (
+  <g transform={`translate(${x} ${y})`} aria-hidden="true">
+    <path d="M0-26 5-5 26 0 5 5 0 26-5 5-26 0-5-5z" fill="#fffaf0" />
+    <path d="M0-26 5-5 0 0zM26 0 5 5 0 0zM0 26-5 5 0 0zM-26 0-5-5 0 0z" fill="#f2b632" />
+    <circle r="3.4" fill={INK} />
+    <text y="-31" text-anchor="middle" font-size="13" font-weight="700" fill="#fffaf0">
+      N
     </text>
   </g>
 );
@@ -50,28 +62,30 @@ function Land({ live }: { live: boolean }) {
         <clipPath id="land">
           <path d={COAST_PATH} />
         </clipPath>
-        <pattern id="waves" width="46" height="30" patternUnits="userSpaceOnUse">
-          <path d="M4 10q6-6 12 0t12 0M26 24q5-5 10 0t10 0" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2" stroke-linecap="round" />
+        <pattern id="waves" width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M0 20a20 20 0 0 1 40 0M8 20a12 12 0 0 1 24 0M-20 40a20 20 0 0 1 40 0M-12 40a12 12 0 0 1 24 0M20 40a20 20 0 0 1 40 0M28 40a12 12 0 0 1 24 0" fill="none" stroke="#7fc0bd" stroke-opacity="0.22" stroke-width="1.6" />
         </pattern>
       </defs>
-      <rect x="-1500" y="-1500" width="4000" height="3700" fill="#2a86c9" />
+      <rect x="-1500" y="-1500" width="4000" height="3700" fill="#1f7179" />
       <rect x="-1500" y="-1500" width="4000" height="3700" fill="url(#waves)" />
-      <path d={COAST_PATH} fill="none" stroke="#8fd6f2" stroke-width="34" stroke-linejoin="round" opacity="0.55" />
-      <path d={COAST_PATH} fill="#9ccf5b" stroke="#f4dc9a" stroke-width="14" stroke-linejoin="round" />
+      <path d={COAST_PATH} fill="none" stroke="#5fb0ad" stroke-width="30" stroke-linejoin="round" />
+      {/* The board's thickness, then its edge. */}
+      <path d={COAST_PATH} transform="translate(5 9)" fill={INK} stroke={INK} stroke-width="12" stroke-linejoin="round" opacity="0.35" />
+      <path d={COAST_PATH} fill="#a9c96f" stroke="#fffaf0" stroke-width="12" stroke-linejoin="round" />
       <g clip-path="url(#land)">
         {REGIONS.map((r) => (
           <g key={r.id} onClick={r.owner === 'you' ? undefined : pick(r.id)}>
             <path d={REGION_PATHS[r.id]} fill={GROUND[r.terrain]} />
-            {r.owner !== 'you' && <path d={REGION_PATHS[r.id]} fill={ownerOf(r).color} opacity={yours(r.id) ? 0.42 : 0.2} />}
+            {r.owner !== 'you' && <path d={REGION_PATHS[r.id]} fill={ownerOf(r).color} opacity={yours(r.id) ? 0.5 : 0.26} />}
           </g>
         ))}
         {REGIONS.map((r) => (
-          <path key={r.id} d={REGION_PATHS[r.id]} fill="none" stroke="#fff" stroke-opacity="0.75" stroke-width="2" stroke-dasharray="7 5">
+          <path key={r.id} d={REGION_PATHS[r.id]} fill="none" stroke="#fffaf0" stroke-width="3" stroke-linejoin="round">
             <title>{r.owner === 'you' || yours(r.id) ? `${r.name}: yours` : `${r.name}: ${rivalDef(r.owner).name}`}</title>
           </path>
         ))}
         {/* Two rivers down from the mountains. */}
-        <g fill="none" stroke="#4fb4e6" stroke-linecap="round" stroke-linejoin="round">
+        <g fill="none" stroke="#2f8c93" stroke-linecap="round" stroke-linejoin="round">
           <path d="M470 130C430 180 440 230 420 280S330 330 330 390 225 440 215 500 120 540 90 540" stroke-width="7" />
           <path d="M720 190C690 240 680 270 665 330S690 440 650 500 640 590 630 690" stroke-width="7" />
         </g>
@@ -79,14 +93,14 @@ function Land({ live }: { live: boolean }) {
           <path key={r.id} d={REGION_PATHS[r.id]} fill="none" stroke={rivalDef('you').color} stroke-width="5" stroke-linejoin="round" />
         ))}
       </g>
-      <path d={COAST_PATH} fill="none" stroke={INK} stroke-width="1.6" stroke-opacity="0.5" />
       {spots.map((s) => (
         <Scenery key={s.key} spot={s} />
       ))}
+      <Compass x={905} y={680} />
       <g transform="translate(385 715)">
         <Boat />
       </g>
-      <g transform="translate(975 300)">
+      <g transform="translate(772 694)">
         <Boat />
       </g>
       {REGIONS.filter((r) => r.owner !== 'you').map((r) => {
@@ -96,8 +110,9 @@ function Land({ live }: { live: boolean }) {
           <g key={r.id} transform={`translate(${r.x} ${r.y})`} class={pick(r.id) ? 'castle' : undefined} onClick={pick(r.id)}>
             <title>{yours(r.id) ? `${r.name}: yours` : `${r.name}: ${owner.name} (${owner.leader})`}</title>
             <Castle color={owner.color} />
-            <rect x={-w / 2} y="5" width={w} height="15" rx="7.5" fill={yours(r.id) ? '#c2620a' : '#1b2440'} stroke={owner.color} stroke-width="1.8" />
-            <text y="15.8" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">
+            <rect x={-w / 2} y="5" width={w} height="16" fill={yours(r.id) ? '#b8321c' : '#fffaf0'} />
+            <rect x={-w / 2} y="21" width={w} height="3.5" fill={yours(r.id) ? INK : owner.color} />
+            <text y="16.6" text-anchor="middle" font-size="10.5" font-weight="700" fill={yours(r.id) ? '#fff' : INK}>
               {r.name}
             </text>
             {(run?.war?.region === r.id || run?.priceWar?.region === r.id) && <Flag text={run.war?.region === r.id ? 'Attacking' : 'Price war'} />}

@@ -23,7 +23,7 @@ On Windows PowerShell, if `npm` is blocked by the script policy, use `npm.cmd`.
 
 ## Pinned versions
 
-Preact 11.3.0, lz-string 1.5.0, Vite 8, Vitest 5, ESLint 10, Playwright 1.66. TypeScript is
+Preact 11.3.0, lz-string 1.5.0, Jost (`@fontsource-variable/jost`) 5.3.0, Vite 8, Vitest 5, ESLint 10, Playwright 1.66. TypeScript is
 **6.0.3**, not 7: typescript-eslint 8.76 supports `<6.1.0`. Preact 11: numeric style values get no
 automatic `px`; `useRef` needs an initial value.
 
@@ -65,6 +65,10 @@ tests/unit   Vitest; tests/e2e Playwright
   Panels render inside an error boundary (`Guard`), so one broken panel can't blank the UI.
 - **Art and icons** are drawn in code: portraits on canvas (`src/render/art`), the map and business
   icons in SVG, interface icons in `src/ui/Icon.tsx`, not emoji.
+- **House style** is a mid-century board game: flat colour, square corners, no outlines, gloss or drop
+  shadows. Tokens are at the top of `src/ui/style.css`. A `color` in `src/data` is a deed's band with ink
+  type printed on it, so keep it light. White type goes only on tomato, teal and ink. Tomato means
+  "affordable now". Map pieces use `Shade` in `src/ui/map/scenery.tsx`; portraits use `cel` in `draw.ts`.
 - **Dialogs** use `Modal` in `src/ui/modals/Dialogs.tsx`. Each registers in `src/ui/modalStack.ts`, so
   Escape closes the top one and keyboard shortcuts pause while any dialog is open.
 - **Saves:** the key is `dungeon-landlord2.save` (plus `.backup`), export codes start `DL2:`. A backup

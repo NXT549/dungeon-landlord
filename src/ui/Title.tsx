@@ -29,11 +29,6 @@ export function Title() {
     <div class="title-screen">
       <KingdomMap backdrop />
       <div class="title-card">
-        <div class="title-cast" aria-hidden="true">
-          {CAST.map((art, i) => (
-            <Portrait key={i} art={art} size={i === 2 ? 72 : 56} />
-          ))}
-        </div>
         <h1>
           Dungeon <span>Landlord</span>
         </h1>
@@ -68,6 +63,11 @@ export function Title() {
           </button>
         </div>
         {error && <p class="error">{error}</p>}
+        <div class="title-cast" aria-hidden="true">
+          {CAST.map((art, i) => (
+            <Portrait key={i} art={art} size={128} />
+          ))}
+        </div>
       </div>
     </div>
   );

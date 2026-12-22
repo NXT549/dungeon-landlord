@@ -57,15 +57,15 @@ function Business({ b }: { b: BusinessDef }) {
   const m = b.manager;
   return (
     <article class={`biz ${have === 0 ? 'unbought' : ''}`} style={{ '--c': b.color }}>
+      <div class="biz-title">
+        <h3>{b.name}</h3>
+        <span class="biz-time">{seconds < 0.3 ? 'non-stop' : `every ${seconds < 10 ? Number(seconds.toFixed(1)) : Math.round(seconds)}s`}</span>
+      </div>
       <button type="button" class={`biz-icon ${idle ? 'idle' : ''}`} onClick={tap} aria-label={`${b.verb}: ${b.name}, you own ${have}`}>
         {b.icon ? <BizIcon icon={b.icon} /> : <Portrait art={b.art!} size={52} />}
         <span class="biz-owned">{have}</span>
       </button>
       <div class="biz-main">
-        <div class="biz-title">
-          <h3>{b.name}</h3>
-          <span class="biz-time">{seconds < 0.3 ? 'non-stop' : `every ${seconds < 10 ? Number(seconds.toFixed(1)) : Math.round(seconds)}s`}</span>
-        </div>
         <button type="button" class="cycle" onClick={tap} tabIndex={-1} aria-hidden="true" title={have > 0 ? breakdown(lines) : b.blurb}>
           <CycleFill b={b} />
           <span class="cycle-text">{have === 0 ? b.blurb : seconds < 0.3 ? <><Gold n={pay / seconds} /> a second</> : <Gold n={pay} sign="+" />}</span>

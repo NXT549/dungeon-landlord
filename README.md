@@ -21,7 +21,8 @@ A full game takes about 8 to 10 hours of play, over several reigns.
 - Stewards, a quest clerk and a marshal so you can stop clicking, offline earnings, achievements,
   autosave with a backup, export and import, a phone layout and keyboard shortcuts.
 
-Everything is drawn in code and the sound is synthesised, so the game has no asset files and makes
+Everything is drawn in code and the sound is synthesised. The only asset is the typeface,
+[Jost](https://github.com/indestructible-type/Jost) (SIL Open Font License), which is bundled, so the game makes
 no network calls.
 
 ## Play it on Windows

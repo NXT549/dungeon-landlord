@@ -1,12 +1,12 @@
 import type { BonusDef, RegionDef, RivalDef, Terrain } from './types';
 
 export const RIVALS: RivalDef[] = [
-  { id: 'you', name: 'You', leader: 'The Landlord', color: '#ff8a1f' },
-  { id: 'goose', name: 'Gilded Goose Company', leader: 'Mother Plumage', color: '#f4c81f', markup: 2, strength: 0.7, habit: 'Rich and soft. Sells on the spot, for twice what it’s worth.' },
-  { id: 'oddwick', name: 'Oddwick Holdings', leader: 'Baron Oddwick', color: '#9b4fc4', markup: 1, strength: 1, war: { fee: 0.25, seconds: 45 }, habit: 'Cuts prices for sport. Undercut the Baron for a bit and that’s that.' },
-  { id: 'ladle', name: 'Iron Ladle Guild', leader: 'Big Hilde', color: '#d63c31', markup: 0.6, strength: 1.6, war: { fee: 0.5, seconds: 120 }, habit: 'Stubborn and broke. Cheap to buy, slow to give in.' },
-  { id: 'night', name: 'The Night Market', leader: 'Nobody, officially', color: '#14a58a', markup: 1, strength: 1.4, war: { fee: 0.3, seconds: 60 }, needs: { renown: 250 }, habit: 'Only deals with names it has heard of.' },
-  { id: 'union', name: 'Heroes’ Union', leader: 'Kevin', color: '#2f74e0', markup: 1.5, strength: 2.2, war: { fee: 1, seconds: 180 }, needs: { might: 25000 }, habit: 'Kevin respects numbers. Big ones, with swords.' },
+  { id: 'you', name: 'You', leader: 'The Landlord', color: '#e2502f' },
+  { id: 'goose', name: 'Gilded Goose Company', leader: 'Mother Plumage', color: '#f2b632', markup: 2, strength: 0.7, habit: 'Rich and soft. Sells on the spot, for twice what it’s worth.' },
+  { id: 'oddwick', name: 'Oddwick Holdings', leader: 'Baron Oddwick', color: '#a58ddb', markup: 1, strength: 1, war: { fee: 0.25, seconds: 45 }, habit: 'Cuts prices for sport. Undercut the Baron for a bit and that’s that.' },
+  { id: 'ladle', name: 'Iron Ladle Guild', leader: 'Big Hilde', color: '#ee8aa0', markup: 0.6, strength: 1.6, war: { fee: 0.5, seconds: 120 }, habit: 'Stubborn and broke. Cheap to buy, slow to give in.' },
+  { id: 'night', name: 'The Night Market', leader: 'Nobody, officially', color: '#3fb39d', markup: 1, strength: 1.4, war: { fee: 0.3, seconds: 60 }, needs: { renown: 250 }, habit: 'Only deals with names it has heard of.' },
+  { id: 'union', name: 'Heroes’ Union', leader: 'Kevin', color: '#5b9bd8', markup: 1.5, strength: 2.2, war: { fee: 1, seconds: 180 }, needs: { might: 25000 }, habit: 'Kevin respects numbers. Big ones, with swords.' },
 ];
 
 /** What holding a region of each kind does, on top of the bonus every region gives. */

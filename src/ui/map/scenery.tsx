@@ -2,97 +2,119 @@
 import type { Terrain } from '../../data/types';
 import { noise, onLand, regionAt, type P } from './geometry';
 
-export const INK = '#1b2440';
+export const INK = '#22202b';
+
+/**
+ * The map is a game board and everything on it a flat wooden piece: no outlines, light from the left, a
+ * darker plane on the right, and a hard shadow lying on the board. `w` is half the width, `h` the height.
+ */
+export const Shade = ({ w, h }: { w: number; h: number }) => (
+  <path d={`M${-w} 0H${w}l${h * 0.55} ${-h * 0.26}H${-w + h * 0.55}z`} fill={INK} opacity="0.2" />
+);
 
 const Tree = () => (
   <g>
-    <ellipse cy="0" rx="7" ry="2" fill="#0003" />
-    <path d="M0 0v-5" stroke="#6b4527" stroke-width="2.4" />
-    <circle cy="-10" r="7" fill="#3f9b46" stroke={INK} stroke-width="1" />
-    <circle cx="-2" cy="-12" r="3.2" fill="#6cc05a" />
+    <Shade w={3} h={18} />
+    <path d="M-1.2 0v-7h2.4v7z" fill="#6d4431" />
+    <circle cy="-12" r="7.2" fill="#2f7d5b" />
+    <path d="M0-19.2a7.2 7.2 0 0 1 0 14.4z" fill="#22604a" />
   </g>
 );
 
 const Pine = () => (
   <g>
-    <ellipse rx="6" ry="1.8" fill="#0003" />
-    <path d="M0 0v-3" stroke="#6b4527" stroke-width="2" />
-    <path d="M0-20 7-9H3l5 7H-8l5-7h-4z" fill="#24774e" stroke={INK} stroke-width="1" stroke-linejoin="round" />
+    <Shade w={5} h={20} />
+    <path d="M0-23 7 0H-7z" fill="#1f6a5c" />
+    <path d="M0-23 7 0H0z" fill="#154c47" />
   </g>
 );
 
 const Peak = ({ snow }: { snow: boolean }) => (
-  <g stroke={INK} stroke-width="1.1" stroke-linejoin="round">
-    <path d="M-19 0 0-28 19 0z" fill={snow ? '#b9cbe0' : '#9a8f86'} />
-    <path d="M0-28 19 0H5z" fill={snow ? '#93a9c8' : '#776d66'} stroke="none" />
-    <path d="M-7-18 0-28 7-18 3-20 0-17-3-20z" fill="#fff" />
+  <g>
+    <Shade w={18} h={22} />
+    <path d="M-19 0 0-29 19 0z" fill={snow ? '#9fc0cc' : '#a3806d'} />
+    <path d="M0-29 19 0H3z" fill={snow ? '#6f98a9' : '#7a5a4e'} />
+    <path d="M0-29 7.2-18 2-14.5-2.5-18-7.2-18z" fill="#fffaf0" />
   </g>
 );
 
-const Hill = () => <path d="M-16 0c4-14 28-14 32 0z" fill="#8fbf52" stroke={INK} stroke-width="1" />;
+const Hill = () => (
+  <g>
+    <path d="M-17 0a17 13 0 0 1 34 0z" fill="#8fae4c" />
+    <path d="M0-13a17 13 0 0 1 17 13H4q3-7-4-13z" fill="#70903a" />
+  </g>
+);
 
 const Field = () => (
   <g>
-    <path d="M-15-2-9-13 17-10 12 2z" fill="#f2cd55" stroke={INK} stroke-width="1" stroke-linejoin="round" />
-    <path d="M-9-4 11-1M-7-8l19 3" stroke="#c99a2b" stroke-width="1.2" />
+    <path d="M-15-2-9-13 17-10 12 2z" fill="#e39a2f" />
+    <path d="M-13-5.7 13.2-.8 14.3-3.6-11.3-8.8zM-10-11.2 15.4-6.4 16.3-8.5-9-13z" fill="#f8d27a" />
   </g>
 );
 
 const Reeds = () => (
   <g>
-    <ellipse rx="10" ry="4" fill="#4aa3b8" stroke={INK} stroke-width="0.8" />
-    <path d="M-5 0c0-6-1-8-2-10M0 1v-12M5 0c0-5 2-8 3-9" fill="none" stroke="#4d7a2e" stroke-width="1.4" />
+    <ellipse rx="11" ry="4.2" fill="#2c7f8a" />
+    <path d="M-5 1v-11M0 2v-15M5 1v-10" fill="none" stroke="#235a48" stroke-width="1.3" />
+    <path d="M-5-9v-4M0-12v-4M5-8v-4" fill="none" stroke="#a5522f" stroke-width="2.6" stroke-linecap="round" />
   </g>
 );
 
-export const House = ({ roof = '#d9573f' }: { roof?: string }) => (
-  <g stroke={INK} stroke-width="1" stroke-linejoin="round">
-    <ellipse cy="1" rx="10" ry="2.4" fill="#0003" stroke="none" />
-    <path d="M-7 0v-9H7V0z" fill="#fbe9c6" />
-    <path d="M-10-8 0-17 10-8z" fill={roof} />
-    <path d="M-2 0v-5h4v5z" fill="#7a4b2a" />
+/** The little wooden house every property game has too few of. */
+export const House = ({ roof = '#d8432b' }: { roof?: string }) => (
+  <g>
+    <Shade w={8} h={15} />
+    <path d="M-8 0v-8h11v8z" fill="#fff6e3" />
+    <path d="M3 0v-8h6v8z" fill="#d9c4a3" />
+    <path d="M-9.5-7.5-2.5-16l7 8.5z" fill={roof} />
+    <path d="M-2.5-16H4l6.5 8.5h-6z" fill={roof} />
+    <path d="M-2.5-16H4l6.5 8.5h-6z" fill={INK} opacity="0.28" />
+    <path d="M-4.5 0v-4.5h3.5V0z" fill={INK} />
   </g>
 );
 
 export const Boat = () => (
-  <g stroke={INK} stroke-width="1" stroke-linejoin="round">
-    <path d="M-13-4h26l-5 7h-16z" fill="#9c6336" />
-    <path d="M0-4v-18" fill="none" />
-    <path d="M1-21 12-8H1z" fill="#fdf6e8" />
+  <g>
+    <path d="M-15 4H15" stroke="#fffaf0" stroke-opacity="0.5" stroke-width="1.5" />
+    <path d="M-14-4h28l-6 8h-17z" fill="#d8432b" />
+    <path d="M-1-6v-19L-11-6z" fill="#fffaf0" />
+    <path d="M1-6v-16L12-6z" fill="#f2b632" />
   </g>
 );
 
-/** A rival's seat: walls, two towers and a flag in their colour. */
+/** A rival's seat: a rook, flying a flag in their colour. */
 export const Castle = ({ color }: { color: string }) => (
-  <g stroke={INK} stroke-width="1.1" stroke-linejoin="round">
-    <ellipse cy="1" rx="19" ry="4" fill="#0004" stroke="none" />
-    <path d="M-15 0v-18h4v3h3v-3h3v18z M5 0v-18h4v3h3v-3h3v18z" fill="#d8d3cc" />
-    <path d="M-5 0v-12h3v3h4v-3h3v12z" fill="#eeeae3" />
-    <path d="M-2.5 0v-5a2.5 2.5 0 0 1 5 0v5z" fill="#5a3b26" />
-    <path d="M0-12v-17" fill="none" />
-    <path d="M0-29h13l-3 4 3 4H0z" fill={color} />
+  <g>
+    <Shade w={13} h={28} />
+    <path d="M0-28v-15" stroke={INK} stroke-width="1.4" />
+    <path d="M.5-43h15l-4 4.5 4 4.5H.5z" fill={color} stroke={INK} stroke-width="1.2" stroke-linejoin="round" />
+    <path d="M-12-28h6v4h3v-4h6v4h3v-4h6v10h-3l2.5 14H-11.5L-9-18h-3z" fill="#fffaf0" />
+    <path d="M3-28v4h3v-4h6v10H9l2.5 14H4z" fill="#d5c8b4" />
+    <path d="M-14-4h28v5h-28z" fill="#fffaf0" />
+    <path d="M4-4h10v5H4z" fill="#d5c8b4" />
+    <path d="M-3.5-4v-6a3.5 3.5 0 0 1 7 0v6z" fill={INK} />
   </g>
 );
 
 export const GROUND: Record<Terrain, string> = {
-  meadow: '#9ccf5b',
-  farm: '#c4d463',
-  forest: '#69ad55',
-  mountain: '#b5b39a',
-  hills: '#b3c860',
-  marsh: '#82b88a',
-  coast: '#d8d58a',
-  snow: '#e8f1fa',
+  meadow: '#a9c96f',
+  farm: '#f4cd72',
+  forest: '#6fae86',
+  mountain: '#d3b79c',
+  hills: '#c9d47c',
+  marsh: '#86bfa9',
+  coast: '#f6e0a6',
+  snow: '#eef3ee',
 };
 
 const PIECES: Record<Terrain, (i: number) => preact.JSX.Element> = {
   meadow: (i) => (i % 4 === 0 ? <House /> : <Tree />),
-  farm: (i) => (i % 3 === 0 ? <House roof="#b9632f" /> : <Field />),
+  farm: (i) => (i % 3 === 0 ? <House roof="#a5522f" /> : <Field />),
   forest: (i) => (i % 2 ? <Pine /> : <Tree />),
   mountain: (i) => (i % 3 === 2 ? <Pine /> : <Peak snow={false} />),
   hills: (i) => (i % 4 === 3 ? <Tree /> : <Hill />),
   marsh: (i) => (i % 3 === 2 ? <Tree /> : <Reeds />),
-  coast: (i) => (i % 3 === 0 ? <House roof="#3c7fb8" /> : <Tree />),
+  coast: (i) => (i % 3 === 0 ? <House roof="#2a7f8c" /> : <Tree />),
   snow: (i) => (i % 2 ? <Pine /> : <Peak snow />),
 };
 
