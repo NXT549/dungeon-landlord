@@ -33,9 +33,8 @@ their numbers. The order is a suggestion: what players feel first, then the rele
 | # | Item | Size | State |
 |---|---|---|---|
 | 3 | [Generated tables in DESIGN.md](#3-generated-tables-in-designmd) | Medium | Ready |
-| 4 | [Music](#4-music) | Medium | Built. **Owner to listen** |
 | 5 | [Install and play offline](#5-install-and-play-offline) | Medium | Ready |
-| 6 | [Windows program, rebuilt](#6-windows-program-rebuilt) | Small | Ready, needs a Windows PC. Best after 4 and 5 |
+| 6 | [Windows program, rebuilt](#6-windows-program-rebuilt) | Small | Ready, needs a Windows PC. Best after 5 |
 | 7 | [Version numbers and tags](#7-version-numbers-and-tags) | Small | **Owner to confirm the numbers** |
 | 8 | [A licence](#8-a-licence) | Small | **Owner to choose** |
 | 9 | [Life after the ending](#9-life-after-the-ending) | Large | **Owner to pick a direction** |
@@ -52,11 +51,6 @@ The tables are typed by hand and can drift from `src/data`.
 - Add a check mode that fails when the file is out of date, and run it in `.github/workflows/checks.yml`.
 
 **Done when** running it on a clean checkout changes nothing, and editing a price in `src/data` fails the check.
-
-### 4. Music
-
-Built, and described under "Look and sound" in DESIGN.md. **Owner:** listen to it. What's left is taste: how loud,
-how busy, which instruments. Then delete this section.
 
 ### 5. Install and play offline
 
