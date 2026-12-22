@@ -1,4 +1,4 @@
-# Publishes the browser version to GitHub Pages whenever main changes.
+# Publishes the browser version to GitHub Pages whenever main changes, once every check has passed.
 name: pages
 on:
   push:
@@ -12,7 +12,10 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
   build:
+    needs: checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

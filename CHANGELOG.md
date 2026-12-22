@@ -6,9 +6,11 @@ only when somebody decides to call something a release, but the web version upda
 
 ## Unreleased
 
-Everything since 2.0.0. The game changes below are on `main` and live. No rules, balance or saves changed.
+Everything since 2.0.0.
 
 ### Added
+- Typecheck, lint, unit tests and the browser test run on every branch and pull request, and must pass before
+  `main` is published. (2026-12-22)
 - `AGENTS.md`, `ROADMAP.md` and this file, and a "Decisions" section in `DESIGN.md`.
 - A landmark with a line of text for every region but your own, and postcards for regions. (2026-12-22)
 - Buildings that grow in stages with the business, travellers, smoke, boats and takings floating off the

@@ -37,8 +37,8 @@ To follow one feature through the code, take buying a business: `src/data/busine
 
 ## Easy to get wrong
 
-- **A push to `main` is a release.** It republishes the live game within minutes, and the workflow runs no
-  tests first. Work on a branch, and run the checks yourself.
+- **A push to `main` is a release.** It republishes the live game within minutes, if the checks pass. Work on a
+  branch: `.github/workflows/checks.yml` runs the same checks on every push there.
 - **Players have saves.** Changing the shape of `GameState` needs a version bump, a migration and a test.
   Renaming an `id` in `src/data` breaks saves too, because saves store ids.
 - **`src/sim` is pure.** No DOM, `Date` or `Math.random`.

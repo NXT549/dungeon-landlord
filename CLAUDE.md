@@ -6,7 +6,8 @@ abdication, on an SVG kingdom map. Design lives in [DESIGN.md](DESIGN.md), playe
 [CHANGELOG.md](CHANGELOG.md). [AGENTS.md](AGENTS.md) says which to update when.
 
 This is version 2, on `main`. The repository is public (github.com/NXT549/dungeon-landlord), and **every push to `main` republishes the web version** at
-https://nxt549.github.io/dungeon-landlord/ through `.github/workflows/pages.yml`. Version 1, a room-building dungeon
+https://nxt549.github.io/dungeon-landlord/ through `.github/workflows/pages.yml`, once
+`checks.yml` (typecheck, lint, unit and browser tests) passes. The same checks run on every other branch and on pull requests. Version 1, a room-building dungeon
 tycoon on Phaser, is git tag `v1.0`; nothing of its rules or saves carries over.
 
 ## Commands

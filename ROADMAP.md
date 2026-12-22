@@ -17,7 +17,7 @@ half-built, and there are no `TODO`s in the code.
 | Offline earnings | Done |
 | Board-game look | Done, in full detail, on every screen |
 | Desktop and phone layouts | Done: tested at 1280, 375 and 320 px |
-| Web version | Live, republished on every push to `main` |
+| Web version | Live, republished on every push to `main` that passes the checks |
 | Windows program | Done in 2.0.0. Not rebuilt or checked since the new look, because it needs Windows |
 
 On the date above, typecheck, lint, all 59 unit tests and all 3 browser tests passed, and the balance bot
@@ -25,13 +25,12 @@ matched "Pacing" in DESIGN.md.
 
 ## Planned
 
-The owner approved all nine items on 2026-12-22. None is started. The order is a suggestion: safety first, then
-what players feel, then the releases. Approval covers the goal, and the steps can change as you learn more.
+The owner approved nine items on 2026-12-22. The ones that have shipped are in CHANGELOG.md, and the rest keep
+their numbers. The order is a suggestion: what players feel first, then the releases. Approval covers the goal, and the steps can change as you learn more.
 **Three need an answer from the owner first**, marked below. Do one item per branch.
 
 | # | Item | Size | State |
 |---|---|---|---|
-| 1 | [Checks before publishing](#1-checks-before-publishing) | Small | Ready |
 | 2 | [Stewards that let you save](#2-stewards-that-let-you-save) | Medium | Ready |
 | 3 | [Generated tables in DESIGN.md](#3-generated-tables-in-designmd) | Medium | Ready |
 | 4 | [Music](#4-music) | Medium | Ready |
@@ -42,16 +41,6 @@ what players feel, then the releases. Approval covers the goal, and the steps ca
 | 9 | [Life after the ending](#9-life-after-the-ending) | Large | **Owner to pick a direction** |
 
 When an item ships, delete its section here and record it in CHANGELOG.md.
-
-### 1. Checks before publishing
-
-Every push to `main` goes live, and `.github/workflows/pages.yml` only builds.
-
-- Run typecheck, lint and unit tests in the workflow, and make `deploy` depend on them.
-- Run the same checks on pull requests, without deploying. Consider the browser test there too: it needs
-  `PW_CHANNEL=chromium` and a browser installed.
-
-**Done when** a deliberately failing test on a pull request shows red, and a failure on `main` can't deploy.
 
 ### 2. Stewards that let you save
 
@@ -83,7 +72,7 @@ The tables are typed by hand and can drift from `src/data`.
 - Add `npm run docs`, writing the content tables between marker comments. Version 1 had one to borrow from:
   `git show v1.0:tools/docs.ts`.
 - Leave "Pacing" by hand, since it needs a long bot run.
-- Add a check mode that fails when the file is out of date, and run it with item 1's checks.
+- Add a check mode that fails when the file is out of date, and run it in `.github/workflows/checks.yml`.
 
 **Done when** running it on a clean checkout changes nothing, and editing a price in `src/data` fails the check.
 
@@ -158,7 +147,6 @@ Write the chosen one up in DESIGN.md before any code. It will probably change th
 Facts about the game today, not promises to change them.
 
 - **The end drags,** because stewards spend what you're saving. Planned as item 2.
-- **Publishing runs no tests.** `.github/workflows/pages.yml` only builds, so a broken rule can go live. Planned as item 1.
 - **The map can't be read by a screen reader.** It is one labelled picture. Dealing with regions is done in the
   Rivals panel, which has real buttons.
 - **No music,** only sound effects. Planned as item 4.
