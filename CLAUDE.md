@@ -137,8 +137,8 @@ To run the smoke test against the exe: `release\DungeonLandlord.exe --no-window 
 5. Before committing: `npm run typecheck`, `npm run lint`, `npm test` all pass.
 6. Player-facing text is deadpan property-management prose. Every number needs a tooltip.
 7. Colour never carries meaning alone: pair it with a word, icon or shape.
-8. Add notable changes to CHANGELOG.md under "Unreleased", and keep ROADMAP.md true. Its ideas aren't approved
-   work: ask the owner before starting one.
+8. Add notable changes to CHANGELOG.md under "Unreleased", and keep ROADMAP.md true. What's under "Planned" there is
+   approved, except where it waits on the owner. Ask before starting anything else.
 
 ## Conventions
 

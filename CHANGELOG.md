@@ -47,4 +47,5 @@ The first game: a room-building dungeon tycoon on Phaser.
 - A single-file Windows program.
 
 The tag `v1.0` is one commit later (`0c41f80`, 2026-12-22) and includes an unfinished redraw of the art.
-Its own design document is there too: `git show v1.0:DESIGN.md`.
+Its own design document is there too: `git show v1.0:DESIGN.md` (run
+`git fetch origin tag v1.0` first if the tag is missing).

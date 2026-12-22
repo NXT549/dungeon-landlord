@@ -286,7 +286,7 @@ Reasons marked * were worked out from the code afterwards, not written down at t
 | Rebuilt as a new game rather than extending version 1 * | The loop changed entirely, from building rooms to automating businesses, so its rules and saves had nothing to carry over |
 | Production is worked out from the time passed, never cycle by cycle | A night away costs the same to calculate as a second |
 | Randomness is seeded and stored in the save | The same state and actions always play out the same way, so tests and the bot can be trusted |
-| Stewards only buy what costs under 10% of your gold | You can still save up for something yourself |
+| Stewards only buy what costs under 10% of your gold | You can still save up for something yourself. Late in a reign this fails: see item 2 in [ROADMAP.md](ROADMAP.md) |
 | Spending Crowns doesn't lower their bonus * | A perk is never a step backwards |
 | Regions past the twelfth cost far more | It keeps the whole map out of reach of a single reign |
 | No raids while you're away, home can't be taken, and you can't go bankrupt * | Nobody should come back to a loss they couldn't have prevented |
