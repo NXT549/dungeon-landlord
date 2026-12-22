@@ -2,7 +2,9 @@
 
 An idle "automation empire" game for the browser: inn, town, guild, dungeon, rivals, wars and
 abdication, on an SVG kingdom map. Design lives in [DESIGN.md](DESIGN.md), player-facing docs in
-[README.md](README.md). This is version 2, on branch `v2-empire`. Version 1, a room-building dungeon
+[README.md](README.md). This is version 2, on `main`. The repository is public
+(github.com/NXT549/dungeon-landlord), and **every push to `main` republishes the web version** at
+https://nxt549.github.io/dungeon-landlord/ through `.github/workflows/pages.yml`. Version 1, a room-building dungeon
 tycoon on Phaser, is git tag `v1.0`; nothing of its rules or saves carries over.
 
 ## Commands
