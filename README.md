@@ -25,6 +25,16 @@ Everything is drawn in code and the sound and music are synthesised. The only as
 [Jost](https://github.com/indestructible-type/Jost) (SIL Open Font License), which is bundled, so the game makes
 no network calls.
 
+## Install it, or play offline
+
+After one visit the web version opens without a connection, and picks up new versions whenever it has one.
+To put it on your home screen:
+
+- **Android, or Chrome and Edge on a computer:** open the browser's menu and choose *Install* or *Add to Home screen*.
+  Your saved game comes with you.
+- **iPhone and iPad:** in Safari, tap *Share*, then *Add to Home Screen*. Apple gives the installed game storage of
+  its own, so if you've already started, use Settings → *Export save code* first and import it there.
+
 ## Play it on Windows
 
 Build the program with `npm run exe` (see [Run from source](#run-from-source)), then double-click

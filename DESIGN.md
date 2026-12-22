@@ -301,5 +301,6 @@ Reasons marked * were worked out from the code afterwards, not written down at t
 | No raids while you're away, home can't be taken, and you can't go bankrupt * | Nobody should come back to a loss they couldn't have prevented |
 | Regions given by a perk don't raise the next price * | Otherwise A Foothold would be a penalty |
 | The music is composed as it plays, not looped | People leave the game running for hours, and any loop short enough to write would grate. No files, either |
+| The page comes from the network when it can, and the offline copy is only a fallback | Players get a new version on their next visit. Opening the copy first would be a little faster, but always one version behind |
 | Everything is drawn in code | No image files, no network calls, and the Windows program stays under 1 MB |
 | The map is a still picture with small moving pieces on top | Redrawing it took nearly all of a slow phone's processor |

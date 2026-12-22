@@ -3,6 +3,7 @@ import { BUSINESSES, CLERK, LAYERS, MARSHAL, MORT, RIVALS } from '../data';
 import { sitFor } from '../render/art';
 import { App } from '../ui/App';
 import { game } from './game';
+import { keepOffline } from './offline';
 import { ui } from './store';
 import '../ui/style.css';
 
@@ -18,6 +19,8 @@ const everybody = [
   MARSHAL.art,
 ];
 for (const art of everybody) if (art) void sitFor(art);
+
+keepOffline();
 
 // With ?debug=1 the game is reachable from the console and from browser tests.
 if (game.debug) Object.assign(window, { dungeon: { game, ui } });

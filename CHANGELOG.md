@@ -9,6 +9,8 @@ only when somebody decides to call something a release, but the web version upda
 Everything since 2.0.0.
 
 ### Added
+- The web version can be installed on a phone or computer, with an icon of the inn, and opens and plays without a
+  connection once it's been visited. (2026-12-22)
 - Music, made up as it goes along, with its own switch and volume in Settings. It turns minor while a campaign or a
   raid is under way. (2026-12-22)
 - Typecheck, lint, unit tests and the browser test run on every branch and pull request, and must pass before

@@ -1,6 +1,10 @@
 // Added to the game's page by the Windows launcher (tools/exe/Launcher.cs), and only there: the web
 // build never sees it. It runs before the game's own script, which is a deferred module.
 (() => {
+  // The game keeps an offline copy of itself wherever it has a manifest. Here the launcher is the server, and the
+  // page holds the save copy, so an old page must never be kept.
+  document.querySelector('link[rel="manifest"]')?.remove();
+
   // Each window keeps one quiet connection open, so the launcher knows when the last one has closed.
   try {
     new EventSource('__session');

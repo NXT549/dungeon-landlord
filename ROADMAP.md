@@ -19,9 +19,10 @@ half-built, and there are no `TODO`s in the code.
 | Board-game look | Done, in full detail, on every screen |
 | Desktop and phone layouts | Done: tested at 1280, 375 and 320 px |
 | Web version | Live, republished on every push to `main` that passes the checks |
+| Installing, and playing offline | Done for the web version. Tested in Chromium, not yet on a real phone |
 | Windows program | Done in 2.0.0. Not rebuilt or checked since the new look, because it needs Windows |
 
-On the date above, typecheck, lint, all 70 unit tests and all 3 browser tests passed, and the balance bot
+On the date above, typecheck, lint, all 70 unit tests and all 5 browser tests passed, and the balance bot
 matched "Pacing" in DESIGN.md.
 
 ## Planned
@@ -33,8 +34,7 @@ their numbers. The order is a suggestion: what players feel first, then the rele
 | # | Item | Size | State |
 |---|---|---|---|
 | 3 | [Generated tables in DESIGN.md](#3-generated-tables-in-designmd) | Medium | Ready |
-| 5 | [Install and play offline](#5-install-and-play-offline) | Medium | Ready |
-| 6 | [Windows program, rebuilt](#6-windows-program-rebuilt) | Small | Ready, needs a Windows PC. Best after 5 |
+| 6 | [Windows program, rebuilt](#6-windows-program-rebuilt) | Small | Ready, needs a Windows PC |
 | 7 | [Version numbers and tags](#7-version-numbers-and-tags) | Small | **Owner to confirm the numbers** |
 | 8 | [A licence](#8-a-licence) | Small | **Owner to choose** |
 | 9 | [Life after the ending](#9-life-after-the-ending) | Large | **Owner to pick a direction** |
@@ -52,23 +52,11 @@ The tables are typed by hand and can drift from `src/data`.
 
 **Done when** running it on a clean checkout changes nothing, and editing a price in `src/data` fails the check.
 
-### 5. Install and play offline
-
-- Add a web manifest and icons, with relative paths, because the game is served from a sub-folder. Installing
-  needs PNG icons: draw them in code at build time, as `tools/exe/build.ts` does, so none are checked in.
-- Add a service worker that keeps the built files. A new version must reach players on their next visit; one
-  stuck on an old build is the main risk.
-- Don't register it in the Windows program, which has its own server, or under `npm run dev`.
-- Teach `tools/serve.ts` and `tools/exe/Launcher.cs` the `.webmanifest` type.
-
-**Done when** the browser test loads the game, goes offline, reloads and still plays, and a second build replaces
-the first. Saves must be untouched throughout.
-
 ### 6. Windows program, rebuilt
 
 It hasn't been built since the new look, and its icon still has the old gold house on a dark tile.
 
-- Redraw the icon in `tools/exe/build.ts` to match the favicon in `index.html`.
+- Use the picture in `tools/web/icon.ts` for the program's icon too, or the favicon's for the smallest sizes.
 - Run `npm run exe` on Windows, then the browser test against the program (see "Windows exe" in CLAUDE.md).
 - Decide with the owner whether to attach the program to a GitHub release. `release/` isn't in git.
 

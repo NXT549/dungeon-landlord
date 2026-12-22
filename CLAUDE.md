@@ -39,7 +39,7 @@ src/ui/      Preact: top bar, panels, dialogs. art/: inks, textures, badges, car
 src/render/  art/: hero and monster portraits drawn on canvas
 src/audio/   Web Audio synth: effects (sfx.ts) and music
 src/app/     glue: game loop, autosave and backup (localStorage), settings, UI state
-tools/       balance bot (sim/), Windows launcher (exe/), static server
+tools/       balance bot (sim/), Windows launcher (exe/), manifest, icon and service worker (web/), static server
 tests/unit   Vitest; tests/e2e Playwright
 ```
 
@@ -99,6 +99,10 @@ tests/unit   Vitest; tests/e2e Playwright
   settings and the mood.
 - **Dialogs** use `Modal` in `src/ui/modals/Dialogs.tsx`. Each registers in `src/ui/modalStack.ts`, so
   Escape closes the top one and keyboard shortcuts pause while any dialog is open.
+- **Offline copy:** `tools/web/plugin.ts` adds a manifest, icons and `sw.js` to builds. The page comes from the network,
+  or from the copy if that fails or takes over three seconds; hashed files come from the copy first. A copy is one whole
+  build, never a mixture. `src/app/offline.ts` registers it only if the page links a manifest, which `npm run dev` never
+  does and the Windows launcher's `hook.js` removes. `tests/e2e/offline.spec.ts` turns the server off for real.
 - **Saves:** the key is `dungeon-landlord2.save` (plus `.backup`), export codes start `DL2:`. A backup
   is taken every ten minutes, and before abdicating or importing.
 

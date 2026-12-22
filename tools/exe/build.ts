@@ -13,7 +13,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { crc32, deflateSync } from 'node:zlib';
+import { png } from '../png';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const OUT = 'release\\DungeonLandlord.exe';
@@ -47,7 +47,8 @@ function main(): void {
 
   const walk = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => (statSync(join(dir, name)).isDirectory() ? walk(join(dir, name)) : [join(dir, name)]));
-  const files = walk('dist');
+  // The program is its own server, so it has no use for the web version's offline copy or home-screen icons.
+  const files = walk('dist').filter((file) => !/(^|[\\/])(sw\.js|manifest\.webmanifest|icon-\d+\.png)$/.test(file));
   const csc = ['Framework64', 'Framework']
     .map((bits) => join(process.env.WINDIR ?? 'C:\\Windows', 'Microsoft.NET', bits, 'v4.0.30319', 'csc.exe'))
     .find((path) => existsSync(path));
@@ -195,31 +196,6 @@ function bitmap(size: number, rgba: Uint8Array): Buffer {
     }
   }
   return Buffer.concat([header, colour, mask]);
-}
-
-function png(size: number, rgba: Uint8Array): Buffer {
-  const stride = size * 4 + 1;
-  const raw = Buffer.alloc(stride * size);
-  for (let y = 0; y < size; y++) Buffer.from(rgba.buffer, rgba.byteOffset + y * size * 4, size * 4).copy(raw, y * stride + 1);
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(size, 0);
-  ihdr.writeUInt32BE(size, 4);
-  ihdr[8] = 8; // bits per channel
-  ihdr[9] = 6; // RGBA
-  const chunk = (type: string, data: Buffer): Buffer => {
-    const head = Buffer.alloc(8);
-    head.writeUInt32BE(data.length, 0);
-    head.write(type, 4, 'ascii');
-    const crc = Buffer.alloc(4);
-    crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])), 0);
-    return Buffer.concat([head, data, crc]);
-  };
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', ihdr),
-    chunk('IDAT', deflateSync(raw)),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
 }
 
 main();
