@@ -37,7 +37,7 @@ src/data/    content and balance numbers, typed (types.ts). No logic, no imports
 src/sim/     every game rule, pure TypeScript. Runs headless in Node
 src/ui/      Preact: top bar, panels, dialogs. art/: inks, textures, badges, card pictures. map/: the board
 src/render/  art/: hero and monster portraits drawn on canvas
-src/audio/   Web Audio synth for sound effects
+src/audio/   Web Audio synth: effects (sfx.ts) and music
 src/app/     glue: game loop, autosave and backup (localStorage), settings, UI state
 tools/       balance bot (sim/), Windows launcher (exe/), static server
 tests/unit   Vitest; tests/e2e Playwright
@@ -93,6 +93,10 @@ tests/unit   Vitest; tests/e2e Playwright
   of `src/ui/style.css`. A `color` in `src/data` is a deed's band with ink type printed on it, so keep it light.
   Textures stop short of type. White type goes only on tomato, teal and ink. Tomato means "affordable now".
 - **Buttons and tickets** draw their own rule and torn ends, so colour one with `--face` (and `--rim`), not `background`.
+- **Music:** `score.ts` composes, a bar at a time, and knows nothing of the browser, so it's unit tested. `music.ts`
+  plays each bar two seconds ahead on the audio clock. `context.ts` holds the one `AudioContext` it shares with the
+  effects, and puts it to sleep when the page is hidden or all sound is off. `tune()` in `control.ts` passes on the
+  settings and the mood.
 - **Dialogs** use `Modal` in `src/ui/modals/Dialogs.tsx`. Each registers in `src/ui/modalStack.ts`, so
   Escape closes the top one and keyboard shortcuts pause while any dialog is open.
 - **Saves:** the key is `dungeon-landlord2.save` (plus `.backup`), export codes start `DL2:`. A backup

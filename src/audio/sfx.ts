@@ -1,7 +1,8 @@
 /**
- * Procedural sound effects with Web Audio: no files. The context is only created after the player's
- * first tap or key press, as browsers require.
+ * Procedural sound effects with Web Audio: no files. They share a context with the music: see context.ts.
  */
+import { audio, hiss } from './context';
+
 export type Sound =
   | 'click' // pouring one yourself
   | 'coin' // and being paid for it
@@ -19,6 +20,7 @@ export type Sound =
   | 'crowned'
   | 'error';
 
+/** The shared context, once there is one and this has been set up in it. */
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let noiseBuffer: AudioBuffer | null = null;
@@ -35,25 +37,18 @@ export function configureSound(on: boolean, vol: number): void {
   if (master) master.gain.value = on ? vol * 0.5 : 0;
 }
 
-/** Call from a user gesture. Safe to call often. */
-export function unlockAudio(): void {
-  if (!enabled) return;
-  try {
-    if (!ctx) {
-      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!Ctor) return;
-      ctx = new Ctor();
-      master = ctx.createGain();
-      master.gain.value = volume * 0.5;
-      master.connect(ctx.destination);
-      noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
-      const data = noiseBuffer.getChannelData(0);
-      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-    }
-    if (ctx.state === 'suspended') void ctx.resume();
-  } catch {
-    ctx = null;
+/** Sets the effects up the first time there's a context to play them in. */
+function ready(): boolean {
+  const c = audio();
+  if (!c || c.state !== 'running') return false;
+  if (ctx !== c) {
+    ctx = c;
+    master = c.createGain();
+    master.gain.value = volume * 0.5;
+    master.connect(c.destination);
+    noiseBuffer = hiss(c);
   }
+  return true;
 }
 
 function tone(freq: number, dur: number, type: OscillatorType, vol: number, at = 0, slide?: number): void {
@@ -89,7 +84,7 @@ function noise(dur: number, vol: number, filter: BiquadFilterType, freq: number,
 }
 
 export function play(sound: Sound): void {
-  if (!enabled || !ctx || ctx.state !== 'running') return;
+  if (!enabled || !ready()) return;
   const now = performance.now();
   const gap = GAP[sound] ?? 0;
   if (now - (lastPlayed.get(sound) ?? -1e9) < gap) return;

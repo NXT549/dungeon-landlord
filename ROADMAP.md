@@ -15,24 +15,25 @@ half-built, and there are no `TODO`s in the code.
 | Abdication, perks, achievements, ending | Done: 15 perks, 17 achievements |
 | Saves | Done: format version 8, migrations from 1 to 7, backup, export and import |
 | Offline earnings | Done |
+| Sound effects and music | Done, each with its own switch and volume |
 | Board-game look | Done, in full detail, on every screen |
 | Desktop and phone layouts | Done: tested at 1280, 375 and 320 px |
 | Web version | Live, republished on every push to `main` that passes the checks |
 | Windows program | Done in 2.0.0. Not rebuilt or checked since the new look, because it needs Windows |
 
-On the date above, typecheck, lint, all 64 unit tests and all 3 browser tests passed, and the balance bot
+On the date above, typecheck, lint, all 70 unit tests and all 3 browser tests passed, and the balance bot
 matched "Pacing" in DESIGN.md.
 
 ## Planned
 
 The owner approved nine items on 2026-12-22. The ones that have shipped are in CHANGELOG.md, and the rest keep
 their numbers. The order is a suggestion: what players feel first, then the releases. Approval covers the goal, and the steps can change as you learn more.
-**Three need an answer from the owner first**, marked below. Do one item per branch.
+**Some need an answer from the owner**, marked below. Do one item per branch.
 
 | # | Item | Size | State |
 |---|---|---|---|
 | 3 | [Generated tables in DESIGN.md](#3-generated-tables-in-designmd) | Medium | Ready |
-| 4 | [Music](#4-music) | Medium | Ready |
+| 4 | [Music](#4-music) | Medium | Built. **Owner to listen** |
 | 5 | [Install and play offline](#5-install-and-play-offline) | Medium | Ready |
 | 6 | [Windows program, rebuilt](#6-windows-program-rebuilt) | Small | Ready, needs a Windows PC. Best after 4 and 5 |
 | 7 | [Version numbers and tags](#7-version-numbers-and-tags) | Small | **Owner to confirm the numbers** |
@@ -54,14 +55,8 @@ The tables are typed by hand and can drift from `src/data`.
 
 ### 4. Music
 
-- Synthesise it in `src/audio`, like the effects: no files. Quiet and unhurried, to suit a board game played for
-  hours, with enough variation not to grate. Perhaps a different mood for war.
-- Give it its own switch and volume in Settings. These live in `src/app/settings.ts`, not the save, so no
-  migration is needed.
-- Start only after the player's first tap, as browsers require, and stop when the page is hidden.
-- Schedule on the audio clock, and measure that it costs a slow phone next to nothing.
-
-**Done when** it can be turned off apart from the effects, loops without a seam, and the owner has listened to it.
+Built, and described under "Look and sound" in DESIGN.md. **Owner:** listen to it. What's left is taste: how loud,
+how busy, which instruments. Then delete this section.
 
 ### 5. Install and play offline
 
@@ -126,7 +121,6 @@ Facts about the game today, not promises to change them.
   longest stretch in the game without a new one.
 - **The map can't be read by a screen reader.** It is one labelled picture. Dealing with regions is done in the
   Rivals panel, which has real buttons.
-- **No music,** only sound effects. Planned as item 4.
 - **Saves stay in one browser.** Moving a game means copying a save code.
 - **DESIGN.md's tables are kept by hand** and can drift from `src/data`. Planned as item 3.
 - **The balance bot is a model.** It never sleeps and taps once a second. There is no data from real players.

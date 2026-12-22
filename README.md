@@ -21,7 +21,7 @@ A full game takes about 8 to 10 hours of play, over several reigns.
 - Stewards, a quest clerk and a marshal so you can stop clicking, offline earnings, achievements,
   autosave with a backup, export and import, a phone layout and keyboard shortcuts.
 
-Everything is drawn in code and the sound is synthesised. The only asset is the typeface,
+Everything is drawn in code and the sound and music are synthesised. The only asset is the typeface,
 [Jost](https://github.com/indestructible-type/Jost) (SIL Open Font License), which is bundled, so the game makes
 no network calls.
 
@@ -35,7 +35,7 @@ close it. Nothing needs installing: it uses the Edge that comes with Windows (or
 - **Saves** live in `%LOCALAPPDATA%\DungeonLandlord`. The program also keeps a copy there,
   `save-copy.txt`, and hands it back if the window's own save ever goes missing.
 - **To start over,** use Settings → Hard reset.
-- **Settings** also has sound, volume, save codes and *Restore backup*.
+- **Settings** also has sound effects, music, their volumes, save codes and *Restore backup*.
 - **On another PC,** Windows may warn that the program isn't signed: choose *More info*, then *Run
   anyway*.
 

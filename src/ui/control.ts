@@ -1,7 +1,9 @@
 /** Key presses, and how game events become toasts and sounds. */
 import { game } from '../app/game';
 import { setUi, toast, ui, type Screen } from '../app/store';
-import { configureSound, play, unlockAudio } from '../audio/sfx';
+import { unlockAudio, wantAudio } from '../audio/context';
+import { configureMusic, setMood } from '../audio/music';
+import { configureSound, play } from '../audio/sfx';
 import { BUSINESSES, CLERK, LAYERS, MARSHAL, TACTICS, TERRAIN_BONUS, achievementDef, bizDef, layerDef, perkDef, regionDef, rivalDef } from '../data';
 import type { LayerId } from '../data/types';
 import type { Action } from '../sim/actions';
@@ -189,6 +191,16 @@ function onEvents(events: SimEvent[]): void {
   }
 }
 
+/** Keeps the sound in step with the settings, and the music with the news. */
+function tune(): void {
+  const { sound, volume, music, musicVolume } = game.settings;
+  wantAudio(sound || music);
+  configureSound(sound, volume);
+  configureMusic(music, musicVolume);
+  const run = game.sim?.s.run;
+  setMood(run && (run.war || run.raid) ? 'war' : 'home');
+}
+
 let wired = false;
 
 export function wireControls(): void {
@@ -197,6 +209,6 @@ export function wireControls(): void {
   addEventListener('keydown', onKey);
   addEventListener('pointerdown', () => unlockAudio(), { capture: true });
   game.onEvents(onEvents);
-  configureSound(game.settings.sound, game.settings.volume);
-  game.subscribe(() => configureSound(game.settings.sound, game.settings.volume));
+  tune();
+  game.subscribe(tune);
 }

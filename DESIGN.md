@@ -278,6 +278,11 @@ Type is Jost, a Futura revival. Portraits are drawn on canvas. Sounds are synthe
 pour yourself, a thump for buying, fanfares for milestones and the ending, drums for a march, a horn
 for a raid.
 
+The music is a parlour trio that never plays the same piece twice: vibraphone, lute and double bass, with a brush.
+Each piece has its own key, pace and two tunes, and lasts a minute or two: introduction, verse, verse again with small
+changes, middle, verse, ending, then a few bars of silence. During a campaign or a raid the same tune turns minor,
+drops an octave and gains a drum, from the next phrase.
+
 ## Decisions
 
 Choices that look odd until you know the reason. Add to this when you make one.
@@ -295,5 +300,6 @@ Reasons marked * were worked out from the code afterwards, not written down at t
 | Crowns come quickly but add little each | The game gets its length from more reigns that each gain ground. Raising prices, or only weakening Crowns, added hours of waiting at a map that had stopped growing |
 | No raids while you're away, home can't be taken, and you can't go bankrupt * | Nobody should come back to a loss they couldn't have prevented |
 | Regions given by a perk don't raise the next price * | Otherwise A Foothold would be a penalty |
+| The music is composed as it plays, not looped | People leave the game running for hours, and any loop short enough to write would grate. No files, either |
 | Everything is drawn in code | No image files, no network calls, and the Windows program stays under 1 MB |
 | The map is a still picture with small moving pieces on top | Redrawing it took nearly all of a slow phone's processor |

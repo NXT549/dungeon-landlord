@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../../app/game';
 import { setUi, toast, ui } from '../../app/store';
+import { unlockAudio } from '../../audio/context';
 import { MORT, regionDef } from '../../data';
 import { importCode } from '../../sim/save';
 import { clock, num } from '../hooks';
@@ -198,12 +199,34 @@ export function SettingsDialog() {
   return (
     <Modal title="Settings" onClose={() => setUi({ modal: null })}>
       <label class="toggle">
-        <input type="checkbox" checked={s.sound} onChange={(e) => game.updateSettings({ sound: (e.target as HTMLInputElement).checked })} />
+        <input
+          type="checkbox"
+          checked={s.sound}
+          onChange={(e) => {
+            game.updateSettings({ sound: (e.target as HTMLInputElement).checked });
+            unlockAudio();
+          }}
+        />
         <span>Sound effects</span>
       </label>
       <label class="field">
-        <span>Volume</span>
+        <span>Effects volume</span>
         <input type="range" min={0} max={1} step={0.05} value={s.volume} disabled={!s.sound} onInput={(e) => game.updateSettings({ volume: Number((e.target as HTMLInputElement).value) })} />
+      </label>
+      <label class="toggle">
+        <input
+          type="checkbox"
+          checked={s.music}
+          onChange={(e) => {
+            game.updateSettings({ music: (e.target as HTMLInputElement).checked });
+            unlockAudio();
+          }}
+        />
+        <span>Music</span>
+      </label>
+      <label class="field">
+        <span>Music volume</span>
+        <input type="range" min={0} max={1} step={0.05} value={s.musicVolume} disabled={!s.music} onInput={(e) => game.updateSettings({ musicVolume: Number((e.target as HTMLInputElement).value) })} />
       </label>
       <label class="toggle">
         <input type="checkbox" checked={s.numbers === 'scientific'} onChange={(e) => game.updateSettings({ numbers: (e.target as HTMLInputElement).checked ? 'scientific' : 'short' })} />

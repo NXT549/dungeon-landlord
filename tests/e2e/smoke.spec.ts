@@ -133,8 +133,18 @@ test('desktop: first purchase, every screen, abdicate, reload', async ({ page })
   await expect(staff).toHaveClass(/owned/);
   await page.keyboard.press('Escape');
 
-  // The save survives a reload.
+  // The music has its own switch.
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Music', { exact: true }).uncheck();
+  await expect(page.getByLabel('Music volume')).toBeDisabled();
+  await expect(page.getByLabel('Sound effects')).toBeChecked();
+  await page.keyboard.press('Escape');
+
+  // The save and the settings survive a reload.
   await page.reload();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByLabel('Music', { exact: true })).not.toBeChecked();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.locator('.manager.hired').first()).toBeVisible();
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { game } from '../app/game';
 import { setUi } from '../app/store';
-import { unlockAudio } from '../audio/sfx';
+import { unlockAudio } from '../audio/context';
 import { BUSINESSES, MORT } from '../data';
 import { useSoon } from './hooks';
 import { Icon, type IconName } from './Icon';

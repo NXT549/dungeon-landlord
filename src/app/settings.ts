@@ -4,12 +4,14 @@ import { KEYS, read, write } from './storage';
 export interface Settings {
   sound: boolean;
   volume: number;
+  music: boolean;
+  musicVolume: number;
   numbers: NumberStyle;
   /** 'auto' follows the operating system's reduced-motion setting. */
   motion: 'auto' | 'reduced' | 'full';
 }
 
-const DEFAULTS: Settings = { sound: true, volume: 0.6, numbers: 'short', motion: 'auto' };
+const DEFAULTS: Settings = { sound: true, volume: 0.6, music: true, musicVolume: 0.5, numbers: 'short', motion: 'auto' };
 
 export function loadSettings(): Settings {
   try {
