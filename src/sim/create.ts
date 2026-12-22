@@ -5,7 +5,7 @@ import { seedStreams } from './rng';
 import type { GameState, Meta, Run, Sim } from './types';
 
 /** Bump when the shape of GameState changes, and add a migration in src/sim/save. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export const blankMeta = (): Meta => ({ stats: {}, crowns: 0, spent: 0, perks: [], achievements: [], reigns: [], crowned: null });
 
@@ -19,6 +19,7 @@ export const blankRun = (n: number, tick: number): Run => ({
   managers: [],
   upgrades: [],
   stewards: {},
+  purse: 0,
   renown: 0,
   gear: 0,
   quests: {},

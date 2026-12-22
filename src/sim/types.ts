@@ -55,6 +55,8 @@ export interface Run {
   marshal: boolean;
   /** Districts with a steward hired. False means the steward has been told to stop buying. */
   stewards: Partial<Record<LayerId, boolean>>;
+  /** What thrifty stewards may still spend: their share of what's come in. It's part of `gold`, not extra. */
+  purse: number;
   goals: string[];
   /** Tick something first appeared, by key. */
   unlocked: Record<string, number>;

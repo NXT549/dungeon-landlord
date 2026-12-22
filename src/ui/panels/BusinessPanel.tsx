@@ -18,7 +18,7 @@ import {
 } from '../../sim/business';
 import { currentGoal, openUpgrades, progressOf } from '../../sim/progress';
 import { rivalsOpen } from '../../sim/rivals';
-import { stewardReady } from '../../sim/steward';
+import { stewardReady, thrifty } from '../../sim/steward';
 import type { Line, Sim } from '../../sim/types';
 import { DungeonHead, DungeonPanel } from './DungeonPanel';
 import { RivalsHead, RivalsPanel } from './RivalsPanel';
@@ -97,19 +97,23 @@ function Steward({ layer }: { layer: LayerId }) {
   const on = sim.s.run.stewards[layer];
   if (!who || (on === undefined && !stewardReady(sim, layer))) return null;
   const toggle = (): void => void act({ do: 'steward', layer });
+  const share = `${Math.round(B.stewardThrift * 100)}% of what comes in`;
+  const thrift = thrifty(sim)
+    ? `You hold enough regions to be saving for the next, so all the stewards together spend at most ${share}.`
+    : `Once you’ve taken ${B.stewardThriftAfter} regions, all the stewards together spend at most ${share}, so you can save for the next.`;
   if (on === undefined) return <Hire who={who} can={sim.s.run.gold >= who.cost} does="Buys levels for you" hire={toggle} wide />;
   return (
     <button
       type="button"
       class={`manager steward ${on ? 'hired' : 'hire'}`}
       aria-pressed={on}
-      title={`${who.blurb}\nBuys a level whenever it costs under ${Math.round(B.stewardShare * 100)}% of your gold. Doesn’t shop while you’re away.`}
+      title={`${who.blurb}\nBuys a level whenever it costs under ${Math.round(B.stewardShare * 100)}% of your gold. Doesn’t shop while you’re away.\n${thrift}`}
       onClick={toggle}
     >
       <Bust art={who.art} />
       <span>
         <b>{who.name}</b> {on ? 'is buying levels' : 'is waiting'}
-        <small>{on ? 'Tap to stop' : 'Tap to start again'}</small>
+        <small>{on ? (thrifty(sim) ? 'Leaving you most of the takings. Tap to stop' : 'Tap to stop') : 'Tap to start again'}</small>
       </span>
       <span class={`switch ${on ? 'on' : ''}`} aria-hidden="true" />
     </button>

@@ -18,7 +18,7 @@ tycoon on Phaser, is git tag `v1.0`; nothing of its rules or saves carries over.
 | `npm run build` | Static build into `dist/`, all paths relative |
 | `npm test` | Vitest (`tests/unit`), about a minute because some tests play hours of game |
 | `npm run test:e2e` | Playwright smoke test (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, visits every screen at 1280, 375 and 320 px wide, fails on console errors or anything off the side, writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` or `chromium` to change) and reuses a server already on port 4173 |
-| `npm run sim -- 600 30` | Balance bot: plays 600 minutes, abdicating as it goes; prints events, a curve, and the longest wait between purchases in the first 30 minutes |
+| `npm run sim -- 600 30 1` | Balance bot, on seed 1: plays 600 minutes, abdicating as it goes; prints events, a curve, and the longest wait between purchases in the first 30 minutes |
 | `npm run exe` | Windows only: builds the game, compiles `release\DungeonLandlord.exe` with it inside, then runs the exe's `--self-test` |
 | `npm run lint` / `npm run typecheck` | ESLint; `tsc` over the app, sim and tools configs |
 
@@ -100,8 +100,8 @@ tests/unit   Vitest; tests/e2e Playwright
 
 ## Balance
 
-Constants live in `B` (`src/data/balance.ts`). Check a change with `npm run sim`, which plays one
-seed; it takes a few minutes for a whole game. The targets are in DESIGN.md "Pacing"; its tables are
+Constants live in `B` (`src/data/balance.ts`). Check a change with `npm run sim`, on seeds 1, 3
+and 7: they differ. A whole game takes a minute or two, and seeds can run side by side. The targets are in DESIGN.md "Pacing"; its tables are
 not generated, so update them when content or balance changes. The bot is a
 model, not a player: it never sleeps, taps once a second, and abdicates when the map stops growing.
 `tests/unit` holds the targets that must not drift (when rivals and war arrive, the first

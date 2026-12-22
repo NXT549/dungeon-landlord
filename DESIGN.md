@@ -1,6 +1,6 @@
 # Dungeon Landlord: design
 
-An idle tycoon that starts as one ale tap and ends as the whole map. Full game: about 8 to 10 hours
+An idle tycoon that starts as one ale tap and ends as the whole map. Full game: about 5 to 6 hours
 of play. The numbers below are printed from `src/data`; where this and the data disagree, the data
 is right.
 
@@ -21,7 +21,8 @@ Tap a bar to fill it and be paid. Buy more of a business to be paid more. Hire i
 runs itself. Owned counts of 10, 25, 50, 100 (then every 50) are
 milestones that alternately multiply speed by 2 and pay by 2. Getting every business in a
 district to the same milestone multiplies the whole district by 2. A steward (offered once a whole
-district is staffed) buys levels costing under 10% of your gold.
+district is staffed) buys levels costing under 10% of your gold. Once you've taken 12 regions, all the
+stewards together spend at most a third of what comes in, so there's something left to save for the next.
 
 The next level costs `first × growth^owned`. A business pays `revenue × owned × multipliers` each cycle.
 
@@ -37,14 +38,18 @@ Targets, and what the balance bot (`npm run sim`) does on seed 1:
 | Dungeon opens | about 40 min | 37 min |
 | Rivals notice you | about 60 min | 54 min |
 | War opens | about 90 min | 1 h 27 |
-| Abdication worth doing | about 2 h | 1 h 53 |
+| Abdication worth doing | about 2 h | 1 h 47 |
 | Longest wait to buy something, first 30 min | under 90 s | 73 s |
-| Whole map held | 8 to 10 h, 4th or 5th reign | 8 h 37, 5th reign |
+| Whole map held | 8 to 10 h, 4th or 5th reign | 5 h 40, 5th reign |
 
-The bot's reigns lasted 2 h 39, 76 min, 53 min, 75 min and then 2 h 34 for the last. It abdicates when
+The bot's reigns lasted 2 h 17, 59 min, 53 min, 57 min and then 35 min for the last. It abdicates when
 the map has stopped growing for 20 minutes (or after 3 hours) and doing so would at least double its
-Crowns. Seeds 3 and 7 also won in the 5th reign, at 9 h 39 and 8 h 47. It never sleeps and taps once a
-second, so a person's times will differ.
+Crowns. Seed 3 also won in the 5th reign, at 5 h 45, and seed 7 in the 4th, at 5 h 05. The last region took 17, 17
+and 33 minutes. It never sleeps and taps once a second, so a person's times will differ.
+
+The whole map now falls well short of its target. It took 8 h 37 when stewards spent what the bot was saving,
+two hours of that on the last region alone. Whether to lengthen the game again is an open question in
+[ROADMAP.md](ROADMAP.md).
 
 ## Businesses
 
@@ -286,7 +291,8 @@ Reasons marked * were worked out from the code afterwards, not written down at t
 | Rebuilt as a new game rather than extending version 1 * | The loop changed entirely, from building rooms to automating businesses, so its rules and saves had nothing to carry over |
 | Production is worked out from the time passed, never cycle by cycle | A night away costs the same to calculate as a second |
 | Randomness is seeded and stored in the save | The same state and actions always play out the same way, so tests and the bot can be trusted |
-| Stewards only buy what costs under 10% of your gold | You can still save up for something yourself. Late in a reign this fails: see item 2 in [ROADMAP.md](ROADMAP.md) |
+| Stewards only buy what costs under 10% of your gold | You can still save up for something yourself |
+| After 12 regions, stewards spend at most a third of what comes in | By then everything is cheap next to a region, and they spent the lot: two hours of waiting for the last one. Limiting them from the start brought war half an hour early |
 | Spending Crowns doesn't lower their bonus * | A perk is never a step backwards |
 | Regions past the twelfth cost far more | It keeps the whole map out of reach of a single reign |
 | No raids while you're away, home can't be taken, and you can't go bankrupt * | Nobody should come back to a loss they couldn't have prevented |

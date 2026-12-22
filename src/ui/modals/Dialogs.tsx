@@ -247,7 +247,7 @@ const RULES: [badge: BadgeName, about: string, text: string][] = [
   ['inn', 'Buy more', 'of it and each cycle pays more.'],
   ['house', 'Milestones', 'at 10, 25, 50, 100 and every 50 after take turns doubling speed and profit. Each one puts a house on the deed, and every fifth a hotel. Reach one with every business for a bonus on the whole inn, or the whole town.'],
   ['letter', 'Managers', 'run a business for you, including while you’re away.'],
-  ['goal', 'Stewards', 'buy levels for you once every business in a district has a manager. Tap one to pause.'],
+  ['goal', 'Stewards', 'buy levels for you once every business in a district has a manager. Late on, they leave most of what comes in for you to save. Tap one to pause.'],
   ['town', 'The Town', 'earns far more than the inn, and every building there also raises what the inn pays.'],
   ['guild', 'The Guild’s', 'adventurers run errands for gold, and each one adds Might.'],
   ['dungeon', 'The Dungeon’s', 'floors only pay while a quest is posted. A public quest earns Renown, brings the inn custom and leaves gear for the smithy. Sending the guild pays more, but ties up Might until they’re back. More Renown means more quests at once.'],

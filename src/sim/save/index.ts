@@ -58,6 +58,10 @@ export const MIGRATIONS: Record<number, (s: Json) => void> = {
   5: (s) => {
     Object.assign(s.meta as Json, { crowns: 0, spent: 0, perks: [], achievements: [], reigns: [], crowned: null });
   },
+  // Version 7 gave the stewards a purse of their own, so they can leave savings alone.
+  6: (s) => {
+    (s.run as Json).purse = 0;
+  },
 };
 
 /** Copies in anything the template has and the save lacks, recursing into plain objects. */

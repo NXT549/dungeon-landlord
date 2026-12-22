@@ -12,6 +12,7 @@ export function earn(sim: Sim, amount: number): number {
   const n = sim.offline ? amount * offlineRate(sim) : amount;
   sim.s.run.gold += n;
   sim.s.run.earned += n;
+  sim.s.run.purse += n * B.stewardThrift;
   count(sim, 'goldEarned', n);
   return n;
 }

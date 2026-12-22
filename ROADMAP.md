@@ -13,14 +13,14 @@ half-built, and there are no `TODO`s in the code.
 | Inn, town, guild, dungeon and quests | Done: 20 businesses, 44 upgrades, 47 goals |
 | Rivals, price wars, buyouts, war, raids | Done: 24 regions counting home, 5 rivals |
 | Abdication, perks, achievements, ending | Done: 15 perks, 17 achievements |
-| Saves | Done: format version 6, migrations from 1 to 5, backup, export and import |
+| Saves | Done: format version 7, migrations from 1 to 6, backup, export and import |
 | Offline earnings | Done |
 | Board-game look | Done, in full detail, on every screen |
 | Desktop and phone layouts | Done: tested at 1280, 375 and 320 px |
 | Web version | Live, republished on every push to `main` that passes the checks |
 | Windows program | Done in 2.0.0. Not rebuilt or checked since the new look, because it needs Windows |
 
-On the date above, typecheck, lint, all 59 unit tests and all 3 browser tests passed, and the balance bot
+On the date above, typecheck, lint, all 62 unit tests and all 3 browser tests passed, and the balance bot
 matched "Pacing" in DESIGN.md.
 
 ## Planned
@@ -31,7 +31,6 @@ their numbers. The order is a suggestion: what players feel first, then the rele
 
 | # | Item | Size | State |
 |---|---|---|---|
-| 2 | [Stewards that let you save](#2-stewards-that-let-you-save) | Medium | Ready |
 | 3 | [Generated tables in DESIGN.md](#3-generated-tables-in-designmd) | Medium | Ready |
 | 4 | [Music](#4-music) | Medium | Ready |
 | 5 | [Install and play offline](#5-install-and-play-offline) | Medium | Ready |
@@ -41,29 +40,6 @@ their numbers. The order is a suggestion: what players feel first, then the rele
 | 9 | [Life after the ending](#9-life-after-the-ending) | Large | **Owner to pick a direction** |
 
 When an item ships, delete its section here and record it in CHANGELOG.md.
-
-### 2. Stewards that let you save
-
-The last region can take two hours to win, because the stewards spend what you're saving. Each buys anything
-costing under 10% of your gold, over and over (`runStewards` in `src/sim/steward.ts`), so late in a reign gold
-hardly grows. Measured on seed 1, from 6 h 42 with one region left and a win near certain:
-
-| Stewards | Time to save for the last march |
-|---|---|
-| Buying | 116 min |
-| Told to stop | 12 min |
-
-A player can already stop them by hand, but nothing says that they should.
-
-- Find a rule that keeps levels coming but lets gold build up. Candidates: a cap on how much of recent income a
-  steward may spend, or a "save for this" mark on a region or upgrade that stewards respect.
-- Anything the player sets must be saved: that means a `SAVE_VERSION` bump, a migration and a test.
-- Have the bot use it, then compare seeds 1, 3 and 7. `tools/sim/run.ts` only plays seed 1, so give it a seed
-  argument first.
-
-**Done when** a test covers saving with stewards on, the last region takes no more than about 30 minutes on all
-three seeds, the early targets in DESIGN.md still hold, and its "Pacing" and steward text are updated. A faster
-ending may bring the whole game under the 8 to 10 hour target. If it does, ask the owner which matters more.
 
 ### 3. Generated tables in DESIGN.md
 
@@ -146,7 +122,10 @@ Write the chosen one up in DESIGN.md before any code. It will probably change th
 
 Facts about the game today, not promises to change them.
 
-- **The end drags,** because stewards spend what you're saving. Planned as item 2.
+- **The game is shorter than its target.** The bot takes 5 h 05 to 5 h 45 to hold the whole map, against a target of 8
+  to 10 hours, now that stewards no longer stall the end. **Waiting on the owner:** accept the shorter game, or
+  lengthen it. Tried and dropped: steeper buyout prices (`buyoutGrowth` of 5), which leave the bot unable to finish
+  in 12 hours, and halving what Crowns add, which only stretches each reign.
 - **The map can't be read by a screen reader.** It is one labelled picture. Dealing with regions is done in the
   Rivals panel, which has real buttons.
 - **No music,** only sound effects. Planned as item 4.

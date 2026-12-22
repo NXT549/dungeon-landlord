@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ACHIEVEMENTS, B } from '../../src/data';
+import { ACHIEVEMENTS, B, REGIONS } from '../../src/data';
 import { dispatch } from '../../src/sim/actions';
 import { affordable, costOf, cycleTicks, layerMarks, milestoneAt, milestonesPassed, nextMilestone, payout } from '../../src/sim/business';
-import { newGame } from '../../src/sim/create';
+import { SAVE_VERSION, newGame } from '../../src/sim/create';
 import { bizDef } from '../../src/data';
+import { refreshMods } from '../../src/sim/mods';
 import { catchUp, offlineCap } from '../../src/sim/offline';
 import { CODE_PREFIX, GAME_ID, exportCode, importCode, migrate, pack, unpack } from '../../src/sim/save';
 import { step } from '../../src/sim/step';
+import { thrifty } from '../../src/sim/steward';
 import { play } from '../../tools/sim/bot';
 
 const rich = () => {
@@ -126,6 +128,45 @@ describe('stewards', () => {
     expect(sim.s.run.owned.ale).toBe(ale);
   });
 
+  /** Holding enough regions that the stewards turn thrifty. */
+  const lord = () => {
+    const sim = staffed();
+    sim.s.run.regions = REGIONS.filter((r) => r.owner !== 'you').slice(0, B.stewardThriftAfter).map((r) => r.id);
+    refreshMods(sim);
+    return sim;
+  };
+
+  it('leave you most of what comes in once you hold a dozen regions, so savings grow', () => {
+    const sim = lord();
+    expect(thrifty(sim)).toBe(true);
+    expect(thrifty(staffed())).toBe(false);
+    sim.s.run.owned = { ale: 60, stew: 60, rooms: 60, stage: 60 };
+    dispatch(sim, { do: 'steward', layer: 'inn' });
+    step(sim, B.TPS);
+    // Plenty saved, so everything counts as cheap: only the purse holds them back.
+    sim.s.run.gold = 1e12;
+    sim.s.run.purse = 0;
+    const { earned, owned } = sim.s.run;
+    const levels = (o: Record<string, number>): number => Object.values(o).reduce((a, b) => a + b, 0);
+    const before = levels(owned);
+    for (let i = 0; i < 600; i++) step(sim, B.TPS);
+    const income = sim.s.run.earned - earned;
+    const saved = sim.s.run.gold - 1e12;
+    expect(levels(sim.s.run.owned)).toBeGreaterThan(before);
+    expect(saved).toBeLessThan(income);
+    expect(saved).toBeGreaterThanOrEqual(income * (1 - B.stewardThrift) * 0.999);
+  });
+
+  it('do not blow a night’s takings, or what built up while paused', () => {
+    const sim = lord();
+    sim.s.run.owned = { ale: 60, stew: 60, rooms: 60, stage: 60 };
+    dispatch(sim, { do: 'steward', layer: 'inn' });
+    catchUp(sim, 8 * 3600);
+    const { gold } = sim.s.run;
+    step(sim, B.TPS);
+    expect(sim.s.run.gold).toBeGreaterThan(gold * (1 - B.stewardShare) * 0.999);
+  });
+
   it('do not shop while you are away, or open anything new', () => {
     const sim = staffed();
     dispatch(sim, { do: 'steward', layer: 'inn' });
@@ -196,6 +237,15 @@ describe('saves', () => {
     expect(loaded.from).toBe(1);
     expect(loaded.state.run.stewards).toEqual({});
     expect(loaded.state.run.owned).toEqual(sim.s.run.owned);
+  });
+
+  it('brings a save from before stewards had a purse up to date', () => {
+    const old = JSON.parse(JSON.stringify(newGame(4).s));
+    delete old.run.purse;
+    old.run.stewards = { inn: true };
+    const loaded = migrate({ game: GAME_ID, v: 6, savedAt: 0, state: old });
+    expect(loaded.state.v).toBe(SAVE_VERSION);
+    expect(loaded.state.run).toMatchObject({ purse: 0, stewards: { inn: true } });
   });
 
   it('turns away codes from the first game with a reason', () => {

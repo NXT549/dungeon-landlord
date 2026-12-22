@@ -20,6 +20,11 @@ Everything since 2.0.0.
 - The Jost typeface, bundled, so the game still makes no network calls. (2026-12-22)
 
 ### Changed
+- Once you've taken a dozen regions, the stewards together spend at most a third of what comes in, so you can save
+  for the next. The last region used to take the balance bot about two hours, and now takes 16 to 33 minutes. The
+  opening is unchanged, but the whole game is shorter: about 5 to 6 hours, from 8 to 10. Saves move to version 7,
+  and older ones still load. (2026-12-22)
+- `npm run sim` takes a seed, and says how long the last region took. (2026-12-22)
 - The whole look: a mid-century property board game replaces navy, gold and outlines. It was then redrawn in
   much finer detail. (2026-12-22)
 - Big pictures are drawn once and left alone, and only small pieces move, by CSS. The map takes about a fifth

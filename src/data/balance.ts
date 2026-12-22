@@ -20,6 +20,12 @@ export const B = {
   // A steward buys a level only when it costs no more than this share of your gold, so you can
   // still save up for something yourself.
   stewardShare: 0.1,
+  /**
+   * That isn't enough late on, when everything is cheap next to a region: they'd spend all that comes in. Once you've
+   * taken this many regions, all the stewards together get this share of it.
+   */
+  stewardThriftAfter: 12,
+  stewardThrift: 1 / 3,
   stewardBuys: 25,
 
   // The dungeon. A guild contract pays this many times what a public quest does, but ties up Might.
