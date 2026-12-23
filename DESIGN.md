@@ -3,8 +3,8 @@
 A medieval colony, run at a profit. You hold an island by lease from the Crown. Settle it, feed it, sell what it
 makes, and buy the place outright. That takes five to ten in-game years: an hour or so, with pauses to think.
 
-This is the blueprint for the rebuild on this branch. It replaces the idle game "Dungeon Landlord", which stays in
-git history. The tables are written from `src/data` by `npm run docs`, and a unit test fails when they're out of
+It took the place of the idle game "Dungeon Landlord", which stays in git history. This was its blueprint before there was
+any code, and has been kept true since. The tables are written from `src/data` by `npm run docs`, and a unit test fails when they're out of
 date. The formulas are kept by hand, so where they and `src/sim` disagree, the code is right.
 
 ## Milestones
@@ -13,7 +13,7 @@ date. The formulas are kept by hand, so where they and `src/sim` disagree, the c
 - [x] 2. Headless simulation: clock, chains, markets, treasury, loans, caravans, contracts, events, saves, soak tests
 - [x] 3. Playable world: board, placement, construction, jobs, needs
 - [x] 4. Interface: market, trade, contracts, loans, ledger, charts, alerts
-- [ ] 5. Balance, cleanup, docs
+- [x] 5. Balance, cleanup, docs
 
 ## Pillars
 
@@ -310,7 +310,8 @@ the price gap beats the tariff and 10% carriage, and with you at their own price
 - **Net worth** is coin, goods at local prices, goods and coin on the road, buildings at 60% and deeds at 80% of cost,
   less debts.
 
-**Loans** compound daily at `(1 + rate)^(1/12)` a season. You can't owe more than half your net worth, or 300.
+**Loans** compound: every midnight what's owed is multiplied by `(1 + rate)^(1/12)`, so the rate is what a season costs.
+You can't owe more than half your net worth, or 300 if that's more.
 
 <!-- table:lenders -->
 | Lender | Up to | A season | Term | Needs |
@@ -449,8 +450,9 @@ how many games, how many years, which lease, and who plays.
 - **The opening.** There's food for 12 days, and nobody leaves before the 14th even if nothing is done. Somebody following
   the list has a village early in year 2, five minutes in at 1×. On the fair lease something happens nearly every
   day of the first hundred, and never less than once in six.
-- **The list is a way to win, not the best one.** It's slower than thinking for yourself by two years or so. When it gave
-  bad advice, the people who took it starved, so the soak tests now play by it.
+- **The list is a way to win, not the best one.** It's slower than thinking for yourself by a year or two. Given longer, the
+  other two on the fair lease buy the freehold in years 9 and 10, and four of the six tried on the hard one do by year 12.
+  When the list gave bad advice, the people who took it starved, so the soak tests now play by it.
 - **No policy wins at its limit.** Wages of 4 or 5 beat both 3, which nobody will work for, and 7, which nobody can
   afford. Rent of 1 beats 0 and 2. Free provisions lost 2 games out of 4. Tolls and tariffs hardly matter to a
   colony that sells most of what it makes itself.
@@ -507,5 +509,7 @@ neither read nor deleted.
     warning while there's still a season's money left.
 20. **Tools last 40 worker-days, not 30.** At 30 every kind of player spent half of the first two years without any, a
     fifth slower, before anybody could make or afford them.
+21. **There's no such thing as nowhere to put it.** Choosing a building that nothing in the lease would take used to say
+    "Choose a hex" over a board with none to choose. Now it shows what to buy, and which deed first if it's further off.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

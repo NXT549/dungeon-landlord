@@ -1,23 +1,25 @@
 # Freehold: notes for future sessions
 
-A medieval colony management game for the browser, with an economy that means it. **It's being rebuilt on this branch**
-from the idle game "Dungeon Landlord": [DESIGN.md](DESIGN.md) is the blueprint, and its milestone checklist says what
-exists yet. This file covers what already holds, and grows with the code.
+A medieval colony management game for the browser, with an economy that means it. You hold an island by lease from the
+Crown, make it pay, and buy it. [DESIGN.md](DESIGN.md) has the rules, the numbers and the reasons. This file is how the
+code works and how to change it.
+
+It replaced an idle game called "Dungeon Landlord", which is in the history up to `8b573d4`. The repository, the package,
+the web address and the Windows program keep that name, because the deploy and players' folders depend on them.
 
 The repository is public (github.com/NXT549/dungeon-landlord), and **every push to `main` republishes the web version**
 at https://nxt549.github.io/dungeon-landlord/ through `.github/workflows/pages.yml`, once `checks.yml` (typecheck, lint,
-unit and browser tests) passes. The same checks run on every other branch and on pull requests. The repository, package
-and address keep the old name, because the deploy depends on them.
+unit and browser tests) passes. The same checks run on every other branch and on pull requests.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Vite dev server on http://localhost:5173 |
+| `npm run dev` | Vite dev server on http://localhost:5173. Add `?debug=1` for the game on `window.freehold` |
 | `npm run build` | Static build into `dist/`, all paths relative |
-| `npm test` | Vitest (`tests/unit`) |
-| `npm run test:e2e` | Playwright smoke test (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, and writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` or `chromium` to change) and reuses a server already on port 4173 |
-| `npm run sim -- 8 10 fair` | The bot plays 8 games of 10 years on the fair lease and prints how they went. `3,` plays seed 3 alone, season by season; `-v` adds events |
+| `npm test` | Vitest (`tests/unit`): the rules, saves, and whole games checked every day. About 10 s |
+| `npm run test:e2e` | Playwright (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, plays it, and writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` or `chromium` to change). A server already on port 4173 is reused, and then nothing is built |
+| `npm run sim -- 12 9 fair bot` | Plays 12 games of 9 years on the fair lease and prints how they went. `3,` plays seed 3 alone, season by season; `-v` adds events. Instead of `bot`, who can play, there's `steward`, who only does what the game's own list says, and `nobody` |
 | `npm run docs` | Writes the tables in DESIGN.md from `src/data`. A unit test fails until you do |
 | `npm run exe` | Windows only: builds the game, compiles `release\DungeonLandlord.exe` with it inside, then runs the exe's `--self-test` |
 | `npm run lint` / `npm run typecheck` | ESLint; `tsc` over the app, sim and tools configs |
@@ -36,13 +38,42 @@ automatic `px`; `useRef` needs an initial value.
 src/data/    content and balance, typed, no logic. balance.ts holds the constants
 src/sim/     every game rule, pure TypeScript. Runs headless in Node. step.ts is the order of the day,
              actions.ts everything a player can do, save/ the format, its checks and its migrations
-src/render/  everything drawn. art/: inks, textures, portraits. board/: the wooden pieces
-src/ui/      Preact controls
+src/render/  everything drawn, from props alone. art/: inks, textures, goods, portraits. board/: the island and all on it
+src/ui/      Preact controls: App.tsx is the table, Board.tsx the island, pages/ the ledger, Inspector.tsx the files
 src/audio/   Web Audio synth: effects (sfx.ts) and music
-src/app/     glue: start-up, settings, storage
-tools/       balance bot (sim/), DESIGN.md's tables (docs.ts), Windows launcher (exe/), static server
+src/app/     glue: game.ts (clock, autosave), store.ts (what the player is looking at), settings, storage, open dialogs
+tools/       balance players (sim/), DESIGN.md's tables (docs.ts), Windows launcher (exe/), static server
 tests/unit   Vitest; tests/e2e Playwright
 ```
+
+**A game** is a `Sim`: `sim.s`, the `GameState`, plain JSON and the only thing saved; `sim.plan`, looked up from it (what's on
+each hex, how far to the stores) and rebuilt by `refresh`; and `sim.out`, news for the interface. `create` starts one, `wake`
+opens a saved one, `step(sim, hours)` moves it on, and `dispatch(sim, action)` answers `{ ok: true }` or
+`{ ok: false, why }`, in words a player can read. `canPlace`, `canBorrow` and the like give the same answer without doing it.
+
+**The interface** is drawn again ten times a second by `useRefresh`, straight from `game.sim`. That's cheap because anything
+big is wrapped in `still()`, which skips it until a prop changes: hand it strings and numbers, not new objects.
+`act(action)` sends one and shows the reason if it's refused. `<Tip>` puts a tooltip on anything, and `<Sum>` sets out a rule's `lines`.
+
+**The board** is a still SVG (`Land`), pencil marks over it (`Marks`), and `Movers`, which are HTML so the browser can slide them
+about without painting the island again. Move things only with CSS `transform` and `opacity`. Seasons are CSS variables on
+`<html data-season>`, and `.calm` on `<html>` stops everything that isn't the game.
+
+**Stylesheets** are global, one for each part of the screen: `style` (inks, type, buttons, cards), `table` (top bar, island,
+notices), `pages` (Build, People, files), `trade` (Trade, charts), `office` (Crown, Accounts), `title` (the lid, dialogs). Look for
+a class name before making one up.
+
+## Testing
+
+- `tests/unit/helpers.ts` has `game(seed, lease)`, `built(sim, what)`, `stock` and `days`. `run.ts` plays years and checks every
+  number in the state, and the books, every day: use it for anything that might drift.
+- A new action goes in two more places: `idea` in `monkey.test.ts`, which presses anything at random in the middle of a good
+  game, and, if it takes a number, `asks` in `odd.test.ts`, which tries it with every number that nobody should send.
+- `tests/e2e/helpers.ts` has `begin(page)`, for a new game, and `village()` with `resume(page, sim)`, for one made in Node and
+  opened as a save. Time in a browser test is `skip(page, days)`, never waiting.
+- If you touch balance, run all three players on all three leases and compare them with "Balance" in DESIGN.md.
+- If the only Chromium isn't the one Playwright expects, as in some cloud containers, use a config outside the repository that
+  spreads this one, with `channel: undefined` and `launchOptions.executablePath`.
 
 ## Windows exe
 
@@ -57,17 +88,18 @@ keeps one quiet EventSource open per window (that's how the launcher counts wind
 localStorage to `save-copy.txt`, and drives `--self-test`. The mirror carries a timestamp, and the
 copy replaces the browser's storage only when it's newer: a new port or a lost profile gets the
 save back, and an old copy can never roll a game back. The game itself knows nothing about any of
-this; keep it that way. `release\DungeonLandlord-v1.exe` is the old game, kept on purpose.
+this; keep it that way. `release\DungeonLandlord-v1.exe`, if it's there, is the first game, kept on purpose.
 
-To run the smoke test against the exe: `release\DungeonLandlord.exe --no-window --port 41902 --data
+To run the browser tests against the exe: `release\DungeonLandlord.exe --no-window --port 41902 --data
 <scratch folder>`, then `PW_URL=http://127.0.0.1:41902/ npx playwright test`. Always pass a scratch
-`--data`, so tests never touch the real saves.
+`--data`, so tests never touch the real saves. The launcher also compiles with Mono (`mcs -langversion:5`) and passes
+the same tests under it, given a display and a stand-in for `SetHandleInformation`; that says nothing about the window.
 
 ## Rules
 
 1. `src/sim` stays pure: no Preact, DOM, timers, `Date` or `Math.random`.
-2. Content stays in `src/data`. A new good, building, town, event, patron or goal is a data edit. If it needs new code,
-   add a general mechanism (an effect stat, a condition type), not a special case. Then run `npm run docs`.
+2. Content stays in `src/data`. A new good, building, town, event, patron or goal is a data edit and a drawing. If it needs new
+   code, add a general mechanism (an effect stat, a condition type), not a special case. Then run `npm run docs`.
 3. The UI only reads state and dispatches actions. It never changes state directly.
 4. Saves are versioned (`SAVE_VERSION` in `src/sim/create.ts`). Any change to the shape of `GameState` needs a line in
    `save/check.ts` (it won't compile without one), a migration in `save/index.ts` once the game is live, and a test.
@@ -77,8 +109,10 @@ To run the smoke test against the exe: `release\DungeonLandlord.exe --no-window 
 7. Before committing: `npm run typecheck`, `npm run lint`, `npm test` all pass.
 8. Player-facing text is deadpan property-management prose. Every number needs a tooltip.
 9. Colour never carries meaning alone: pair it with a word, icon or shape.
-10. Add notable changes to CHANGELOG.md under "Unreleased", and keep ROADMAP.md true. What's under "Planned" there is
-   approved, except where it waits on the owner. Ask before starting anything else.
+10. Drawings are detailed: flat colour, square corners, no outlines, light from the left, the right side a darker plane, a hard
+    shadow up and to the right. Match their neighbours, and look at them full size, on a desktop and a phone.
+11. Add notable changes to CHANGELOG.md under "Unreleased", and keep ROADMAP.md true. What's under "Planned" there is
+    approved, except where it waits on the owner. Ask before starting anything else.
 
 ## Conventions
 
