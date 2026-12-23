@@ -1,8 +1,8 @@
 /** Things in hands. Each is drawn with the grip at 0,0, and the hand goes over it afterwards. */
-import type { CreatureArt } from '../../data/types';
 import { INK, at, box, cel, dot, etch, fill, ink, oval, shade, stitch, type Ctx } from './draw';
 
-type Prop = NonNullable<CreatureArt['held']>;
+export type Prop =
+  | 'sword' | 'axe' | 'crook' | 'fork' | 'hammer' | 'lute' | 'spoon' | 'clipboard' | 'mug' | 'purse' | 'basket' | 'book' | 'lantern' | 'cane';
 
 const METAL = '#cbd5de';
 const WOOD = '#8a6238';
@@ -14,11 +14,11 @@ const LEATHER = '#6b4a33';
 
 /** How far each tall thing leans away from its owner, so that it never crosses the face. */
 const LEAN: Partial<Record<Prop, number>> = {
-  sword: 0.2, dagger: 0.2, axe: 0.1, staff: 0.2, mace: 0.42, hammer: 0.3, spoon: 0.36, cane: 0.12,
+  sword: 0.2, axe: 0.1, crook: 0.14, fork: 0.18, hammer: 0.3, spoon: 0.36, cane: 0.12,
 };
 /** Flat things sit a little lower and further out instead. */
 const NUDGE: Partial<Record<Prop, [number, number]>> = {
-  clipboard: [2.5, 4], mug: [2.5, 0], book: [1, 3], basket: [0, 5], lantern: [1, 1],
+  clipboard: [2.5, 4], mug: [2.5, 0], book: [1, 3], basket: [0, 5], lantern: [1, 1], purse: [2, 6],
 };
 
 const shaft = (g: Ctx, from: number, to: number, color = WOOD, width = 3): void => {
@@ -44,14 +44,6 @@ const PROPS: Record<Prop, (g: Ctx) => void> = {
     dot(g, 0, -2.5, 1.1, RED);
     cel(g, oval(0, 6.2, 2.4), GOLD, 0.9);
   },
-  dagger(g) {
-    cel(g, 'M-2.4-2V-9Q-2.6-13.5 1.5-16.5 2.8-10.5 2.4-2z', METAL, 1.2);
-    ink(g, 'M-.8-4.5V-10M1-14V-4', shade(METAL, -0.35), 0.6);
-    shaft(g, 0, 4.5, LEATHER, 2.4);
-    wound(g, 0, 4);
-    cel(g, 'M-5-3.5Q0-1.5 5-3.5V-.9Q0 1-5-.9z', '#7a6a58', 0.8);
-    dot(g, 0, 5.8, 1.5, '#7a6a58');
-  },
   axe(g) {
     shaft(g, 7, -20);
     ink(g, 'M-.3 4.5V-7', shade(WOOD, -0.4), 0.5);
@@ -62,33 +54,19 @@ const PROPS: Record<Prop, (g: Ctx) => void> = {
     cel(g, box(-2, -21, 4, 11, 0.8), '#7b828c', 0.7);
     for (const y of [-19, -12.3]) dot(g, 0, y, 0.7, CREAM);
   },
-  staff(g) {
-    shaft(g, 12, -19);
-    ink(g, 'M-.7 8q1.5-2 .3-4M-.8-2q1.6-2 .3-4.5M-.6-11q1.5-1.5.3-3.5', shade(WOOD, -0.42), 0.6);
-    ink(g, 'M-1.5 2.7L1.5 1.9M-1.5 1L1.5.2', GOLD, 0.8);
-    ink(g, 'M0-17Q-6-19-4.7-25.5M0-17Q6-19 4.7-25.5', shade(WOOD, -0.2), 1.9);
-    g.shadowColor = '#9fd8ff';
-    g.shadowBlur = 14;
-    dot(g, 0, -23.5, 4.5, '#bfe8ff');
-    g.shadowBlur = 0;
-    cel(g, oval(0, -23.5, 4.5), '#8fd0f8', 1.8);
-    ink(g, 'M-1.5-21q2.5 1 3.7-1.5', '#3b6fa8', 0.7);
-    dot(g, -1.5, -25.2, 1.3, WHITE);
-    ink(g, 'M6-30l1.5-1.5M8.5-25.5h2.3M-7-29.5l-1.5-1.3', '#8fd0f8', 0.9);
+  crook(g) {
+    shaft(g, 13, -15);
+    ink(g, 'M0-14Q-1-26 6-26.5 12-25.5 10.5-20 8.5-17 6-19.5', shade(WOOD, -0.25), 3);
+    ink(g, 'M-.5-14Q-1.5-26 5.5-26.7 11-25.8 10-20.5 8.5-18 6-19.8', WOOD, 1.9);
+    ink(g, 'M-.7 9q1.5-2 .3-4M-.8-2q1.6-2 .3-4.5M-.6-10q1.5-1.5.3-3.5', shade(WOOD, -0.42), 0.6);
+    ink(g, 'M-1.5 2.7 1.5 1.9M-1.5 1 1.5.2', RED, 0.9);
   },
-  mace(g) {
-    shaft(g, 6, -12);
-    wound(g, 1, 5);
-    let spikes = '';
-    for (const a of [-2.7, -2.15, -1.57, -1, -0.45, 0.1, 3.04]) {
-      const [x, y] = [Math.cos(a), Math.sin(a)];
-      spikes += `M${x * 5 - y * 1.5} ${-15 + y * 5 + x * 1.5}L${x * 9.3} ${-15 + y * 9.3}L${x * 5 + y * 1.5} ${-15 + y * 5 - x * 1.5}z`;
-    }
-    fill(g, spikes, INK);
-    cel(g, oval(0, -15, 5.6), METAL, 2);
-    ink(g, 'M-4.5-16.5Q0-14 4.7-16.5M-4.7-13.7Q0-11.2 4.7-13.7', shade(METAL, -0.4), 0.7);
-    dot(g, -1.8, -17.7, 1, WHITE);
-    cel(g, box(-2.3, -11, 4.6, 2.6, 0.8), GOLD, 0.7);
+  fork(g) {
+    shaft(g, 13, -13);
+    ink(g, 'M0-12.5V-24M0-14.5Q-5-15-5-24M0-14.5Q5-15 5-24', '#5c6875', 2);
+    ink(g, 'M-.4-13V-23.5M-.4-14.9Q-5.2-15.5-5.3-23.5M.4-14.9Q4.7-15.5 4.7-23.5', METAL, 0.8);
+    cel(g, box(-2, -14.5, 4, 3.5, 0.8), '#5c6875', 0.7);
+    ink(g, 'M-5.5-19.5l-3-2.5M5-19l3.5-1.5M.5-20l2.5-4', GOLD, 0.9);
   },
   hammer(g) {
     shaft(g, 7, -14);
@@ -143,15 +121,14 @@ const PROPS: Record<Prop, (g: Ctx) => void> = {
     dot(g, -2.5, -12, 0.6, '#dfcaa8');
     dot(g, 1.5, -12.8, 0.8, '#dfcaa8');
   },
-  potion(g) {
-    cel(g, 'M-2.3-15.5H2.3V-9.5Q7.5-7 7.5-2T0 5-7.5-2 -2.3-9.5z', '#dfeef0', 1.8);
-    cel(g, 'M-6.9-4Q-3.5-6 0-4T6.9-4Q8.5 4.3 0 4.3T-6.9-4z', '#6cb24a', 1.8);
-    for (const [x, y, r] of [[-3, -0.5, 1.2], [1.5, 1.5, 0.9], [2.5, -2, 0.7], [-0.5, -7, 0.8], [0.7, -10.5, 0.6]] as const) ink(g, oval(x, y, r), '#d8f0b0', 0.6);
-    ink(g, 'M-5.5-5.5q.5-1.7 2-2.7', WHITE, 1);
-    cel(g, box(-2.9, -18.5, 5.8, 4, 0.8), '#a5673c', 0.9);
-    ink(g, 'M-2.5-13.8h5', '#f2b632', 1.2);
-    cel(g, 'M2.5-13l5 2-1.5 4-5-2z', CREAM, 0.5);
-    ink(g, 'M3.5-10.7l2.5 1', RED, 0.8);
+  purse(g) {
+    cel(g, 'M-7.5-2.5Q-7.5-9-2.7-11.5L-4.7-15.5Q0-17.3 4.7-15.5L2.7-11.5Q7.5-9 7.5-2.5 6.5 4.3 0 4.3T-7.5-2.5z', '#c99a63', 2);
+    ink(g, 'M-3.5-9.5Q-5.2-6-4.8-1.5M0-10V-6.5M3.3-9.5Q4.5-7.5 4.7-5', shade('#c99a63', -0.35), 0.6);
+    ink(g, 'M-3.3-11.7Q0-10.2 3.3-11.7', RED, 1.7);
+    ink(g, 'M2.7-11.3l2.5 3M2.9-11.5l3.8 1', RED, 0.9);
+    cel(g, oval(0, -1.5, 3.5), GOLD, 1.1);
+    ink(g, 'M0-3.3v3.6', '#8a5f10', 1.2);
+    for (const [x, y] of [[-7, 5], [6.5, 5.5], [9.5, 3.5]] as const) cel(g, oval(x, y, 2.3, 1.7), GOLD, 0.7);
   },
   basket(g) {
     ink(g, 'M-8-3Q-7-15 0-15T8-3', shade(WOOD, -0.1), 1.7);
@@ -179,11 +156,11 @@ const PROPS: Record<Prop, (g: Ctx) => void> = {
   },
   lantern(g) {
     ink(g, 'M0 0V3M-4.5 6Q0-1 4.5 6', '#5c6875', 1.1);
-    g.shadowColor = '#7fe0b0';
+    g.shadowColor = '#f2b632';
     g.shadowBlur = 26;
-    cel(g, 'M-4.7 7H4.7L5.7 16.5H-5.7z', '#d8f5c8', 1.2);
+    cel(g, 'M-4.7 7H4.7L5.7 16.5H-5.7z', '#fdeab9', 1.2);
     g.shadowBlur = 0;
-    fill(g, 'M0 15.5q-3-1-1.5-4 .5 1 1 1 0-2.5 1.5-3.5 0 2 1.3 3.3.8 2.5-2.3 3.2z', '#3fb39d');
+    fill(g, 'M0 15.5q-3-1-1.5-4 .5 1 1 1 0-2.5 1.5-3.5 0 2 1.3 3.3.8 2.5-2.3 3.2z', '#ee8d3f');
     ink(g, 'M-4.7 7L-5.7 16.5M4.7 7L5.7 16.5M-1.9 7L-2.3 16.5M1.9 7L2.3 16.5', '#4a5563', 0.8);
     cel(g, 'M-6 7.5L-3 4H3L6 7.5z', '#4a5563', 1);
     cel(g, box(-6.7, 16, 13.4, 2.3, 0.8), '#4a5563', 1);

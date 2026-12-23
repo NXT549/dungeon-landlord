@@ -32,10 +32,8 @@ export const WEAVES = {
   stones: { w: 10, h: 7.2, d: 'M.5 0v2.2M6 0v2.2M0 2.4h10M3 2.6v2M8.2 2.6v2M0 4.8h10M.8 5v2.2M5.4 5v2.2M0 7.2h10', width: 0.4, ink: 0.26 },
   planks: { w: 2.6, h: 14, d: 'M.2 0v14M1.5 2v3M1.3 9v2.5', width: 0.4, ink: 0.36 },
   boards: { w: 14, h: 2.4, d: 'M0 .2h14M3 1.4h3M9 1.3h2', width: 0.4, ink: 0.36 },
-  // Water, fur and fish.
+  // Water.
   ripple: { w: 9, h: 5, d: 'M.5 1.2q1.2-1 2.4 0t2.4 0M4.5 3.7q1.2-1 2.4 0t2.4 0', width: 0.5, ink: 0.6, color: '#fffaf0' },
-  scales: { w: 3, h: 3, d: 'M0 0a1.5 1.5 0 0 0 3 0M-1.5 1.5a1.5 1.5 0 0 0 3 0 1.5 1.5 0 0 0 3 0', width: 0.4, ink: 0.35 },
-  fur: { w: 5, h: 5, d: 'M.6.4q.6 1 .3 2M3.2.9q.6 1 .3 2M1.9 2.9q.6 1 .3 2M4.4 3q.5.9.3 1.8', width: 0.5, ink: 0.4 },
   // Cloth and armour.
   mail: { w: 2.2, h: 2, d: 'M0 0a.55.8 0 0 0 1.1 0 .55.8 0 0 0 1.1 0M-.55 1a.55.8 0 0 0 1.1 0 .55.8 0 0 0 1.1 0 .55.8 0 0 0 1.1 0', width: 0.36, ink: 0.55 },
   check: { w: 3.2, h: 3.2, d: 'M.8 0v3.2M0 .8h3.2', width: 0.5, ink: 0.3, turn: 45 },

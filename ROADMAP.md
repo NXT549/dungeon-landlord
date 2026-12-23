@@ -1,61 +1,50 @@
 # Roadmap
 
 Where the game stands, what's limited, and what might come next. Last checked against the code on
-2026-12-22.
+2026-12-23.
 
 ## Current state
 
-**Version 2 is complete and live.** It plays from the first ale tap to holding the whole map. No feature is
-half-built, and there are no `TODO`s in the code.
+**Freehold is complete, and live since 2026-12-23.** It plays from eight settlers and a Hall to buying the island from the Crown.
+No feature is half-built, and there are no `TODO`s in the code. It replaced the idle game Dungeon Landlord in pull request
+[#1](https://github.com/NXT549/dungeon-landlord/pull/1).
 
 | Area | State |
 |---|---|
-| Inn, town, guild, dungeon and quests | Done: 20 businesses, 44 upgrades, 47 goals |
-| Rivals, price wars, buyouts, war, raids | Done: 24 regions counting home, 5 rivals |
-| Abdication, perks, achievements, ending | Done: 15 perks, 17 achievements |
-| Saves | Done: format version 8, migrations from 1 to 7, backup, export and import |
-| Offline earnings | Done |
-| Sound effects and music | Done, each with its own switch and volume |
-| Board-game look | Done, in full detail, on every screen |
-| Desktop and phone layouts | Done: tested at 1280, 375 and 320 px |
-| Web version | Live, republished on every push to `main` that passes the checks |
-| Windows program | Done in 2.0.0. Not rebuilt or checked since the new look, because it needs Windows |
+| The colony: land, 21 buildings, 12 goods, jobs, needs, illness, seasons | Done |
+| Markets: yours and four towns', stalls, standing orders, caravans both ways | Done |
+| The Crown and money: contracts, five charters, dues, three lenders, books and charts | Done |
+| Trouble and luck: 12 events, three of which want an answer | Done |
+| Two ways to win and two to lose, on three leases | Done |
+| Saves | Done: format version 1, a backup, damaged saves put aside, save codes |
+| Sound effects and music | Done, each with its own switch and volume. The music turns minor in lean times |
+| Board-game look | Done: every building at every size, in four seasons |
+| Layouts for a desktop, a tablet and a phone, either way up | Done: tested at 1280, 834, 375 and 320 px wide, and at 800 by 360 |
+| Web version | Done: every push to `main` publishes it, once the checks pass |
+| Windows program | Not built since the rebuild, because that needs Windows. The launcher compiles with Mono, and passes the browser tests there |
 
-On the date above, typecheck, lint, all 70 unit tests and all 3 browser tests passed, and the balance bot
-matched "Pacing" in DESIGN.md.
+On the date above, typecheck, lint, all 240 unit tests and all 18 browser tests passed, and the balance players matched "Balance"
+in DESIGN.md.
 
 ## Planned
 
-The owner approved nine items on 2026-12-22. The ones that have shipped are in CHANGELOG.md, and the rest keep
-their numbers. The order is a suggestion: what players feel first, then the releases. Approval covers the goal, and the steps can change as you learn more.
-**Some need an answer from the owner**, marked below. Do one item per branch.
+The owner approved nine items on 2026-12-22, for Dungeon Landlord. Four have shipped, and one, on what to do after that game's
+ending, went with it. These four suit Freehold just as well, and keep their numbers. Approval covers the goal, and
+the steps can change as you learn more. **Some need an answer from the owner**, marked below. Do one item per branch.
 
 | # | Item | Size | State |
 |---|---|---|---|
-| 3 | [Generated tables in DESIGN.md](#3-generated-tables-in-designmd) | Medium | Ready |
 | 5 | [Install and play offline](#5-install-and-play-offline) | Medium | Ready |
 | 6 | [Windows program, rebuilt](#6-windows-program-rebuilt) | Small | Ready, needs a Windows PC. Best after 5 |
 | 7 | [Version numbers and tags](#7-version-numbers-and-tags) | Small | **Owner to confirm the numbers** |
 | 8 | [A licence](#8-a-licence) | Small | **Owner to choose** |
-| 9 | [Life after the ending](#9-life-after-the-ending) | Large | **Owner to pick a direction** |
 
 When an item ships, delete its section here and record it in CHANGELOG.md.
-
-### 3. Generated tables in DESIGN.md
-
-The tables are typed by hand and can drift from `src/data`.
-
-- Add `npm run docs`, writing the content tables between marker comments. Version 1 had one to borrow from:
-  `git show v1.0:tools/docs.ts`.
-- Leave "Pacing" by hand, since it needs a long bot run.
-- Add a check mode that fails when the file is out of date, and run it in `.github/workflows/checks.yml`.
-
-**Done when** running it on a clean checkout changes nothing, and editing a price in `src/data` fails the check.
 
 ### 5. Install and play offline
 
 - Add a web manifest and icons, with relative paths, because the game is served from a sub-folder. Installing
-  needs PNG icons: draw them in code at build time, as `tools/exe/build.ts` does, so none are checked in.
+  needs PNG icons: `tools/exe/build.ts` already draws the game's icon as one, in code, so none need checking in.
 - Add a service worker that keeps the built files. A new version must reach players on their next visit; one
   stuck on an old build is the main risk.
 - Don't register it in the Windows program, which has its own server, or under `npm run dev`.
@@ -66,17 +55,17 @@ the first. Saves must be untouched throughout.
 
 ### 6. Windows program, rebuilt
 
-It hasn't been built since the new look, and its icon still has the old gold house on a dark tile.
+The icon is redrawn and the launcher still compiles, but nobody has built it on Windows since the game changed.
 
-- Redraw the icon in `tools/exe/build.ts` to match the favicon in `index.html`.
-- Run `npm run exe` on Windows, then the browser test against the program (see "Windows exe" in CLAUDE.md).
+- Run `npm run exe` on Windows, then the browser tests against the program (see "Windows exe" in CLAUDE.md).
+- Look at the window, its icon and its title.
 - Decide with the owner whether to attach the program to a GitHub release. `release/` isn't in git.
 
-**Done when** its self-test and the browser test pass on Windows, and an existing save still opens.
+**Done when** its self-test and the browser tests pass on Windows, and closing the window ends the program.
 
 ### 7. Version numbers and tags
 
-Proposed: tag `cc14015` as `v2.0.0`, and call the new look 2.1.0.
+Proposed: tag `cc14015` as `v2.0.0`, `8b573d4`, the last of the idle game, as `v2.1.0`, and call Freehold 3.0.0.
 
 - On approval, set `version` in `package.json`, date the "Unreleased" part of CHANGELOG.md, and tag it.
 - From then on: a new feature raises the middle number, a fix the last.
@@ -94,36 +83,26 @@ The repository is public, but without a licence nobody may reuse the code. The b
 
 **Owner:** which? Then add `LICENSE`, set `license` in `package.json`, and update README.md.
 
-### 9. Life after the ending
-
-After holding the whole map, play can continue but there's nothing new to aim for. Directions to choose from:
-
-- **Challenge reigns:** optional rules for a reign, such as no buyouts or double raids, each with its own reward.
-  Suits "effects as data", reuses everything built, and is the suggested one.
-- **A second map:** new regions and rivals. The most new content, and the most drawing.
-- **Endless ranks:** rivals return stronger each time. The cheapest, and the least fresh.
-
-Write the chosen one up in DESIGN.md before any code. It will probably change the save, so it needs a migration.
-
-**Owner:** which direction?
-
 ## Known limits
 
 Facts about the game today, not promises to change them.
 
-- **The fifth reign has a long climb.** The bot waits about 55 minutes there between its 21st and 22nd region, the
-  longest stretch in the game without a new one.
-- **The map can't be read by a screen reader.** It is one labelled picture. Dealing with regions is done in the
-  Rivals panel, which has real buttons.
-- **Saves stay in one browser.** Moving a game means copying a save code.
-- **DESIGN.md's tables are kept by hand** and can drift from `src/data`. Planned as item 3.
-- **The balance bot is a model.** It never sleeps and taps once a second. There is no data from real players.
+- **It has been balanced by bots.** Three kinds of player, 12 games each, on every lease. There's no data from real people.
+- **The hard lease wants thought.** Somebody who only follows the steward's list gets a borough there, but not always the freehold.
+- **Nothing new happens after winning.** Play goes on, and there's the other way to win, but no further charter.
+- **The board is read out one hex at a time.** A screen reader hears whatever the arrow keys land on, but there's no list of
+  where everything is. The People page does list the workplaces.
+- **One colony at a time,** in one browser. Moving it means copying a save code.
+- **English only.** The words are part of the rules and the pages, not in one place.
 - **No licence** has been chosen, though the repository is public. Planned as item 8.
-- **2.0.0 has no git tag,** and the new look has no version number. Planned as item 7.
+- **No version number.** Neither 2.0.0 nor what followed has a tag. Planned as item 7.
 
 ## Ideas
 
-Nothing waiting. Add new ones here, and ask the owner before moving any to "Planned".
+None of these are approved. Ask the owner before moving any to "Planned".
 
-Version 1 had its own backlog (`git show v1.0:DESIGN.md`; run `git fetch origin tag v1.0` first if the tag is
-missing). It was written for a different game, so it isn't carried over.
+- **Something to do after the freehold:** leases with a condition each (no caravans, two winters a year), or a second island that
+  trades with the first.
+- **More letters that want an answer.** Only the war tax, the plague and the refugees ask anything yet.
+- **A rival leaseholder** who sells the same goods up the road. The markets could already take one, as another stream of
+  supply.

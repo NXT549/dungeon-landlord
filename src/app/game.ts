@@ -1,43 +1,40 @@
 /**
- * The running game: owns the Sim, moves time forward, saves, and hands events to the map, the sound
- * and the panels. Nothing here makes game decisions; it calls step() and dispatch().
+ * The running game: owns the Sim, moves time on, saves, and hands events to the board, the sound and the notices.
+ * Nothing here makes a game decision. It calls step() and dispatch().
  */
 import { B } from '../data';
-import { dispatch, type Action } from '../sim/actions';
-import { attach, newGame } from '../sim/create';
-import { catchUp, type AwayReport } from '../sim/offline';
-import { exportCode, importCode, pack, unpack } from '../sim/save';
-import { step } from '../sim/step';
-import type { Result, Sim, SimEvent } from '../sim/types';
+import { create, dispatch, step, wake, type Action, type NewGame, type Result, type Sim, type SimEvent } from '../sim';
+import { exportCode, importCode, pack, recover, unpack, type Recovered } from '../sim/save';
+import { anyModal } from './modals';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { KEYS, read, remove, write } from './storage';
 
+export type Speed = 0 | 1 | 2 | 3;
+
 const TICK_MS = 1000 / B.TPS;
 const AUTOSAVE_MS = 20_000;
-const BACKUP_MS = 10 * 60_000;
+const BACKUP_MS = 5 * 60_000;
 /** The game moves on and the interface is drawn again this often. The browser animates whatever has to look smoother. */
 const BEAT_MS = 100;
 /** Half a frame or so: beats are shown with the next frame, so the wait for one is a little short. */
 const EARLY_MS = 10;
-/** Time away shorter than this is just played through when the tab comes back. */
-const AWAY_MIN_S = 60;
 
 class Game {
   sim: Sim | null = null;
   settings: Settings = loadSettings();
-  /** The "while you were away" report waiting to be read. */
-  away: AwayReport | null = null;
-  /** Fraction of a tick since the last step, so a bar can be put exactly where it should be. */
+  /** 0 is paused. New games and loaded ones both start that way, so nobody comes back to a famine. */
+  speed: Speed = 0;
+  /** What to go back to when the pause is over. */
+  gear: Exclude<Speed, 0> = 1;
+  /** Fraction of an hour since the last step, for anything that should glide from one to the next. */
   frac = 0;
-  readonly debug = typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === '1';
   saveFailed = false;
+  readonly debug = typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === '1';
 
-  private acc = 0;
   private last = 0;
   private running = false;
   private lastSave = 0;
   private lastBackup = 0;
-  private hiddenAt = 0;
   private listeners = new Set<() => void>();
   private sinks = new Set<(events: SimEvent[]) => void>();
 
@@ -45,13 +42,13 @@ class Game {
   // Listeners
   // -------------------------------------------------------------------------------------------
 
-  /** The panels re-render when this fires: a few times a second, and after every action. */
+  /** The interface draws itself again when this fires: ten times a second, and after every action. */
   subscribe(fn: () => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
   }
 
-  /** The map, sound and toasts get every SimEvent, in order, once a beat. */
+  /** The board, the sound and the notices get every SimEvent, in order, once a beat. */
   onEvents(fn: (events: SimEvent[]) => void): () => void {
     this.sinks.add(fn);
     return () => this.sinks.delete(fn);
@@ -62,7 +59,7 @@ class Game {
   }
 
   private flush(): void {
-    const sim = this.sim;
+    const { sim } = this;
     if (!sim || sim.out.length === 0) return;
     const events = sim.out;
     sim.out = [];
@@ -73,29 +70,33 @@ class Game {
   // Starting and stopping
   // -------------------------------------------------------------------------------------------
 
-  hasSave(): boolean {
-    return read(KEYS.save) !== null;
+  /** The saved game, or the backup if the save won't open, or whatever was wrong with both. */
+  saved(): Recovered {
+    return recover([read(KEYS.save), read(KEYS.backup)]);
   }
 
-  /** Loads the saved game, catching up on the time away. Throws with a readable message. */
-  continueGame(): void {
+  /** Opens the saved game. Throws with a readable message. Returns one if it had to make do with the backup. */
+  continueGame(): string | null {
     const text = read(KEYS.save);
-    if (!text) throw new Error('There is no saved game.');
-    const loaded = unpack(text);
-    this.start(attach(loaded.state));
-    const away = loaded.savedAt > 0 ? (Date.now() - loaded.savedAt) / 1000 : 0;
-    if (away >= AWAY_MIN_S) this.catchUp(away);
+    const { loaded, from, faults } = this.saved();
+    // Whatever wouldn't open is put aside rather than written over. Somebody may be able to mend it.
+    if (faults.length > 0 && text) write(KEYS.damaged, text);
+    if (!loaded) throw new Error(faults[0] ?? 'There’s no saved game.');
+    this.start(wake(loaded.state));
+    return from > 0 || faults.length > 0 ? 'The last save wouldn’t open, so this is the one from a few minutes before.' : null;
   }
 
-  newGame(): void {
-    this.start(newGame(Math.floor(Math.random() * 2 ** 31)));
+  newGame(terms: NewGame): void {
+    this.backUp(read(KEYS.save));
+    this.start(create(terms));
     this.save();
   }
 
   private start(sim: Sim): void {
     this.sim = sim;
-    this.away = null;
-    this.acc = 0;
+    this.speed = 0;
+    this.gear = 1;
+    this.frac = 0;
     this.lastSave = Date.now();
     this.lastBackup = Date.now();
     if (!this.running) {
@@ -109,7 +110,7 @@ class Game {
     this.notify();
   }
 
-  /** Back to the title screen. Saves first. */
+  /** Back to the lid of the box. Saves first. */
   quit(): void {
     this.save();
     this.sim = null;
@@ -120,55 +121,52 @@ class Game {
   // Time
   // -------------------------------------------------------------------------------------------
 
+  setSpeed(speed: Speed): void {
+    this.speed = speed;
+    if (speed > 0) this.gear = speed as Exclude<Speed, 0>;
+    this.notify();
+  }
+
+  togglePause(): void {
+    this.setSpeed(this.speed === 0 ? this.gear : 0);
+  }
+
+  /** Whether time is passing: not while it's paused, over, or there's a dialog in the way. */
+  get moving(): boolean {
+    return this.sim !== null && this.speed > 0 && !this.sim.s.over && !anyModal();
+  }
+
+  /** Lives through some days all at once. For testing: nothing in the game does this. */
+  skip(days: number): void {
+    if (this.sim) step(this.sim, days * B.HOURS);
+    this.flush();
+    this.notify();
+  }
+
   private beat = (t: number): void => {
     setTimeout(() => requestAnimationFrame(this.beat), BEAT_MS - EARLY_MS);
     const dt = Math.min(500, Math.max(0, t - this.last));
     this.last = t;
-    const sim = this.sim;
-    if (sim) {
-      this.acc += dt;
-      const n = Math.floor(this.acc / TICK_MS);
-      if (n > 0) {
-        step(sim, n);
-        this.acc -= n * TICK_MS;
+    const { sim } = this;
+    if (sim && this.moving) {
+      this.frac += (dt / TICK_MS) * this.speed;
+      // One hour at a time: whatever happens in one may pause the game before the next.
+      while (this.frac >= 1 && this.moving) {
+        this.frac--;
+        step(sim);
+        this.flush();
       }
-      this.frac = this.acc / TICK_MS;
+      if (!this.moving) this.frac = 0;
     }
     this.flush();
     this.notify();
     if (sim && Date.now() - this.lastSave > AUTOSAVE_MS) this.save();
   };
 
-  /** Skips time, as offline progress: the debug panel uses this too. */
-  catchUp(seconds: number): AwayReport | null {
-    const sim = this.sim;
-    if (!sim) return null;
-    sim.out = [];
-    const report = catchUp(sim, seconds);
-    sim.out = [];
-    // Only worth a letter if something happened.
-    this.away = report.gold > 0 ? report : null;
-    this.save();
-    this.notify();
-    return report;
-  }
-
+  /** A hidden tab stands still. Coming back to it, time starts from now. */
   private onVisibility = (): void => {
-    if (document.visibilityState === 'hidden') {
-      this.hiddenAt = Date.now();
-      this.save();
-      return;
-    }
-    if (!this.hiddenAt || !this.sim) return;
-    const away = (Date.now() - this.hiddenAt) / 1000;
-    this.hiddenAt = 0;
-    this.last = performance.now();
-    if (away >= AWAY_MIN_S) this.catchUp(away);
-    else if (away > 0.5) {
-      step(this.sim, Math.round(away * B.TPS));
-      this.sim.out = [];
-      this.notify();
-    }
+    if (document.visibilityState === 'hidden') this.save();
+    else this.last = performance.now();
   };
 
   private onLeave = (): void => {
@@ -180,14 +178,12 @@ class Game {
   // -------------------------------------------------------------------------------------------
 
   act(a: Action): Result {
-    const sim = this.sim;
+    const { sim } = this;
     if (!sim) return { ok: false, why: 'No game is running.' };
-    // A reign can't be got back any other way, so keep a copy of it first.
-    if (a.do === 'abdicate') this.backUp();
-    const r = dispatch(sim, a);
+    const result = dispatch(sim, a);
     this.flush();
     this.notify();
-    return r;
+    return result;
   }
 
   // -------------------------------------------------------------------------------------------
@@ -195,24 +191,18 @@ class Game {
   // -------------------------------------------------------------------------------------------
 
   save(): boolean {
-    const sim = this.sim;
+    const { sim } = this;
     if (!sim) return false;
     const now = Date.now();
-    if (now - this.lastBackup > BACKUP_MS) {
-      const previous = read(KEYS.save);
-      if (previous) write(KEYS.backup, previous);
-      this.lastBackup = now;
-    }
+    if (now - this.lastBackup > BACKUP_MS) this.backUp(read(KEYS.save));
     const ok = write(KEYS.save, pack(sim.s, now));
     this.lastSave = now;
     this.saveFailed = !ok;
     return ok;
   }
 
-  /** Puts the current game in the backup slot and leaves it there a while. */
-  private backUp(): void {
-    if (!this.sim) return;
-    write(KEYS.backup, pack(this.sim.s, Date.now()));
+  private backUp(text: string | null): void {
+    if (text) write(KEYS.backup, text);
     this.lastBackup = Date.now();
   }
 
@@ -223,12 +213,12 @@ class Game {
   /** Swaps the game with the backup, so doing it twice gets you back. Throws with a readable message. */
   restoreBackup(): void {
     const text = read(KEYS.backup);
-    if (!text) throw new Error('There is no backup yet.');
+    if (!text) throw new Error('There’s no backup yet. One is kept every five minutes.');
     const loaded = unpack(text);
     const current = this.sim ? pack(this.sim.s, Date.now()) : read(KEYS.save);
-    this.start(attach(loaded.state));
+    this.start(wake(loaded.state));
     this.save();
-    if (current) write(KEYS.backup, current);
+    this.backUp(current);
   }
 
   exportSave(): string {
@@ -238,8 +228,8 @@ class Game {
   /** Replaces the current game with a pasted one. Throws with a readable message. */
   importSave(code: string): void {
     const loaded = importCode(code);
-    this.backUp();
-    this.start(attach(loaded.state));
+    this.backUp(this.sim ? pack(this.sim.s, Date.now()) : read(KEYS.save));
+    this.start(wake(loaded.state));
     this.save();
   }
 
@@ -248,8 +238,7 @@ class Game {
     this.sim = null;
     remove(KEYS.save);
     remove(KEYS.backup);
-    removeEventListener('pagehide', this.onLeave);
-    removeEventListener('beforeunload', this.onLeave);
+    remove(KEYS.damaged);
     location.reload();
   }
 

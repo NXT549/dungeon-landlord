@@ -89,7 +89,7 @@
   }
 
   // `DungeonLandlord.exe --self-test` opens the page with #self-test in a hidden browser: start a new
-  // game, wait for it to draw (narrow windows open on the inn, wide ones show the map too), and tell the launcher how it went.
+  // game, wait for the bar along the top of it, and tell the launcher how it went.
   if (location.hash === '#self-test') {
     const problems = [];
     addEventListener('error', (e) => problems.push(String(e.message)));
@@ -110,7 +110,7 @@
           button.click();
           clicked = Date.now();
         }
-      } else if (document.querySelector('.map svg, .biz') && Date.now() - clicked > 3000) {
+      } else if (document.querySelector('.topbar') && Date.now() - clicked > 3000) {
         report(true, 'started a new game');
       }
     }, 250);

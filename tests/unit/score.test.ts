@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { composer, type Bar, type Mood } from '../../src/audio/score';
-import { newGame } from '../../src/sim/create';
-import { rnd } from '../../src/sim/rng';
+import { rnd, seedStreams } from '../../src/sim/rng';
 
 const write = (seed: number, bars: number, mood: (i: number) => Mood = () => 'home'): Bar[] => {
-  const { s } = newGame(seed);
-  const score = composer(() => rnd(s, 'world'));
+  const s = { rng: seedStreams(seed) };
+  const score = composer(() => rnd(s, 'market'));
   return Array.from({ length: bars }, (_, i) => score.next(mood(i)));
 };
 /** A piece is this many bars, with its rest. */
 const PIECE = 40 + 4;
-const all = [1, 2, 3, 4, 5].flatMap((seed) => write(seed, PIECE * 6, (i) => (Math.floor(i / 20) % 2 ? 'war' : 'home')));
+const all = [1, 2, 3, 4, 5].flatMap((seed) => write(seed, PIECE * 6, (i) => (Math.floor(i / 20) % 2 ? 'lean' : 'home')));
 
 describe('the score', () => {
   it('stays in time, in range and quiet', () => {
@@ -52,8 +51,8 @@ describe('the score', () => {
     expect(new Set(Array.from({ length: 8 }, (_, i) => tune(i))).size).toBe(8);
   });
 
-  it('brings the drum in for a war, at the next phrase, and sends it home after', () => {
-    const drum = write(3, 28, (i) => (i >= 10 && i < 18 ? 'war' : 'home')).map((b) => b.notes.some((n) => n.voice === 'drum'));
+  it('brings the drum in for hard times, at the next phrase, and sends it home after', () => {
+    const drum = write(3, 28, (i) => (i >= 10 && i < 18 ? 'lean' : 'home')).map((b) => b.notes.some((n) => n.voice === 'drum'));
     expect(drum.indexOf(true)).toBe(12);
     expect(drum.lastIndexOf(true)).toBe(19);
   });

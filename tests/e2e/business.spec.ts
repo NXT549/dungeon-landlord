@@ -1,0 +1,203 @@
+import { expect, test, type Locator } from '@playwright/test';
+import { B } from '../../src/data';
+import { begin, overflow, resume, skip, state, turnTo, village, watchConsole } from './helpers';
+
+// Everything to do with money, done through the interface: the market, the towns, the Crown, the books and the bank.
+
+/** What a ticket says it's for, in marks. */
+const priced = async (ticket: Locator): Promise<number> => Number((await ticket.locator('.amount').innerText()).replace(/[^\d.]/g, ''));
+
+test('trades at the market, and sends a caravan where things are dearer', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = watchConsole(page);
+  await resume(page, village());
+  await turnTo(page, 'Trade');
+
+  // Ten bolts of cloth fetch what the ticket says they will, and it's worth less afterwards.
+  await page.getByRole('button', { name: /^Cloth/ }).click();
+  const cloth = page.locator('.ware.on');
+  await expect(cloth.getByRole('slider', { name: 'Price of cloth at your market' })).toBeVisible();
+  const before = await state(page);
+  const sell = cloth.getByRole('button', { name: /^Sell 10/ });
+  const fetches = await priced(sell);
+  await sell.click();
+  const sold = await state(page);
+  expect(sold.stock.cloth).toBe(before.stock.cloth - 10);
+  expect(sold.coin - before.coin).toBeCloseTo(fetches, 0);
+  expect(await priced(sell)).toBeLessThan(fetches);
+
+  // Buying it back costs more than it fetched. Merchants have to eat.
+  const buy = cloth.getByRole('button', { name: /^Buy 10/ });
+  const costs = await priced(buy);
+  expect(costs).toBeGreaterThan(fetches);
+  await buy.click();
+  const bought = await state(page);
+  expect(bought.stock.cloth).toBe(before.stock.cloth);
+  expect(sold.coin - bought.coin).toBeCloseTo(costs, 0);
+
+  // Standing orders, stalls and tolls all stick.
+  await cloth.getByRole('button', { name: 'Cloth to keep: less' }).click();
+  await expect(cloth).toContainText('Every noon');
+  await page.getByRole('button', { name: 'Stalls for the drapers: more' }).click();
+  await page.getByRole('button', { name: 'Toll: more' }).click();
+  await page.getByRole('button', { name: 'Tariff: less' }).click();
+  const set = await state(page);
+  expect(set.orders.cloth).toMatchObject({ sell: true, buy: false });
+  expect(set.stalls).toContain('drapers');
+  expect(set.policy.toll).toBeCloseTo(before.policy.toll + B.TOLL.step);
+  expect(set.policy.tariff).toBeCloseTo(before.policy.tariff - B.TARIFF.step);
+  await page.screenshot({ path: 'test-results/screens/market-1280.png' });
+
+  // Then the towns. The steward loads the carts, and they come home with more than they left with.
+  await page.getByRole('button', { name: 'Towns and caravans' }).click();
+  await page.locator('.places button', { hasText: 'Merrowport' }).click();
+  await page.getByRole('button', { name: 'Load it for me' }).click();
+  await expect(page.locator('.reckoning')).toContainText('better off');
+  await page.getByRole('button', { name: 'Guards' }).click();
+  await page.screenshot({ path: 'test-results/screens/towns-1280.png' });
+  await page.getByRole('button', { name: /Send them off/ }).click();
+  await expect(page.locator('.card', { hasText: 'Caravans' }).first()).toContainText('1 of 1 out');
+  const gone = await state(page);
+  expect(gone.caravans).toHaveLength(1);
+  expect(gone.stock.cloth).toBeLessThan(set.stock.cloth);
+  await skip(page, 14);
+  const home = await state(page);
+  expect(home.caravans).toHaveLength(0);
+  expect((home.ledger.season.caravans ?? 0) + (home.ledger.past.at(-1)?.book.caravans ?? 0)).toBeGreaterThan(0);
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('gets a charter, keeps a promise, and pays back what it borrowed', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = watchConsole(page);
+  await resume(page, village());
+
+  // Sixteen people and two thousand marks is a village, if you ask nicely.
+  await turnTo(page, 'Crown');
+  await page.getByRole('button', { name: 'Charters' }).click();
+  await page.getByRole('button', { name: /Petition the Crown/ }).click();
+  const charter = page.getByRole('dialog', { name: 'Village charter' });
+  await expect(charter).toBeVisible();
+  await page.screenshot({ path: 'test-results/screens/charter-1280.png' });
+  await charter.getByRole('button', { name: 'Very good' }).click();
+  expect((await state(page)).rank).toBe(1);
+
+  // A letter: signed, five short, made up at the market and sent.
+  await page.getByRole('button', { name: 'Contracts' }).click();
+  const before = await state(page);
+  const [c] = before.contracts;
+  await page.getByRole('button', { name: 'Sign it' }).click();
+  await expect(page.locator('.sent')).toContainText(`0 of ${c!.qty}`);
+  await page.screenshot({ path: 'test-results/screens/contract-1280.png' });
+  await page.getByRole('button', { name: /^Buy them for/ }).click();
+  const ready = await state(page);
+  await page.getByRole('button', { name: new RegExp(`^Send ${c!.qty}`) }).click();
+  await expect(page.getByText('Nothing in the post')).toBeVisible();
+  const kept = await state(page);
+  expect(kept.coin - ready.coin).toBeCloseTo(c!.reward, 6);
+  expect(kept.standing - before.standing).toBeCloseTo(c!.standing, 6);
+  expect(kept.count.kept).toBe(1);
+
+  // Two hundred from the Abbey. It costs a little for every day it's kept.
+  await turnTo(page, 'Accounts');
+  await page.getByRole('button', { name: 'Loans' }).click();
+  const abbey = page.locator('.card', { hasText: 'The Abbey' });
+  const borrow = abbey.getByRole('button', { name: /Borrow$/ });
+  const lent = await priced(borrow);
+  await borrow.click();
+  await expect(abbey).toContainText('You owe them');
+  const owing = await state(page);
+  expect(owing.coin - kept.coin).toBeCloseTo(lent, 6);
+  await skip(page, 2);
+  const later = await state(page);
+  expect(later.loans[0]!.owed).toBeGreaterThan(lent);
+  await page.screenshot({ path: 'test-results/screens/loans-1280.png' });
+  await abbey.getByRole('button', { name: /Pay it off/ }).click();
+  const paid = await state(page);
+  expect(paid.loans).toHaveLength(0);
+  expect(later.coin - paid.coin).toBeCloseTo(later.loans[0]!.owed, 6);
+
+  // The books say what the treasury says.
+  await page.getByRole('button', { name: 'Books' }).click();
+  const change = await page.locator('.books-total', { hasText: 'Change in the treasury' }).locator('td').first().innerText();
+  expect(Number(change.replace('−', '-').replace(/[+,]/g, ''))).toBe(Math.round(paid.coin - paid.ledger.past.at(-1)!.coin));
+  await page.screenshot({ path: 'test-results/screens/books-1280.png' });
+
+  // So do the charts, however you read them.
+  await page.getByRole('button', { name: 'Charts' }).click();
+  const chart = page.getByRole('slider', { name: 'Marks in the treasury' });
+  await expect(chart).toHaveAttribute('aria-valuetext', new RegExp(`^Now: ${Math.floor(paid.coin).toLocaleString('en-GB')} marks`));
+  await chart.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(chart).toHaveAttribute('aria-valuetext', new RegExp(`${Math.floor(paid.ledger.coin.at(-1)!).toLocaleString('en-GB')} marks$`));
+  await page.getByText('These four, in figures').click();
+  await expect(page.getByRole('region', { name: 'These four, in figures' }).getByRole('row').nth(1)).toContainText(`Now${Math.floor(paid.coin).toLocaleString('en-GB')}`);
+  await page.screenshot({ path: 'test-results/screens/charts-1280.png' });
+  expect(errors, 'console errors').toEqual([]);
+});
+
+// Two phones, a phone on its side, and a tablet, where the paperwork gets a narrow column of a wide window.
+for (const [width, height] of [[375, 812], [320, 568], [800, 360], [834, 1194]] as const) {
+  test.describe(`on a touch screen ${width} wide`, () => {
+    test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+
+    test('keeps every page of business on the screen', async ({ page }) => {
+      const errors = watchConsole(page);
+      await resume(page, village());
+      await page.evaluate(() => {
+        window.freehold.game.sim!.s.coin = 123_456;
+      });
+      await expect(page.getByTestId('coin')).toHaveText('123,456');
+      const [purse, figure] = [(await page.locator('.purse').boundingBox())!, (await page.getByTestId('coin').boundingBox())!];
+      expect(figure.x + figure.width, 'the treasury is cut off').toBeLessThan(purse.x + purse.width);
+      expect(figure.y + figure.height / 2, 'the treasury has dropped out of sight').toBeLessThan(purse.y + purse.height);
+      for (const [tab, parts] of [['Trade', ['Market', 'Towns and caravans']], ['Crown', ['Contracts', 'Charters']], ['Accounts', ['Books', 'Charts', 'Loans']]] as const) {
+        await turnTo(page, tab);
+        for (const part of parts) {
+          await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: part }).tap();
+          if (part === 'Market') await page.getByRole('button', { name: /^Cloth/ }).tap();
+          if (part === 'Towns and caravans') await page.getByRole('button', { name: 'Load it for me' }).tap();
+          expect(await overflow(page), `${tab}, ${part} is wider than the screen`).toBeLessThanOrEqual(0);
+          await page.screenshot({ path: `test-results/screens/${part.split(' ')[0]!.toLowerCase()}-${width}.png` });
+        }
+      }
+      expect(errors, 'console errors').toEqual([]);
+    });
+  });
+}
+
+test('is won by being worth too much to argue with', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const rich = village();
+  rich.s.coin = B.PRINCE;
+  await resume(page, rich);
+  await skip(page, 1);
+  const dialog = page.getByRole('dialog', { name: 'A Merchant Prince' });
+  await expect(dialog).toContainText('What it’s all worth');
+  await dialog.getByRole('button', { name: 'Keep playing' }).click();
+  await expect(dialog).toBeHidden();
+  expect((await state(page)).won?.how).toBe('prince');
+  // It carries on, and doesn't mention it again.
+  await skip(page, 2);
+  await expect(dialog).toBeHidden();
+});
+
+test('is lost by running out of money, but not at once', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const broke = village();
+  broke.s.coin = -9000;
+  await resume(page, broke);
+  await turnTo(page, 'Accounts');
+  await expect(page.getByRole('heading', { name: 'The treasury is empty' })).toBeVisible();
+  await skip(page, B.GRACE - 1);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await skip(page, 1);
+  const dialog = page.getByRole('dialog', { name: 'The lease is up' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Try another island' }).click();
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+  // It can be looked back at, but not gone back to, and nobody minds it making way for another.
+  await expect(page.getByRole('button', { name: /^Look back.*taken back by the Crown/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Continue/ })).toHaveCount(0);
+  await begin(page, 'Second try');
+});

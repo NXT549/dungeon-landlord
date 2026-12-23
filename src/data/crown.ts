@@ -1,0 +1,86 @@
+import type { CharterDef, LeaseDef, LeaseId, LenderDef, LenderId, PatronDef, PatronId } from './types';
+
+/** What the Crown will let you be, in order. The first came with the lease, and the last is the point. */
+export const CHARTERS: readonly CharterDef[] = [
+  {
+    name: 'Lease', settlers: 0, standing: 0, fee: 0, stalls: 2,
+    gives: ['Fourteen hexes and the benefit of the doubt'],
+    text: 'You are a tenant. The Crown can have the island back whenever you can’t pay for it.',
+  },
+  {
+    name: 'Village charter', settlers: 14, standing: 0, fee: 200, stalls: 2,
+    gives: ['Sheepfolds, weavers, brewhouses and taverns', 'Caravan yards', 'First improvements', 'Loans from Bardolf & Sons'],
+    text: 'The right to call it a village, and to be taxed as one.',
+  },
+  {
+    name: 'Market charter', settlers: 26, standing: 25, fee: 800, stalls: 3,
+    gives: ['Iron mines and smithies', 'Townhouses and a chapel', 'A counting house, and loans from the Goldsmiths', 'A third market stall', 'Second improvements'],
+    text: 'The right to hold a market on Thursdays. You’ve been holding one all week, but now it’s legal.',
+  },
+  {
+    name: 'Borough charter', settlers: 42, standing: 40, fee: 2500, stalls: 4,
+    gives: ['A fourth market stall', 'Bigger contracts', 'An audience about the Royal Charter'],
+    text: 'A mayor, a seal and a set of keys. The keys don’t open anything. They’re ceremonial.',
+  },
+  {
+    name: 'Royal Charter', settlers: 60, standing: 60, fee: 10_000, stalls: 4,
+    gives: ['The freehold'],
+    text: 'The island, outright and for ever. Nobody can put your rent up but you.',
+  },
+];
+
+export const LENDERS: Record<LenderId, LenderDef> = {
+  abbey: {
+    id: 'abbey', name: 'The Abbey', upTo: 400, rate: 0.03, term: 6, rank: 0,
+    text: 'The brothers don’t charge interest, which would be a sin. They charge a gratitude.',
+  },
+  bardolf: {
+    id: 'bardolf', name: 'Bardolf & Sons', upTo: 1500, rate: 0.05, term: 8, rank: 1,
+    text: 'Quick, friendly, and very interested in where you live.',
+  },
+  goldsmiths: {
+    id: 'goldsmiths', name: 'The Goldsmiths', upTo: 5000, rate: 0.04, term: 10, rank: 2, needs: 'counting',
+    text: 'They only lend to people who don’t need it. A counting house helps you look like one.',
+  },
+};
+export const LENDER_LIST = Object.values(LENDERS);
+
+export const PATRONS: Record<PatronId, PatronDef> = {
+  exchequer: {
+    id: 'exchequer', name: 'The Exchequer', wants: ['grain', 'timber', 'stone', 'cloth', 'tools', 'firewood'],
+    letters: ['The King requires {goods}. He didn’t say what for, and we didn’t like to ask.', 'Kindly supply {goods}, in triplicate.', 'An audit has found us short of {goods}. Nobody is to be told.'],
+  },
+  castellan: {
+    id: 'castellan', name: 'The Castellan', wants: ['stone', 'timber', 'tools', 'ore', 'bread', 'ale'],
+    letters: ['We’re under siege, or will be by spring. Send {goods}.', 'The east wall has become the east slope. We need {goods}.', 'The garrison is out of patience. {goods} would help.'],
+  },
+  abbess: {
+    id: 'abbess', name: 'The Abbess', wants: ['fish', 'bread', 'wool', 'cloth', 'firewood', 'flour'],
+    letters: ['The sisters ask for {goods}, and will remember you in their prayers either way.', 'It has been a cold year for the poor. Please send {goods}.', 'The Bishop is visiting. He’ll expect {goods}, and he’ll count.'],
+  },
+  baron: {
+    id: 'baron', name: 'The Baron', wants: ['ale', 'bread', 'fish', 'cloth', 'tools', 'firewood'],
+    letters: ['One’s daughter is to be married. One needs {goods}.', 'There is to be a feast. Bring {goods}. You aren’t invited.', 'One has made a bet concerning {goods}. Be quick.'],
+  },
+  harbour: {
+    id: 'harbour', name: 'The Harbourmaster', wants: ['timber', 'cloth', 'ale', 'tools', 'grain', 'wool'],
+    letters: ['A ship sails with {goods} aboard, or it doesn’t sail.', 'The last supplier sank. We need {goods}.', 'The tide won’t wait for {goods}, but I’ve asked it to.'],
+  },
+};
+export const PATRON_LIST = Object.values(PATRONS);
+
+export const LEASES: Record<LeaseId, LeaseDef> = {
+  peppercorn: {
+    id: 'peppercorn', name: 'Peppercorn lease', marks: 900, dues: 0.5, fees: 0.75, trouble: 0.5,
+    text: 'More money to start with, half the dues, cheaper charters and a quieter island. For a first colony.',
+  },
+  fair: {
+    id: 'fair', name: 'Fair lease', marks: 600, dues: 1, fees: 1, trouble: 0.7,
+    text: 'The terms everybody gets who doesn’t ask.',
+  },
+  hard: {
+    id: 'hard', name: 'Hard lease', marks: 400, dues: 2, fees: 1.5, trouble: 0.9,
+    text: 'Less money, twice the dues, dearer charters, and something going wrong most seasons.',
+  },
+};
+export const LEASE_LIST = Object.values(LEASES);

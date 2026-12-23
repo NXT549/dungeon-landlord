@@ -1,305 +1,517 @@
-# Dungeon Landlord: design
+# Freehold: design
 
-An idle tycoon that starts as one ale tap and ends as the whole map. Full game: about 8 to 10 hours
-of play. The numbers below are printed from `src/data`; where this and the data disagree, the data
-is right.
+A medieval colony, run at a profit. You hold an island by lease from the Crown. Settle it, feed it, sell what it
+makes, and buy the place outright. That takes five to ten in-game years: an hour or so, with pauses to think.
 
-What's finished, limited or proposed is in [ROADMAP.md](ROADMAP.md); what changed is in [CHANGELOG.md](CHANGELOG.md).
+It took the place of the idle game "Dungeon Landlord", which stays in git history. This was its blueprint before there was
+any code, and has been kept true since. The tables are written from `src/data` by `npm run docs`, and a unit test fails when they're out of
+date. The formulas are kept by hand, so where they and `src/sim` disagree, the code is right.
+
+## Milestones
+
+- [x] 1. Scaffold and legacy cleanup: old game out, an empty shell boots, every check is clean
+- [x] 2. Headless simulation: clock, chains, markets, treasury, loans, caravans, contracts, events, saves, soak tests
+- [x] 3. Playable world: board, placement, construction, jobs, needs
+- [x] 4. Interface: market, trade, contracts, loans, ledger, charts, alerts
+- [x] 5. Balance, cleanup, docs
 
 ## Pillars
 
-1. **Grindy, then not.** Tapping by hand gives way to managers, managers to stewards, and each reign
-   runs through the last one far faster.
-2. **One loop.** Buy, automate, hit a milestone, open the next thing. Every system feeds that.
-3. **Always a next step.** Mort's list names one goal at a time, and in the first half hour something
-   can be bought every minute or so.
-4. **Deadpan.** It's property management. The monsters are staff.
+1. **One loop of money.** Wages go out on payday and come back over your own counter. Profit is whatever the colony
+   makes beyond what it eats, and only outsiders can pay you for that.
+2. **Every price is an argument.** Prices come from stock and flow, never from a script. Sell too much and you've
+   talked it down; run short and you'll pay for it.
+3. **Winter is a cost.** Autumn is cheap and full, winter is short, dark and hungry. Storage, fuel and credit are
+   how you cross it.
+4. **Land is the board.** One building to a hex, so where it stands matters and more land is an investment.
+5. **Deadpan.** The voice is property management. It's a tenancy with sheep.
 
-## The loop
+## Format and look
 
-Tap a bar to fill it and be paid. Buy more of a business to be paid more. Hire its manager and it
-runs itself. Owned counts of 10, 25, 50, 100 (then every 50) are
-milestones that alternately multiply speed by 2 and pay by 2. Getting every business in a
-district to the same milestone multiplies the whole district by 2. A steward (offered once a whole
-district is staffed) buys levels costing under 10% of your gold. Once you've taken 12 regions, all the
-stewards together spend at most a third of what comes in, so there's something left to save for the next.
+- **A hex board beside a ledger.** The colony is a board of 120 hexes, 10 by 12, drawn as cardboard tiles in the sea.
+  Beside it (or below, as tabs, at 820 px and under) is the ledger: Build, People, Trade, Crown, Accounts.
+- **SVG and Preact,** as before. Still layers for land and buildings, and a thin sheet of small moving pieces above
+  them, animated by the browser's compositor.
+- **Mid-century board game:** flat colour, square corners, no outlines or gloss. Light from the left, a darker plane
+  on the right, a hard shadow falling up and to the right, fine engraved lines inside flat shapes. This is the look
+  the owner asked for, so new drawings match the detail of the old ones.
+- **The board turns with the year.** Ground and leaves take their inks from the season: blossom, green, rust, snow.
+- **Ink:** `#22202b` ink, `#fffdf6` paper, `#f6ecd6` cream, `#f2b632` mustard, `#c93a22` tomato (affordable now, or
+  trouble), `#1a6169` teal, `#1f4a3d` baize for the frame. Type is Jost, with tabular figures in tables.
+- Colour never works alone: it comes with a word, an icon or a shape. Everything is drawn in code.
 
-The next level costs `first × growth^owned`. A business pays `revenue × owned × multipliers` each cycle.
+## Modules
 
-## Pacing
+```
+src/data/    content and balance numbers, typed. No logic, no imports from sim
+src/sim/     every rule, pure TypeScript. No DOM, no clock, no Math.random. Runs headless in Node
+src/render/  everything drawn: art/ (inks, textures, goods, portraits), board/ (land, buildings, whatever moves)
+src/ui/      controls: top bar, ledger pages, inspectors, dialogs, charts
+src/app/     glue: game loop, speed, autosave, settings, interface state
+src/audio/   Web Audio synth: effects and music
+tools/       balance bot (sim/), tables for this file (docs.ts), static server, Windows launcher (exe/)
+tests/unit   Vitest, soak tests included; tests/e2e Playwright
+```
 
-Targets, and what the balance bot (`npm run sim`) does on seed 1:
+`src/sim` may import only `src/data`. ESLint and `tsconfig.sim.json` (no DOM library) enforce it. The interface reads
+state and calls `dispatch(sim, action)`, which answers `{ ok: true }` or `{ ok: false, why }` in words for players.
 
-| Milestone | Target | Bot |
-| --- | --- | --- |
-| First manager | about 3 min | 1 min |
-| Town opens | about 12 min | 12 min |
-| Guild opens | about 25 min | 25 min |
-| Dungeon opens | about 40 min | 37 min |
-| Rivals notice you | about 60 min | 54 min |
-| War opens | about 90 min | 1 h 27 |
-| Abdication worth doing | about 2 h | 1 h 47 |
-| Longest wait to buy something, first 30 min | under 90 s | 73 s |
-| Whole map held | 8 to 10 h, 5th to 7th reign | 8 h 16, 6th reign |
+## Time and chance
 
-The bot's reigns lasted 2 h 19, 89 min, 56 min, 40 min, 2 h 02 and then 48 min for the last. They got to 14, 16, 19,
-20, 22 and all 23 regions beyond home. It abdicates when the map has stopped growing for 20 minutes (or after 3 hours)
-and doing so would at least double its Crowns. Seeds 3, 7 and 11 also won in the 6th reign, at 8 h 57, 8 h 38 and
-8 h 51. The last region took about 30 minutes on all four. It never sleeps and taps once a second, so a person's times
-will differ. `tests/unit/wholegame.test.ts` fails if the length leaves the target.
+- **A tick is an hour.** 24 to a day, 12 days to a season, 48 days to a year. 1× is 4 ticks a second, so a day is
+  6 s and a season 72 s. 2× and 3× run more ticks, never longer ones. Pause runs none, and a new game starts paused.
+- **Daylight** is when work happens: 12 hours in spring, 15 in summer, 11 in autumn, 8 in winter.
+- **Each day,** in this order. *Midnight:* markets move, upkeep is paid, interest accrues, debts and deadlines fall
+  due; on the first of a season dues are paid, the accounts are closed and the season's event is drawn. *Dawn:*
+  newcomers arrive, homes and jobs are shared out, caravans call and set off. *Daylight:* every hour things are built
+  and made. *Noon:* standing orders trade. *Eight in the evening:* wages are paid, then settlers pay rent, shop, eat,
+  warm up and make up their minds. Caravans, events and goals are looked at every hour.
+- **Chance** is mulberry32, with a separate stream each for land, people, markets, events, offers and the road, all kept
+  in the save. The same seed and the same actions give the same game, to the last coin.
 
-## Businesses
+## State
 
-### The Leaky Flagon (Inn)
+One plain JSON object, typed and commented in `src/sim/types.ts`:
 
-| Business | First | Cost × | Pays | Every | Opens at earned | Manager |
-| --- | --- | --- | --- | --- | --- | --- |
-| Ale Tap | 8 | 1.14 | 1 | 1 s | start | Brenda, 500 |
-| Stew Pot | 200 | 1.15 | 12 | 4 s | 80 | Gorm, 8.00K |
-| Guest Rooms | 6.00K | 1.16 | 450 | 9 s | 2.50K | Mildred, 150K |
-| Minstrel Stage | 180K | 1.17 | 11.0K | 18 s | 40.0K | Pip, 2.20M |
+| Part | Fields |
+|---|---|
+| The game | `v seed rng tick name lease next count goal broke over won` |
+| The colony | `land[] buildings[] settlers[] gate coin stock wear policy` |
+| Markets | `markets` (stock, flow and drift of each good in each of five markets), `prices` (96 days each), `orders stalls` |
+| The road | `caravans visit nextVisit goodwill` |
+| The Crown | `rank standing gifts contracts nextOffer events coming question` |
+| Money | `loans blacklist ledger` (books for the day, the season and 40 seasons past, and daily charts), `flows pace` |
 
-Steward: Wilbur, 40.0M.
+The runtime wrapper `Sim` adds a plan of the board (what's on each hex, walks to the nearest store, room in the stores)
+and an outbox of events for toasts and sounds. Neither is saved.
 
-### Flagon’s End (Town)
+## The start
 
-| Business | First | Cost × | Pays | Every | Opens at earned | Manager | Inn boost, each |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Market Stalls | 2.00M | 1.13 | 90.0K | 6 s | 5.00M | Nettie, 20.0M | Stew Pot +4% |
-| Smithy | 9.00M | 1.14 | 550K | 10 s | 20.0M | Bram, 100M | Ale Tap +4% |
-| Apothecary | 80.0M | 1.15 | 4.50M | 15 s | 150M | Sister Fennel, 900M | Guest Rooms +4% |
-| Bank | 700M | 1.16 | 130M | 24 s | 900M | Ignatius, 12.0B | whole inn +2% |
+An hour before dawn on the first day of spring: a Hall, a cottage, a woodcutter, eight settlers with 30 marks each, and
+in the store 40 timber, 12 stone, 40 firewood, 72 bread, 24 fish, 4 tools, 2 cloth and 6 ale. That's 12 days of food.
+The lease sets the money, and how hard the Crown is:
 
-Steward: Alderman Puce, 15.0B.
+<!-- table:leases -->
+| Lease | Marks | Dues | Charter fees | Trouble, a season |
+|---|---|---|---|---|
+| Peppercorn lease | 900 | ×0.5 | ×0.75 | 50% |
+| Fair lease | 600 | ×1 | ×1 | 70% |
+| Hard lease | 400 | ×2 | ×1.5 | 90% |
+<!-- /table -->
 
-### The Adventurers’ Guild (Guild)
+## Land
 
-| Business | First | Cost × | Pays | Every | Opens at earned | Manager | Might each |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| Knights | 1.00B | 1.13 | 150M | 8 s | 2.00B | Sir Dudley, 20.0B | 1 |
-| Rogues | 25.0B | 1.14 | 3.00B | 12 s | 30.0B | Vix, 300B | 5 |
-| Clerics | 400B | 1.15 | 50.0B | 18 s | 300B | Brother Ambrose, 5.00T | 25 |
-| Wizards | 6.00T | 1.16 | 700B | 26 s | 3.00T | Magister Yew, 80.0T | 125 |
-| Paladins (perk) | 80.0T | 1.16 | 9.00T | 32 s | 30.0T | Dame Honor, 1.00Qa | 600 |
-| Dragon Slayers (perk) | 20.0Qa | 1.17 | 3.00Qa | 40 s | 30.0Qa | Old Scorch, 300Qa | 3.00K |
+Pointy-top hexes. Terrain is grown from the seed: an island with a mere (small lake) near the middle, hills around a
+mountain, woods, good soil and meadow. The Hall starts on the central meadow with 14 hexes leased: at least 3 of forest,
+2 of good soil, 1 of hills, 4 of meadow, and open ground beside water. `tests/unit` checks 250 seeds for that.
 
-Steward: Old Magda, 20.0T.
+<!-- table:terrain -->
+| Terrain | Deed | Takes |
+|---|---|---|
+| Meadow | 1 | Anything but a woodcutter, quarry, iron mine |
+| Good soil | 1.3 | Anything but a woodcutter, quarry, iron mine |
+| Forest | 1.1 | Woodcutter only |
+| Hills | 1.2 | Anything but a woodcutter, farm, iron mine |
+| Mountain | 1.5 | Iron mine only |
+| Water | Not for sale | Nothing |
+<!-- /table -->
 
-### The Dungeon (Dungeon)
+Farms on meadow yield 65%. Clearing a forest costs 15 marks and gives 12 timber and a meadow.
 
-| Business | First | Cost × | Pays | Every | Opens at earned | Manager | Contract Might | First trap |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| The Cellar | 100B | 1.14 | 12.0B | 10 s | 900B | Snib (all floors) | 20 | 4.00T |
-| Mushroom Flats | 6.00T | 1.15 | 150B | 18 s | 8.00T | Snib (all floors) | 100 | 240T |
-| The Crypt | 300T | 1.16 | 2.00T | 30 s | 80.0T | Snib (all floors) | 500 | 12.0Qa |
-| The Boiler Room | 3.00Qa | 1.17 | 60.0T | 45 s | 1.50Qa | Snib (all floors) | 2.50K | 120Qa |
-| The Waterfront | 100Qa | 1.18 | 1.20Qa | 65 s | 30.0Qa | Snib (all floors) | 10.0K | 4.00Qi |
-| The Penthouse | 4.00Qi | 1.19 | 30.0Qa | 90 s | 700Qa | Snib (all floors) | 40.0K | 160Qi |
+**Deeds.** You can build only on land you lease. A hex next to yours costs `30 × deed × 1.06^(owned − 14)`.
 
+**Cartage.** Output walks to the nearest Hall or storehouse, `d` hexes by land: `max(55%, 100% − 7% × (d − 1))`.
 
+## Goods
 
-## The dungeon and quest board
+<!-- table:goods -->
+| Good | Price | Flow | e | Loads | Guild | Demand by season | Supply by season |
+|---|---|---|---|---|---|---|---|
+| Timber | 3 | 4 | 0.65 | 2 | Builders | 1.2, 1.3, 1, 0.6 | 1, 1, 1, 0.9 |
+| Firewood | 1.5 | 8 | 0.75 | 1 | Builders | 0.9, 0.6, 1.2, 1.9 | 1, 1.1, 1, 0.8 |
+| Stone | 4 | 3 | 0.6 | 3 | Builders | 1.2, 1.3, 1, 0.6 |  |
+| Grain | 1.8 | 7 | 0.75 | 1 | Victuallers |  | 0.7, 0.9, 1.8, 0.6 |
+| Flour | 2.4 | 5 | 0.7 | 1 | Victuallers |  | 0.8, 0.9, 1.5, 0.8 |
+| Bread | 2.5 | 5 | 0.8 | 1 | Victuallers |  | 0.85, 1, 1.35, 0.8 |
+| Fish | 2.5 | 5 | 0.8 | 1 | Victuallers |  | 1.1, 1.25, 1, 0.6 |
+| Ale | 2.8 | 4.3 | 0.65 | 1 | Victuallers | 1, 1.35, 1.1, 0.85 | 0.9, 1, 1.15, 0.95 |
+| Wool | 5 | 2.4 | 0.6 | 1 | Drapers |  | 1.7, 1.1, 0.8, 0.6 |
+| Cloth | 15 | 0.9 | 0.5 | 1 | Drapers | 0.9, 0.7, 1.3, 1.25 |  |
+| Iron ore | 5 | 2.4 | 0.6 | 2 | Smiths |  | 1, 1.2, 1, 0.7 |
+| Tools | 20 | 0.7 | 0.5 | 1 | Smiths | 1.3, 1, 1.1, 0.7 |  |
+<!-- /table -->
 
-A floor's bar only fills while a quest is posted on it. You start with one quest at a time and gain
-one at 6, 30, 90, 220, 500 Renown.
+Price is the usual one. Flow is units a day in a market of size 1, and `e` is how hard the price answers to a shortage.
+Seasons run spring, summer, autumn, winter, and a blank is 1 all year.
 
-- **Public quest:** earns Renown, raises inn pay while it runs, and leaves gear behind that raises
-  Smithy pay (up to 200 pieces, 0.5% each).
-- **Guild contract:** pays 3×, but ties up that floor's Might until recalled.
-- **Traps:** each level adds 25% to its floor.
-- Snib (600B) reposts quests, so floors run themselves.
+The Hall keeps 100 of each good and every storehouse 100 more. A full store stops work.
 
-| Bounty | Gold kept | Renown | Crowd |
-| --- | --- | --- | --- |
-| Stingy | 100% | ×0.3 | ×0.5 |
-| Fair | 80% | ×1 | ×1 |
-| Lavish | 50% | ×3 | ×2 |
+## Buildings
 
-## Rivals
+One to a hex. Marks and materials are paid when it's placed. A site gets through one crew-day a day, plus one for
+each idle settler, up to three.
 
-They notice you at 20.0Qa earned. You can only deal with a region that borders yours. The
-price is `2.00Qa × 3.5^(regions taken)`, times the rival's markup; after 8 regions each
-one multiplies it by 10 instead. Every region held multiplies all pay by 1.3, its terrain adds
-its own bonus, and taking all of a rival's regions multiplies all pay by 2.
+<!-- table:buildings -->
+| Building | Charter | Marks | Materials | Crew-days | Upkeep | Hands | Does |
+|---|---|---|---|---|---|---|---|
+| Hall | From the start |  |  |  | 1 |  | 4 beds, comfort 50; stores 100 of each |
+| Cottage |  | 40 | 10 timber | 2 | 0.2 |  | 4 beds, comfort 60 |
+| Townhouse | Market | 150 | 14 timber, 16 stone, 2 tools | 5 | 0.8 |  | 8 beds, comfort 86 |
+| Storehouse |  | 70 | 16 timber | 3 | 0.6 |  | stores 100 of each |
+| Woodcutter |  | 45 | 4 timber | 2 | 0.5 | 2 | 2 timber per 8 h; 4 firewood per 8 h |
+| Fishery |  | 55 | 8 timber | 2 | 0.5 | 2 | 3 fish per 9 h (1, 1.2, 1, 0.6) |
+| Farm |  | 60 | 6 timber | 2 | 0.5 | 3 | 5 grain per 10 h (0.8, 1.2, 1.9, 0); 3 firewood per 10 h (0, 0, 0, 1) |
+| Sheepfold | Village | 80 | 14 timber | 3 | 0.7 | 2 | 2 wool per 12 h (1.5, 1.2, 0.8, 0.5) |
+| Quarry |  | 80 | 10 timber | 3 | 0.8 | 3 | 2 stone per 9 h; comfort −10 next door |
+| Iron mine | Market | 220 | 24 timber, 6 stone | 6 | 2 | 3 | 2 iron ore per 11 h; comfort −10 next door |
+| Mill |  | 130 | 14 timber, 8 stone | 4 | 1.2 | 2 | 10 grain to 10 flour per 7 h |
+| Bakery |  | 110 | 8 timber, 10 stone | 3 | 1 | 2 | 6 flour, 1 firewood to 10 bread per 8 h |
+| Brewhouse | Village | 150 | 12 timber, 8 stone | 4 | 1.2 | 2 | 6 grain, 1 firewood to 8 ale per 10 h |
+| Weaver’s loft | Village | 160 | 14 timber, 4 stone | 4 | 1.2 | 2 | 3 wool to 2 cloth per 14 h |
+| Smithy | Market | 240 | 10 timber, 18 stone | 5 | 1.8 | 2 | 3 iron ore, 2 firewood to 2 tools per 18 h; comfort −10 next door |
+| Well |  | 35 | 8 stone | 2 | 0.1 |  | comfort +12 within 2, less illness |
+| Tavern | Village | 130 | 14 timber, 6 stone | 4 | 1 | 1 | serves ale within 3 |
+| Chapel | Market | 260 | 12 timber, 28 stone | 7 | 1.2 | 1 | mood +7 within 4 |
+| Market square |  | 90 | 12 timber | 3 | 1 |  | full-sized market, stalls, visiting caravans |
+| Caravan yard | Village | 190 | 20 timber | 4 | 1.5 | 2 | one caravan of 60 loads |
+| Counting house | Market | 480 | 16 timber, 30 stone, 4 tools | 8 | 2.5 | 2 | interest ×0.75, stalls ×1.5, the Goldsmiths |
+<!-- /table -->
 
-| Rival | Leader | Regions | Price × | Strength × | Price war first | Needs |
-| --- | --- | --- | --- | --- | --- | --- |
-| Gilded Goose Company | Mother Plumage | 4 | 2 | 0.7 | no |  |
-| Oddwick Holdings | Baron Oddwick | 4 | 1 | 1 | 25% of the price, 45 s |  |
-| Iron Ladle Guild | Big Hilde | 4 | 0.6 | 1.6 | 50% of the price, 120 s |  |
-| The Night Market | Nobody, officially | 5 | 1 | 1.4 | 30% of the price, 60 s | 250 Renown |
-| Heroes’ Union | Kevin | 6 | 1.5 | 2.2 | 100% of the price, 180 s | 25.0K Might |
+Workplaces and stores improve twice, for 90% of their price and 60% of their crew-days each time: one more hand and 12%
+more output, or 60 more of each good, or 30 more loads. Upkeep goes up by half each time. The first improvement takes a
+village charter and the second a market charter. Pulling something down gives back half its materials and a quarter of
+its marks, or everything if it was never finished. Mending costs 40% of the price.
 
-| Terrain | Holding one | Regions |
-| --- | --- | --- |
-| meadow | The town earns 50% more. | Oddwick, Tollbridge, Banner Downs |
-| farm | The inn earns double. | Butterby, Henfield, Valour |
-| forest | The dungeon earns 50% more. | Gloomwood, Murmurwood, Sable Hollow |
-| mountain | The Smithy earns triple. | Anvil Pass, Cinder Deep, Highkeep |
-| hills | The guild earns 50% more. | Pennyworth, Ladleford, The Old Crown |
-| marsh | The Apothecary earns triple. | Pondside, Lanternmarsh |
-| coast | The Bank earns double. | Saltlick Quay, Duskport, Eel Harbour, Glory Coast |
-| snow | Businesses cost 5% less. | Frostgate, Whitefell |
+**Neighbours** make a workplace faster, for each hex beside it:
 
-## War
+<!-- table:neighbours -->
+| Building | Beside | Each | At most |
+|---|---|---|---|
+| Woodcutter | Forest | +10% | +40% |
+| Fishery | Water, past the first | +12% | +36% |
+| Farm | Good soil | +8% | +24% |
+| Sheepfold | Open ground | +8% | +40% |
+| Quarry | Hills | +10% | +30% |
+| Quarry | Mountain | +10% | +30% |
+| Iron mine | Mountain | +10% | +30% |
+| Iron mine | Hills | +10% | +30% |
+| Mill | Farm | +10% | +30% |
+| Bakery | Mill | +10% | +10% |
+| Brewhouse | Water | +10% | +10% |
+<!-- /table -->
 
-Opens at 10.0Qi earned. Send some of your free Might at a bordering region with a tactic:
-**Charge** beats sneak, **Sneak** beats siege, **Siege** beats charge.
+## Work
 
-- Defence is `8.00K × 1.2^taken` (×1.4 past 8), times the rival's strength.
-- The winning tactic counts ×1.5. Odds are `a^3 / (a^3 + d^3)`, shown before you commit. Scouts
-  are right 70% of the time.
-- A march costs 10% of the buyout price and lasts 30 to 90 s. 20% of a winning army
-  comes back hurt, 50% of a beaten one; Might heals over a few minutes.
-- Raids come every 10 minutes or so, faster the more you've attacked (never under 3), with
-  90 s warning. Defending your own ground counts ×1.2. Marshal Brunhild (20.0Qi) gives the orders for you.
-- Home can't be taken, nobody raids while you're away, and you can't go bankrupt.
+Every daylight hour each staffed workplace gains worker-hours:
 
-## Abdication
+`Σ hands (0.6 + 0.5 × mood) × (1 + 0.2 × skill) × season × site × cartage × level × tools × events`
 
-A reign is worth `14 × (earned / 10.0Sx)^0.25` Crowns, and you can abdicate from 20
-(about 41.6Sx earned). Everything goes except Crowns, perks, achievements and counters.
-Each Crown ever earned adds 0.5% to all pay, spent or not.
+- Seasons are in the table of buildings.
+- Skill grows from 0 to 1 over 48 days in the same trade, and starts again in a new one.
+- Without tools in the store everyone works at 80%. Working wears out one tool per 40 worker-days.
+- A batch takes its inputs when it starts and gives its output when its hours are done. It won't start without room.
 
-| Perk | Crowns | Gives | Needs |
-| --- | --- | --- | --- |
-| A Full Purse | 5 | Start each reign with 1M gold. |  |
-| The Staff Stay On | 10 | Start with all four inn managers. |  |
-| Night Watch | 15 | The businesses earn 80% while you’re away, not 60%. |  |
-| The Long Nap | 25 | Time away counts for 24 hours, not 8. |  |
-| Paladins | 30 | A new class joins the guild, worth a great deal of Might. |  |
-| The Town Remembers | 40 | Start with all four town managers. | The Staff Stay On |
-| A Foothold | 60 | Start each reign already holding Pondside and Butterby. |  |
-| Snib for Life | 80 | Start with the quest clerk. |  |
-| Old Comrades | 100 | Start with all the guild’s managers. | The Town Remembers |
-| Old Money | 200 | Everything earns triple. |  |
-| Veterans | 150 | The guild’s Might counts for half as much again. |  |
-| Dragon Slayers | 200 | A second new class, worth more Might still. | Paladins |
-| A Name That Haggles | 500 | Regions and campaigns cost half. |  |
-| Dynasty | 1,200 | Everything earns five times as much. | Old Money |
-| Living Legends | 1,800 | The guild’s Might counts double. | Veterans |
+At usual prices a worker adds about 9 to 14 marks a day and is paid 5, before upkeep, winter and bad temper.
 
-Holding all 24 regions at once is the ending ("Crowned"). Play can continue.
+## Settlers
 
-## Achievements
+Each has a name, a face, a purse, a home, a job, a skill, a coat, and food, warmth and mood from 0 to 100.
 
-Kept across reigns, each adding 2% to all pay.
+| Need | A day's worth | Going without |
+|---|---|---|
+| Food | 1 bread or fish, or 1.5 grain as gruel | −22, against +25 when fed |
+| Warmth | firewood 0.25, 0.1, 0.35, 0.8 by season; half as much again if homeless | −10, 0, −14, −30 by season, against +20 |
+| Shelter | the comfort of their home, wells and neighbours included | 0 |
+| Clothes | 1 cloth per 40 days, 24 in winter | 30% more firewood, mood −5 |
 
-| Achievement | How |
-| --- | --- |
-| Delegation | Hire your first manager. |
-| Repetitive Strain | Tap 1,000 times, all told. |
-| Middle Management | Hire a steward. |
-| Paperwork | Hire the quest clerk. |
-| A Lot of Taps | Own 500 Ale Taps. |
-| Word Gets Round | Reach 500 Renown in one reign. |
-| Top Floor | Open the penthouse. |
-| A Proper Army | Muster 100,000 Might. |
-| Friendly Takeover | Hold a region that used to be somebody else’s. |
-| Out of Business | Take every region a rival has. |
-| Hostile Takeover | Win ten attacks, all told. |
-| Not Today | See off ten raids, all told. |
-| Chain of Command | Hire a marshal. |
-| Early Retirement | Abdicate. |
-| Serial Retiree | Abdicate three times. |
-| Hat Collection | Earn 1,000 Crowns, all told. |
-| Landlord of All | Hold the whole map at once. |
+They buy from your store at the local price, times your **provisions** policy (full, half or free). If you're out,
+they buy from the merchants, and the money leaves. Out of money, they run up a **slate** of up to 20 marks with you,
+and it comes out of their wages.
 
-## Improvements
+**Mood** moves a quarter of the way each day towards `28 × food + 20 × warmth + 20 × shelter` (as shares of 100), plus
+`4 × (wage − 5)` up to ±14, minus `10 × (rent − 0.4)`, plus tavern and ale 8, chapel 7, two kinds of food 4, and
+minus unpaid 14, idle 8, slate 6, gruel 6, ill 6, no coat 5, plus 5 for half-price provisions or 9 for free ones, and
+whatever is going on.
 
-44 one-off upgrades, bought again each reign.
+**Coming and going.** `pull = (mood − 40) / 60 + 0.08 × (wage − 5) + 0.06 × vacancies (to 0.3) − 0.12 × jobless + 0.12 ×
+charter`. Each day `0.5 × pull × min(1, free beds / 3)` of a settler arrives. After six days under 25 mood somebody
+leaves, and so does anyone without a job who has gone two nights without supper because their credit has run out: a tenth
+of the colony a day at most. From the second day with nothing in them, or frozen, a settler has a 60% chance a day of
+leaving instead, and on the fourth they die of it. A death puts the colony in mourning: mood −5 for 6 days.
 
-| Upgrade | Where | Cost | Does |
-| --- | --- | --- | --- |
-| Elbow Grease | inn | 120 | Tapping a bar pushes it twice as far. |
-| Bigger Tankards | inn | 1.20K | Ale Taps earn double. |
-| Actual Meat | inn | 12.0K | Stew Pots earn double. |
-| A New Sign | inn | 100K | The whole inn earns double. |
-| Less Water in It | inn | 60.0K | Ale Taps earn triple. |
-| Sheets | inn | 180K | Guest Rooms earn double. |
-| A Second Ladle | inn | 700K | Stew Pots earn double. |
-| Both Hands | inn | 150K | Tapping a bar pushes it twice as far again. |
-| A Tuned Lute | inn | 2.50M | The Minstrel Stage earns double. |
-| A Second Storey | inn | 25.0M | The whole inn earns double. |
-| One Rat per Bed | inn | 9.00M | Guest Rooms earn double. |
-| A Second Song | inn | 400M | The Minstrel Stage earns double. |
-| Mildly Famous | inn | 1.50B | The whole inn earns double. |
-| Brass Pumps | inn | 900M | Ale Taps earn double again. |
-| The Bigger Cauldron | inn | 5.00B | Stew Pots earn double again. |
-| Pillows | inn | 20.0B | Guest Rooms earn double again. |
-| Encores | inn | 80.0B | The Minstrel Stage earns double again. |
-| A Coaching Stop | inn | 250B | The whole inn earns double. |
-| An Actual Licence | inn | 2.00T | The whole inn earns double. |
-| Striped Awnings | town | 25.0M | Market Stalls earn double. |
-| Working Bellows | town | 80.0M | The Smithy earns double. |
-| Clean Jars | town | 600M | The Apothecary earns double. |
-| Honest Scales | town | 600M | Market Stalls earn triple. |
-| A Vault Door | town | 6.00B | The Bank earns double. |
-| An Apprentice | town | 2.00B | The Smithy earns triple. |
-| A Town Charter | town | 15.0B | The whole town earns double. |
-| Premium Leeches | town | 25.0B | The Apothecary earns triple. |
-| Compound Interest | town | 120B | The Bank earns double. |
-| Town Walls | town | 500B | The whole town earns double. |
-| Whetstones | guild | 12.0B | Knights earn double. |
-| Company Lockpicks | guild | 200B | Rogues earn double. |
-| Better Candles | guild | 3.00T | Clerics earn double. |
-| Pointier Hats | guild | 50.0T | Wizards earn double. |
-| A Dental Plan | guild | 1.00T | The whole guild earns double. |
-| Morning Drill | war | 1.00Qi | The guild’s Might counts for 25% more. |
-| Field Surgeons | war | 8.00Qi | The hurt recover twice as fast. |
-| Better Spies | war | 100Qi | Scouts are right 90% of the time. |
-| Matching Banners | war | 10.0Sx | The guild’s Might counts for 50% more. |
-| Enormous War Horn | war | 1.00Sp | The guild’s Might counts for 50% more. |
-| A Bigger Noticeboard | dungeon | 8.00T | One more quest at a time. |
-| Atmospheric Torches | dungeon | 60.0T | The whole dungeon earns double. |
-| Good Cheese | dungeon | 30.0T | The Cellar earns triple. |
-| Premium Compost | dungeon | 500T | Mushroom Flats earn triple. |
-| A Glossy Brochure | dungeon | 5.00Qa | The whole dungeon earns double. |
+**Illness.** 0.4% a day, 1.6% if cold or hungry, half as likely by a well. It lasts four days, without work or wages.
 
-## Away
+**Jobs.** You set how many hands each workplace wants; idle settlers fill the places, best-suited first, and
+workplaces marked "first pick" go first. You can also give any settler any job by name.
 
-Managed businesses and quests earn 60% while you're away, for up to 8 hours (perks raise both).
-Campaigns and price wars finish, stewards don't shop, and no raids start. On return you see the gold,
-Renown, regions taken and who is now willing to sell.
+## Markets
 
-## Look and sound
+Your market and four towns run on one engine. For each good a market has a stock `S`, a normal stock
+`N = flow × 6 days`, and a price:
 
-A mid-century property board game, printed by somebody who enjoyed it. The kingdom is the board, drawn in
-SVG, with flat wooden pieces on it: little houses, rooks for the rivals' seats, pawns for travellers. Every
-region has its own countryside and a landmark with a line of small print, and your own patch fills up as the
-business grows: barrels by the door, washing on the line, a new wing on the inn. Tapping a building opens its
-books. Each business is a title deed, with its name on a patterned band, a picture of the wares at work, a
-green house for each milestone and a red hotel for every fifth. Prices are printed on tickets. The title screen
-is the lid of the box, with the staff turning up one by one to be on it.
+`price = usual × local bias × clamp((N / S)^e, 0.4, 2.5)`, with `e` from 0.5 (cloth) to 0.8 (bread)
 
-Mustard top bar, deep teal table, tomato for whatever you can press now. Flat colour, square corners, no gloss,
-no outlines on the art, light always from the left, and fine engraved lines for tiles, timber, cloth and crops.
-Type is Jost, a Futura revival. Portraits are drawn on canvas. Sounds are synthesised: a coin for what you
-pour yourself, a thump for buying, fanfares for milestones and the ending, drums for a march, a horn
-for a raid.
+Each midnight merchants bring and buy, more or less as the price suggests. With `r` the clamped part above:
 
-The music is a parlour trio that never plays the same piece twice: vibraphone, lute and double bass, with a brush.
-Each piece has its own key, pace and two tunes, and lasts a minute or two: introduction, verse, verse again with small
-changes, middle, verse, ending, then a few bars of silence. During a campaign or a raid the same tune turns minor,
-drops an octave and gains a drum, from the next phrase.
+`in = flow × season × events × r^0.8`, `out = flow × season × events × r^−0.8`, each nudged by a slow random drift
+
+- **Buying or selling** walks along the curve: the bill is the area under the price between the stock before and
+  after, so a big sale costs itself money and splitting it gains nothing. Merchants keep 5% each way.
+- **Your market's size** is `(0.8 + settlers / 40) × (1 − 3 × toll)`, and 45% of that until there's a Market square.
+  Each stall let to a guild adds 60% to its goods. A market takes a few days to grow into a new size.
+- **Standing orders** per good: keep so many, sell the rest at noon while the price is over 70% of usual, or buy up to
+  that many while it's under 150%.
+- The last 96 days of every price are kept, and that's what the charts draw.
+
+<!-- table:towns -->
+| Town | Days away | Size | Cheap | Dear |
+|---|---|---|---|---|
+| Ashby Fen | 2 | 2 | grain 0.65, flour 0.7, bread 0.8, ale 0.85 | stone 1.5, timber 1.35, tools 1.3, firewood 1.3, cloth 1.15 |
+| Cragfast | 3 | 2 | iron ore 0.6, stone 0.65, tools 0.85 | bread 1.5, ale 1.5, flour 1.45, fish 1.4, grain 1.4, cloth 1.2, firewood 1.15 |
+| Wether Down | 3 | 1.8 | wool 0.6, cloth 0.85 | firewood 1.5, tools 1.35, bread 1.35, timber 1.35, grain 1.25, ale 1.2, fish 1.2 |
+| Merrowport | 4 | 3.2 | fish 0.55 | timber 1.5, cloth 1.45, tools 1.4, iron ore 1.35, ale 1.3, stone 1.2, wool 1.2 |
+<!-- /table -->
+
+**Your caravans** carry 60 loads to a town, sell along its curve, buy what you listed with the takings and any coin
+you sent, and walk back. Duty is 12% less 0.1% per point of goodwill, which starts at 20 and grows by one for every 60
+marks traded. The road costs 4 marks a day, takes 1.4 times as long in winter, and 4 trips in 100 are robbed of 40%
+unless you pay 15 for guards. A repeating caravan waits for 60% of its load.
+
+**Their caravans** call every 10 to 16 days if you have a square, `1 / (1 − 3 × tariff)` times as long between visits and
+half as long again in winter. They stay three days with `40 + settlers` loads. They trade with your merchants wherever
+the price gap beats the tariff and 10% carriage, and with you at their own prices, 10% carriage each way.
+
+## Money
+
+| In | Out |
+|---|---|
+| Sales to settlers, to merchants, abroad | Wages |
+| Contracts and goals | Upkeep |
+| Rent | Goods bought |
+| Toll on merchants' sales | Haulage and guards |
+| Tariff on visiting caravans | Interest |
+| Stalls, 2 a day each | Crown dues, war tax, penalties |
+
+<!-- table:policies -->
+| Policy | From | To | Starts at |
+|---|---|---|---|
+| Wage, a day | 2 | 10 | 5 |
+| Rent, a settler a day | 0 | 2 | 0.4 |
+| Toll on merchants’ sales | 0% | 25% | 5% |
+| Tariff on visiting caravans | 0% | 30% | 8% |
+| Provisions, against the market price | free | full | full |
+<!-- /table -->
+
+- **Operating profit** is the two columns. Building, land, charters and loans are shown apart, as investment.
+- **What a workplace clears** in a day is what it makes, less what goes into it, both at your own market's prices, less
+  wages and upkeep. Every workplace's file, the People page and the Build page show it.
+- **Toll** shrinks trade by three times its rate, so it earns most near 17% and costs you prices well before that.
+- **Crown dues** are `2 × hexes × (1 + 0.25 × charter) × lease` each season.
+- **Net worth** is coin, goods at local prices, goods and coin on the road, buildings at 60% and deeds at 80% of cost,
+  less debts.
+
+**Loans** compound: every midnight what's owed is multiplied by `(1 + rate)^(1/12)`, so the rate is what a season costs.
+You can't owe more than half your net worth, or 300 if that's more.
+
+<!-- table:lenders -->
+| Lender | Up to | A season | Term | Needs |
+|---|---|---|---|---|
+| The Abbey | 400 | 3% | 6 seasons |  |
+| Bardolf & Sons | 1,500 | 5% | 8 seasons | Village |
+| The Goldsmiths | 5,000 | 4% | 10 seasons | Market, Counting house |
+<!-- /table -->
+
+A loan not repaid by its day is taken from the treasury. If that isn't enough the bailiffs take goods at 60% of their
+price, standing drops 15, nobody lends for 4 seasons, and what's left puts the treasury below zero.
+
+**Insolvency.** Below zero, nothing can be built or bought and wages stop. The overdraft costs 0.5% a day. After 12
+days in a row the Crown takes the lease back.
+
+## Crown, contracts and charters
+
+**Standing** runs from 0 to 100 and starts at 20. A contract kept is worth 4 to 8, a season's dues paid 1, a gift at
+court 5 for 100 marks, half as much again each time. A contract broken costs 8, a loan defaulted on 15.
+
+**Contracts** come from the Exchequer and four patrons, every 5 to 10 days, and an offer stays open for 6. Three can be
+signed at once. They ask for goods worth `(60 + 12 × settlers) × 0.7 to 1.6`, and 1.4 times that for a borough, within
+12 to 24 days, for 1.35 to 1.85 times the usual price, more with more standing. Goods can be handed over in parts. Late
+means no pay, a penalty of 35% of the reward, and lost standing.
+
+<!-- table:charters -->
+| Charter | Settlers | Standing | Fee | Gives |
+|---|---|---|---|---|
+| Lease |  |  |  | Fourteen hexes and the benefit of the doubt |
+| Village charter | 14 |  | 200 | Sheepfolds, weavers, brewhouses and taverns. Caravan yards. First improvements. Loans from Bardolf & Sons |
+| Market charter | 26 | 25 | 800 | Iron mines and smithies. Townhouses and a chapel. A counting house, and loans from the Goldsmiths. A third market stall. Second improvements |
+| Borough charter | 42 | 40 | 2,500 | A fourth market stall. Bigger contracts. An audience about the Royal Charter |
+| Royal Charter | 60 | 60 | 10,000 | The freehold |
+<!-- /table -->
+
+The lease multiplies the fees.
+
+**Winning:** buy the Royal Charter, or be worth 30,000 marks and be called a Merchant Prince. You can play on.
+**Losing:** 12 days insolvent, or nobody left.
+
+## Seasons and shocks
+
+After the first two seasons, each may bring one of these: 50%, 70% or 90% of them do, depending on the lease. Which one
+goes by weight, and the day is drawn in advance. Those with a choice wait three days for an answer, then take the first.
+
+<!-- table:events -->
+| Event | Weight | When | Days | Does |
+|---|---|---|---|---|
+| Bumper harvest | 3 | summer, autumn | 12 | Farms grow half as much again for 12 days. So do everyone else’s, so grain is cheap everywhere. |
+| Harsh winter | 6 | winter | 10 | Homes burn 60% more firewood for 10 days. Roads are slower, the mere is freezing over, and firewood is dear. |
+| Dry spell | 3 | summer | 12 | Farms grow half as much for 12 days, and grain is dear everywhere. Ale is selling well. |
+| War tax | 3 | any season, from year 2 | 16 | The King is having a war and would like you to contribute. Tools, ore and bread are dear for 16 days. **Pay it:** Hand over 8% of what the colony is worth. **Decline:** Keep the money and lose 15 standing. The King has a long memory, and a list. |
+| Plague | 2 | any season, from year 2 | 10 | A fifth of the colony is ill already. It lasts 10 days, and spreads. **Close the gates:** It spreads half as fast. For 10 days no caravan and no settler comes or goes. **Carry on:** Trade as usual. More will fall ill, and somebody may not get up. |
+| Trade embargo | 3 | any season, from year 2 | 18 | One town has closed its gates to foreign trade for 18 days. What it usually sells is dearer everywhere else. |
+| Bandits on the road | 3 | spring, summer, autumn | 12 | For 12 days, 30 caravans in 100 are robbed unless they have guards. |
+| Murrain | 2 | spring, autumn | 12 | The sheep are unwell. Sheepfolds give 40% of the usual wool for 12 days, and everyone else’s do the same, so wool is dear. |
+| Fire | 2 | any season |  | One building, never the Hall, is shut until it’s mended |
+| Royal wedding | 3 | any season | 12 | The whole kingdom needs a new coat and a drink. Cloth and ale are dear everywhere for 12 days. |
+| Charter fair | 3 | summer | 8 | Eight days of stalls, visitors and a bear. Your market gets through 60% more, and everyone is in a better mood. |
+| Refugees | 3 | any season, from year 2 |  | Five people are at the gate with everything they own, which is each other. **Let them in:** Five more settlers, beds or no beds. The Crown approves: 3 standing. **Send them on:** Nothing changes, except what people say about you. Mood falls for a while. |
+<!-- /table -->
+
+## Guidance
+
+A list of goals leads through the game, one at a time, each with a small payment:
+
+<!-- table:goals -->
+| Goal | Pays |
+|---|---|
+| Find something to eat | 30 |
+| Plant something | 30 |
+| Make up some beds | 30 |
+| Sell something | 20 |
+| Open a market | 50 |
+| Let a stall | 30 |
+| Leave instructions | 30 |
+| Cut some stone | 40 |
+| Lay in firewood | 40 |
+| Bake 50 loaves | 80 |
+| Do the Crown a favour | 60 |
+| Buy some land | 40 |
+| Become a village | 80 |
+| See out a winter | 80 |
+| Improve something | 60 |
+| Send a caravan | 80 |
+| Weave 20 cloths | 100 |
+| Open a tavern | 100 |
+| Become a market town | 200 |
+| Forge 20 tools | 200 |
+| Become a borough | 400 |
+| Buy the freehold |  |
+<!-- /table -->
+
+**Alerts** are worked out from the state, never stored: food and firewood in days, money that won't last the season at
+the rate it's going, idle hands, short-handed or starved workplaces, full stores, homeless settlers, people who can't pay
+for supper, deadlines, debts due, insolvency. Each one opens the page that fixes it. Every number with parts has a tooltip
+built from the same lines the rule used, so the two can't disagree.
+
+## Interface
+
+The clock, the treasury and four figures (food, fuel, beds, mood) run along the top. The board fills the left, with
+alerts in its corner. The ledger is on the right, five pages of it, or a file on whatever was last pressed. At 820 px
+and under, the board is a sixth tab and files come up from the bottom. On a phone held sideways the tabs run down the
+left, the top bar is one line, and files open at the right. The ledger's pages are laid out by the ledger's own width, not
+the window's, and nothing you'd press goes under a notch.
+
+| Page | What's on it |
+|---|---|
+| Build | Every building, in groups: what it costs, what it clears in a day, what it needs, and why not if it can't be had |
+| People | Hands at each workplace, what each one clears, who goes first, wages, rent and provisions; everybody's file and job |
+| Trade | The market: stock, pace, price and a month of its history for each good, buying, selling, standing orders, stalls, tolls. Towns: prices up the road, loading a caravan, where it's got to |
+| Crown | Letters and contracts, standing, dues, gifts, the next charter and the other way to win |
+| Accounts | Profit and loss by day or season, seasons side by side, the balance sheet, five charts, three lenders |
+
+- **Building.** Pick a building and the board is pencilled with what it would make on every hex it could go on. A click
+  puts it there; a tap shows it first and a button confirms. If nothing in the lease will take one, the board shows the
+  ground that would, what each deed costs, and which to buy first to get there.
+- **Files.** Press a building, a hex or a settler for everything about them, and everything you can do to them.
+- **Tickets.** Anything that costs or pays marks is a ticket with the sum on it. It's tomato red when it can be had now,
+  and otherwise says why not when it's pressed.
+- **Charts** are drawn from the histories in the save. One axis each, never more than two lines, told apart by a key as
+  well as a colour (`#00809c` and `#c93a22`, checked for colour blindness). A finger, a mouse or the arrow keys read any
+  day, and the same figures are in a table underneath.
+- **Keys.** Space pauses; 1, 2 and 3 set the speed; B, P, T, C and A turn to a page; ? explains; Escape puts away.
+  On the board the arrows move a cursor, Enter presses, and + − 0 zoom.
+
+## Balance
+
+Settled by playing whole games headless, with players of different kinds. `npm run sim -- 12 9 fair bot` does it again:
+how many games, how many years, which lease, and who plays.
+
+| Who | Peppercorn | Fair | Hard |
+|---|---|---|---|
+| `bot`, somebody who can play: 12 games of 9 years | All 12 buy the freehold, in year 4 to 7 | All 12, in year 5 to 7 | All 12, in year 6 to 9 |
+| `steward`, somebody who only does what the list says: 12 games of 8 years | All 12 buy the freehold, in year 6 or 7 | 10 do, in year 6 to 8, and the other 2 have a borough | All 12 have a borough, and none the freehold yet |
+| `nobody`: 8 games of 6 years | Deserted in year 2 or 3 | Deserted in year 1 to 3 | Deserted, or broke, in year 1 or 2 |
+
+- **The opening.** There's food for 12 days, and nobody leaves before the 14th even if nothing is done. Somebody following
+  the list has a village early in year 2, five minutes in at 1×. On the fair lease something happens nearly every
+  day of the first hundred, and never less than once in six.
+- **The list is a way to win, not the best one.** It's slower than thinking for yourself by a year or two. Given longer, the
+  other two on the fair lease buy the freehold in years 9 and 10, and four of the six tried on the hard one do by year 12.
+  When the list gave bad advice, the people who took it starved, so the soak tests now play by it.
+- **No policy wins at its limit.** Wages of 4 or 5 beat both 3, which nobody will work for, and 7, which nobody can
+  afford. Rent of 1 beats 0 and 2. Free provisions lost 2 games out of 4. Tolls and tariffs hardly matter to a
+  colony that sells most of what it makes itself.
+- **Carelessness loses.** Spending every mark as it comes in, or building nothing but cottages, is over by early in
+  year 2.
+
+## Saves
+
+Browser storage under `freehold.`: `save`, `save.backup` (every five minutes) and `settings`. A save is an envelope
+of game id, version, time and state. Version 1 has no history to migrate, but the steps are there: older versions run
+through migrations, missing fields are filled in, and newer or foreign files are refused with a reason. A damaged save
+falls back to the backup, and the damaged text is kept aside. Codes start `FH1:`. Old `dungeon-landlord2.` saves are
+neither read nor deleted.
 
 ## Decisions
 
-Choices that look odd until you know the reason. Add to this when you make one.
-Reasons marked * were worked out from the code afterwards, not written down at the time.
+1. **A new name.** "Freehold" says what winning means. The repository, package and web address keep theirs, because
+   the deploy depends on them.
+2. **Stay on the existing stack, with no new dependencies.** Preact and SVG drew the old kingdom map at a good frame
+   rate, and the whole economy costs less than a millisecond a tick.
+3. **Hexes, one building each.** Bigger pieces show more detail and make thumb-sized targets, and neighbours become a
+   real decision. The cost is fewer buildings, which improvements make up for.
+4. **An hour is the smallest thing that happens.** Production needs no finer steps, so years of play can be tested in
+   seconds.
+5. **One market engine for home and abroad.** Arbitrage, shortages, seasons, stalls and caravans are all changes to the
+   same stock, so they affect each other without special cases.
+6. **Settlers are people, not a number.** Up to a hundred or so is cheap to run, and wages, slates and moods only make
+   sense one purse at a time.
+7. **You set how many hands a workplace wants,** and settlers fill the places. Assigning everyone by name after every
+   arrival would be a chore; it's still possible.
+8. **The company store.** Settlers spend their wages with you, so feeding them well is good business as well as good
+   manners. It's also historically what happened.
+9. **Overdrafts, then a clock.** Going below zero is a warning with twelve days on it, not an instant loss.
+10. **The lease is the difficulty.** It changes the money you start with, the dues, the price of charters and how often
+    things go wrong. The rules stay the same, so what you learn on one lease holds on the others.
+11. **Hunger drives people out before it kills them.** An early version of the rule killed the whole colony on one
+    night. Now most leave first, one bad week can be recovered from, and a death means something.
+12. **Tables in this file are generated,** because the balance pass was going to change half of them.
+13. **Work stays on `claude/laughing-brown-70vr1j`,** the branch this session was given, instead of a new
+    `feat/` one. It isn't `main`, which publishes to players on every push.
+14. **The steward can load a caravan,** a few loads at a time, by whatever gains most over staying at home. The interface
+    and the balance bot use the same rule, so the button is as good as the bot, and a player who thinks ahead can
+    still beat it: it only knows today's prices.
+15. **Charts share two inks.** More lines on one plot would need a legend to be readable, so a good is compared with
+    one town at a time.
+16. **A lost colony can be looked back at,** and its backup opened, but it doesn't stand in the way of a new one.
+17. **People come for work, not only for beds.** Spare beds used to go on bringing people there was nothing for. They ran
+    out of credit and starved beside a full store. Now idle people put newcomers off, and whoever runs out of credit
+    leaves.
+18. **The steward's list is tested by somebody who does nothing else.** That's how it came to open as many jobs as it
+    makes up beds, teach standing orders before the stores fill, and say what to do about money at the end.
+19. **Say whether a thing pays.** A colony could go broke by adding farms to a market with too much grain in it, and
+    nothing on the screen said so until the treasury was empty. Every workplace now says what it clears, and there's a
+    warning while there's still a season's money left.
+20. **Tools last 40 worker-days, not 30.** At 30 every kind of player spent half of the first two years without any, a
+    fifth slower, before anybody could make or afford them.
+21. **There's no such thing as nowhere to put it.** Choosing a building that nothing in the lease would take used to say
+    "Choose a hex" over a board with none to choose. Now it shows what to buy, and which deed first if it's further off.
 
-| Decision | Why |
-| --- | --- |
-| Rebuilt as a new game rather than extending version 1 * | The loop changed entirely, from building rooms to automating businesses, so its rules and saves had nothing to carry over |
-| Production is worked out from the time passed, never cycle by cycle | A night away costs the same to calculate as a second |
-| Randomness is seeded and stored in the save | The same state and actions always play out the same way, so tests and the bot can be trusted |
-| Stewards only buy what costs under 10% of your gold | You can still save up for something yourself |
-| After 12 regions, stewards spend at most a third of what comes in | By then everything is cheap next to a region, and they spent the lot: two hours of waiting for the last one. Limiting them from the start brought war half an hour early |
-| Spending Crowns doesn't lower their bonus * | A perk is never a step backwards |
-| Regions past the eighth cost far more | It keeps the whole map out of reach of a single reign. Starting later but steeper left most of the difficulty in the last two |
-| Crowns come quickly but add little each | The game gets its length from more reigns that each gain ground. Raising prices, or only weakening Crowns, added hours of waiting at a map that had stopped growing |
-| No raids while you're away, home can't be taken, and you can't go bankrupt * | Nobody should come back to a loss they couldn't have prevented |
-| Regions given by a perk don't raise the next price * | Otherwise A Foothold would be a penalty |
-| The music is composed as it plays, not looped | People leave the game running for hours, and any loop short enough to write would grate. No files, either |
-| Everything is drawn in code | No image files, no network calls, and the Windows program stays under 1 MB |
-| The map is a still picture with small moving pieces on top | Redrawing it took nearly all of a slow phone's processor |
+**Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

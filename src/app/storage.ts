@@ -1,12 +1,14 @@
 /**
- * localStorage, carefully. Storage can be full, disabled (private browsing) or shared with other games
- * on the same host (itch.io), so every key is prefixed and every call is wrapped.
+ * localStorage, carefully. Storage can be full, disabled (private browsing) or shared with other games on the same
+ * host (itch.io), so every key is prefixed and every call is wrapped.
  */
-// Not the first game's prefix, so its save is left exactly where it was.
-const PREFIX = 'dungeon-landlord2.';
+// Not the prefix of either older game, so their saves are left exactly where they were.
+const PREFIX = 'freehold.';
 export const KEYS = {
   save: `${PREFIX}save`,
   backup: `${PREFIX}save.backup`,
+  /** A save that wouldn't open, kept in case somebody can mend it. */
+  damaged: `${PREFIX}save.damaged`,
   settings: `${PREFIX}settings`,
 } as const;
 

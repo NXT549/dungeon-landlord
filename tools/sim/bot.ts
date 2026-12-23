@@ -1,308 +1,351 @@
 /**
- * A player who plays sensibly but not perfectly: pours whatever is idle, buys whatever pays for itself
- * fastest, and saves up for managers. Used to check pacing, not to find the best strategy.
+ * A player who reads the tooltips. It feeds people, lays in firewood, builds whatever pays best on the ground it has,
+ * and sells what's left over. It isn't clever, so a person should do at least as well: that's what makes it useful for
+ * judging the balance. The soak tests play with it too.
  */
-import { BUSINESSES, B, CLERK, LAYERS, MARSHAL, PERKS, REGIONS, rivalDef } from '../../src/data';
-import { dispatch } from '../../src/sim/actions';
-import { costOf, freeMight, isOpen, managed, might, owned, payout, cycleSeconds, rateOf, nextMilestone } from '../../src/sim/business';
-import { newGame } from '../../src/sim/create';
-import { refreshMods } from '../../src/sim/mods';
-import { openUpgrades } from '../../src/sim/progress';
-import { questSlots, trapCost } from '../../src/sim/quests';
-import { stewardReady } from '../../src/sim/steward';
-import { feeOf, holdingOut, holds, priceOf, reachable, rivalsOpen, snub } from '../../src/sim/rivals';
-import { abdicate, buyPerk, canAbdicate, crownsFor } from '../../src/sim/prestige';
-import { step } from '../../src/sim/step';
-import { counterTo, likelyStance, marchCost, odds, warOpen } from '../../src/sim/war';
-import type { Quest, Sim } from '../../src/sim/types';
+import { B, BUILDABLE, BUILDINGS, CHARTERS, GOODS, GOOD_LIST, TOWN_LIST, type BuildingId, type Bundle, type GoodId, type LenderId } from '../../src/data';
+import {
+  allowed, atWork, beds, canBorrow, canBuyDeed, canImprove, canPetition, canPlace, canSend, charterFee, clamp, daysLeft, deedPrice, dispatch, entries, fits, foodDays,
+  freeBeds, going, hasSquare, haul, homeSize, idle, NEXT, now, offer, offers, open, outFrom, places, priceOf, priceToBuild, quote, recipeOf, signed, siting, steps,
+  suggest, usualPrice, vacancies, visitPays, warTax, within,
+} from '../../src/sim';
+import type { Building, Policy, Sim, TripPlan } from '../../src/sim';
 
-export interface Event {
+const average = (n: readonly number[]): number => n.reduce((a, b) => a + b, 0) / n.length;
+const HEXES = B.COLS * B.ROWS;
+
+/** What a workplace makes and uses on an ordinary day, taking one season with another. */
+function yearly(sim: Sim, what: BuildingId, at: number, recipe: number, hands: number, boost = 1): { makes: Bundle; uses: Bundle } {
+  const r = BUILDINGS[what].recipes![recipe]!;
+  const hours = average(B.DAYLIGHT.map((h, s) => h * (r.season?.[s] ?? 1)));
+  const batches = (hands * 0.93 * siting(sim, what, at) * haul(sim, at) * boost * hours) / r.hours;
+  const by = (b: Bundle = {}): Bundle => Object.fromEntries(entries(b).map(([g, n]) => [g, n * batches]));
+  return { makes: by(r.makes), uses: by(r.uses) };
+}
+
+type Budget = Record<GoodId, { made: number; used: number }>;
+
+/** Each good after whatever it's made from. */
+const TIERS: BuildingId[] = ['woodcutter', 'fishery', 'farm', 'sheepfold', 'quarry', 'mine', 'mill', 'brewhouse', 'weaver', 'smithy', 'bakery'];
+
+/** What's made and used in a day by the colony at full stretch, sites included, taking the chains from the bottom up. */
+function budget(sim: Sim): Budget {
+  const sum = Object.fromEntries(GOOD_LIST.map((g) => [g.id, { made: 0, used: 0 }])) as Budget;
+  for (const what of TIERS) {
+    for (const b of sim.s.buildings) {
+      if (b.what !== what) continue;
+      const { makes, uses } = yearly(sim, what, b.at, b.recipe, Math.max(places(b), BUILDINGS[what].hands), 1 + B.IMPROVE * Math.max(0, b.level - 1));
+      // It can't work faster than its supplies come in.
+      const fed = Math.min(1, ...entries(uses).map(([g, n]) => Math.max(0, sum[g].made - sum[g].used) / n));
+      for (const [g, n] of entries(makes)) sum[g].made += n * fed;
+      for (const [g, n] of entries(uses)) sum[g].used += n * fed;
+    }
+  }
+  const n = sim.s.settlers.length;
+  sum.bread.used += n * 0.6;
+  sum.fish.used += n * 0.4;
+  sum.firewood.used += n * average(B.FUEL);
+  sum.cloth.used += n / 36;
+  sum.tools.used += n / 32;
+  if (sim.s.buildings.some((b) => b.what === 'tavern')) sum.ale.used += n * B.ALE;
+  return sum;
+}
+
+/** What the merchants and the road will take in a day without the price falling through the floor. */
+function appetite(sim: Sim, g: GoodId): number {
+  const home = GOODS[g].flow * homeSize(sim) * 0.6;
+  const yards = sim.s.buildings.filter((b) => b.what === 'yard' && open(b)).length;
+  const abroad = GOODS[g].price / GOODS[g].loads >= 2.5 ? (yards * 60) / 9 / 3 / GOODS[g].loads : 0;
+  return home + abroad;
+}
+
+interface Site {
+  what: BuildingId;
   at: number;
-  what: string;
+  /** Marks a day, less a fortieth of what it costs, for each hand. */
+  gain: number;
+  /** What the deed would cost, if it isn't in the lease yet. */
+  deed: number;
 }
 
-export interface Report {
-  events: Event[];
-  /** Income and total earnings, once a minute. */
-  samples: { at: number; rate: number; earned: number; might: number; renown: number; regions: number }[];
-  /** Longest wait between two purchases, in seconds, in the first `window` seconds. */
-  longestGap: number;
-  gapAt: number;
-  purchases: number;
-  /** Each reign given up: when, how long it was, and where it got to. */
-  reigns: { at: number; minutes: number; regions: number; crowns: number; total: number }[];
-  sim: Sim;
-}
+const HEX_LIST = Array.from({ length: HEXES }, (_, at) => at);
+const free = (sim: Sim, what: BuildingId): number[] => HEX_LIST.filter((at) => fits(sim, what, at).ok);
+/** Hexes for sale that it would stand on, too. */
+const buyable = (sim: Sim, what: BuildingId): number[] => {
+  const { land } = sim.s;
+  return HEX_LIST.filter((at) => {
+    if (land[at]!.own || !BUILDINGS[what].terrain.includes(land[at]!.t) || !NEXT[at]!.some((n) => land[n]!.own)) return false;
+    return !BUILDINGS[what].beside || NEXT[at]!.some((n) => land[n]!.t === BUILDINGS[what].beside);
+  });
+};
+const cost = (what: BuildingId): number => {
+  const { marks, goods } = priceToBuild(what);
+  return marks + entries(goods).reduce((n, [g, q]) => n + q * GOODS[g].price, 0);
+};
 
-/**
- * How the bot fills the noticeboard: contracts on the best floors while it has the Might, and one
- * public quest for as long as there are still slots to earn with Renown.
- */
-function allocation(sim: Sim): Record<string, Quest> {
-  const kept = sim.s.run.quests;
-  sim.s.run.quests = {};
-  const floors = BUSINESSES.filter((b) => b.floor && owned(sim, b.id) > 0).sort((a, b) => payout(sim, b) / cycleSeconds(sim, b) - payout(sim, a) / cycleSeconds(sim, a));
-  sim.s.run.quests = kept;
-  let slots = questSlots(sim);
-  // Whoever is hurt or out on a campaign can’t take a contract.
-  let spare = might(sim) - sim.s.run.wounded - (sim.s.run.war?.might ?? 0);
-  const out: Record<string, Quest> = {};
-  // The Night Market only deals with the well known.
-  const famous = rivalDef('night').needs as { renown: number };
-  const wantsRenown = slots < 1 + B.questSlots.length || (rivalsOpen(sim) && sim.s.run.renown < famous.renown);
-  if (wantsRenown && floors.length > 0) {
-    const pick = slots > 1 ? floors.pop()! : floors.shift()!;
-    out[pick.id] = { kind: 'public', bounty: 'fair' };
-    slots--;
-  }
-  for (const b of floors) {
-    if (slots <= 0) break;
-    const contract = spare >= b.floor!.might;
-    if (contract) spare -= b.floor!.might;
-    out[b.id] = { kind: contract ? 'contract' : 'public', bounty: 'stingy' };
-    slots--;
-  }
-  return out;
-}
-
-/** Gold a second the bot expects, counting idle bars it keeps pouring and quests it keeps posting. */
-function income(sim: Sim): number {
-  const kept = sim.s.run.quests;
-  sim.s.run.quests = allocation(sim);
-  let total = 0;
-  for (const b of BUSINESSES) {
-    if (owned(sim, b.id) === 0 || (b.floor && !sim.s.run.quests[b.id])) continue;
-    // By hand, a bar pays once a cycle but never more than once a second.
-    total += managed(sim, b.id) ? rateOf(sim, b) : payout(sim, b) / Math.max(1, cycleSeconds(sim, b));
-  }
-  sim.s.run.quests = kept;
-  return total;
-}
-
-/** Posts and recalls until the board matches the plan. */
-function mindTheBoard(sim: Sim): void {
-  const plan = allocation(sim);
-  for (const [id, quest] of Object.entries(sim.s.run.quests)) if (plan[id]?.kind !== quest.kind) dispatch(sim, { do: 'recall', floor: id });
-  for (const [id, quest] of Object.entries(plan)) if (!sim.s.run.quests[id]) dispatch(sim, { do: 'quest', floor: id, ...quest });
-}
-
-type Choice = { cost: number; wait: number; value: number; buy: () => boolean; label?: string; /** Not worth saving for: only on offer with the gold in hand. */ cash: boolean };
-
-/** What income would be if something changed, without keeping the change. */
-function gainFrom(sim: Sim, change: () => () => void): number {
-  const before = income(sim);
-  const undo = change();
-  refreshMods(sim);
-  const after = income(sim);
-  undo();
-  refreshMods(sim);
-  return Math.max(0, after - before);
-}
-
-/** Everything `weigh` looks at apart from gold. While this is the same, so are its answers. */
-function situation(sim: Sim): string {
-  const { run, meta } = sim.s;
-  const fought = Object.entries(run.stats).filter(([k]) => k.startsWith('fought.'));
-  return JSON.stringify([
-    run.n, run.owned, run.managers, run.upgrades, run.stewards, run.renown, Math.min(run.gear, B.gearMax), run.quests, run.traps, run.clerk,
-    run.regions, run.willing, run.priceWar?.region, run.war?.region, run.war?.might, run.wounded, run.marshal, Object.keys(run.unlocked).length,
-    fought, meta.crowns, meta.perks.length, meta.achievements.length,
-  ]);
-}
-
-const weighed = new WeakMap<Sim, { key: string; perSecond: number; list: Choice[] }>();
-
-/** What's on offer. Weighing it all up is slow, so it's only done again when something has changed. */
-function choices(sim: Sim): Choice[] {
-  const key = situation(sim);
-  let known = weighed.get(sim);
-  if (known?.key !== key) {
-    const perSecond = Math.max(0.5, income(sim));
-    known = { key, perSecond, list: weigh(sim, perSecond) };
-    weighed.set(sim, known);
-  }
-  for (const c of known.list) c.wait = Math.max(0, c.cost - sim.s.run.gold) / known.perSecond;
-  return known.list.filter((c) => !c.cash || c.cost <= sim.s.run.gold);
-}
-
-function weigh(sim: Sim, perSecond: number): Choice[] {
-  const out: Choice[] = [];
-  const wait = (cost: number): number => Math.max(0, cost - sim.s.run.gold) / perSecond;
-  const add = (cost: number, value: number, buy: () => boolean, label?: string, cash = false): void => {
-    out.push({ cost, wait: wait(cost), value, buy, label, cash });
-  };
-  const run = sim.s.run;
-  const withOwned = (id: string, n: number) => (): (() => void) => {
-    const have = owned(sim, id);
-    run.owned[id] = have + n;
-    return () => {
-      run.owned[id] = have;
-    };
-  };
-  for (const b of BUSINESSES) {
-    if (!isOpen(sim, b.id)) continue;
-    const have = owned(sim, b.id);
-    add(costOf(sim, b.id, 1), gainFrom(sim, withOwned(b.id, 1)), () => dispatch(sim, { do: 'buy', biz: b.id, mode: 1 }).ok, have === 0 ? `First ${b.name}` : undefined);
-    const toMark = nextMilestone(have) - have;
-    if (toMark > 1) add(costOf(sim, b.id, toMark), gainFrom(sim, withOwned(b.id, toMark)), () => dispatch(sim, { do: 'buy', biz: b.id, mode: 'next' }).ok, undefined, true);
-    const boss = b.manager;
-    if (boss && !managed(sim, b.id) && have > 0) {
-      // A manager is worth the bar it frees up: more the longer the game has gone on.
-      add(boss.cost, rateOf(sim, b) * 1.5 + boss.cost / 150, () => dispatch(sim, { do: 'hire', biz: b.id }).ok, `Hired ${boss.name}`);
-    }
-    if (b.floor && have > 0) {
-      const trapped = (): (() => void) => {
-        const level = run.traps[b.id] ?? 0;
-        run.traps[b.id] = level + 1;
-        return () => {
-          run.traps[b.id] = level;
-        };
-      };
-      add(trapCost(sim, b), gainFrom(sim, trapped), () => dispatch(sim, { do: 'trap', floor: b.id }).ok);
-    }
-  }
-  for (const l of LAYERS) {
-    const who = l.steward;
-    if (!who || run.stewards[l.id] !== undefined || !stewardReady(sim, l.id)) continue;
-    // Worth it for the clicking it saves.
-    add(who.cost, who.cost / 120, () => dispatch(sim, { do: 'steward', layer: l.id }).ok, `Hired ${who.name}`);
-  }
-  if (!run.clerk && Object.keys(run.quests).length > 0) add(CLERK.cost, CLERK.cost / 90, () => dispatch(sim, { do: 'clerk' }).ok, `Hired ${CLERK.name}`);
-  if (rivalsOpen(sim)) {
-    for (const r of REGIONS) {
-      if (holds(sim, r.id) || !reachable(sim, r.id) || snub(sim, r.owner)) continue;
-      const war = holdingOut(sim, r.id);
-      if (war && run.priceWar) continue;
-      const taken = (): (() => void) => {
-        run.regions.push(r.id);
-        return () => void run.regions.pop();
-      };
-      const price = priceOf(sim, r.id) + (war ? feeOf(sim, r.id) : 0);
-      add(price, gainFrom(sim, taken), () => dispatch(sim, { do: war ? 'pricewar' : 'buyout', region: r.id }).ok, war ? undefined : `Bought ${r.name}`);
-    }
-  }
-  if (warOpen(sim)) {
-    if (!run.marshal) add(MARSHAL.cost, MARSHAL.cost / 120, () => dispatch(sim, { do: 'marshal' }).ok, `Hired ${MARSHAL.name}`);
-    if (!run.war) {
-      // Everyone fit, called in from their contracts if need be.
-      const fit = Math.floor(might(sim) - run.wounded);
-      for (const r of REGIONS) {
-        if (holds(sim, r.id) || !reachable(sim, r.id) || run.priceWar?.region === r.id) continue;
-        const tactic = counterTo(likelyStance(sim, r.id));
-        const p = odds(sim, r.id, fit, tactic);
-        if (p < 0.75) continue;
-        const taken = (): (() => void) => {
-          run.regions.push(r.id);
-          return () => void run.regions.pop();
-        };
-        add(
-          marchCost(sim, r.id),
-          gainFrom(sim, taken) * p,
-          () => {
-            for (const [id, q] of Object.entries(run.quests)) if (q.kind === 'contract') dispatch(sim, { do: 'recall', floor: id });
-            return dispatch(sim, { do: 'attack', region: r.id, might: freeMight(sim), tactic }).ok;
-          },
-        );
+/** The best workplace to put up next, on ground that's held or could be bought. */
+function nextWork(sim: Sim): Site | null {
+  const now = budget(sim);
+  let best: Site | null = null;
+  const feed = now.bread.made + now.fish.made - (now.bread.used + now.fish.used);
+  for (const def of BUILDABLE) {
+    if (!def.recipes || !allowed(sim, def.id).ok) continue;
+    for (const at of [...free(sim, def.id), ...buyable(sim, def.id)]) {
+      const deed = sim.s.land[at]!.own ? 0 : deedPrice(sim, at);
+      for (const recipe of def.pick ? def.recipes.keys() : [0]) {
+        const { makes, uses } = yearly(sim, def.id, at, recipe, def.hands);
+        let gain = -def.upkeep - (cost(def.id) + deed) / 40;
+        for (const [g, n] of entries(makes)) {
+          const spare = now[g].made - now[g].used;
+          // What the colony is short of is worth more than a price: it's the difference between having it and not.
+          const own = Math.min(n, Math.max(0, -spare));
+          const sold = Math.min(n - own, Math.max(0, appetite(sim, g) - Math.max(0, spare)));
+          const urgent = (g === 'bread' || g === 'fish') && feed < 1 ? 1.8 : 1.15;
+          gain += usualPrice('home', g) * (own * urgent + sold * 0.8 + (n - own - sold) * 0.25);
+        }
+        // Bought in, its supplies come out of the same small market it would sell to.
+        for (const [g, n] of entries(uses)) {
+          const own = Math.min(n, Math.max(0, now[g].made - now[g].used));
+          const bought = Math.min(n - own, appetite(sim, g));
+          gain -= usualPrice('home', g) * (own * 0.6 + bought * 1.25 + (n - own - bought) * 2);
+        }
+        gain /= def.hands;
+        if (!best || gain > best.gain) best = { what: def.id, at, gain, deed };
       }
     }
   }
-  for (const u of openUpgrades(sim)) {
-    const gain = gainFrom(sim, () => {
-      run.upgrades.push(u.id);
-      return () => void run.upgrades.pop();
-    });
-    // Tapping harder doesn't show up as income, but anyone would buy it.
-    const tapping = u.effects.some((e) => e.stat === 'tap') ? u.cost / 60 : 0;
-    const arming = u.layer === 'war' ? u.cost / 100 : 0;
-    add(u.cost, gain + tapping + arming, () => dispatch(sim, { do: 'upgrade', id: u.id }).ok, `Upgrade ${u.name}`);
-  }
-  return out;
+  return best;
 }
 
-export function play(seed: number, minutes: number, window = 30 * 60, abdicating = false): Report {
-  const sim = newGame(seed);
-  sim.live = false;
-  const events: Event[] = [];
-  const seen = new Set<string>();
-  const note = (at: number, what: string): void => {
-    if (seen.has(what)) return;
-    seen.add(what);
-    events.push({ at, what });
+/** Somewhere for a building nobody works the land with: near the others, on ground that's good for nothing else. */
+export function plot(sim: Sim, what: BuildingId): number | undefined {
+  const { land, buildings } = sim.s;
+  const homes = buildings.filter((b) => BUILDINGS[b.what].beds);
+  const works = buildings.filter((b) => BUILDINGS[b.what].recipes);
+  const near = (at: number, list: Building[]): number => average([...list.map((b) => steps(b.at, at)), 1]);
+  const score = (at: number): number => {
+    let n = land[at]!.t === 'meadow' ? 0 : land[at]!.t === 'soil' ? 3 : 2;
+    n += within(at, 1).filter((x) => land[x]!.t === 'water').length * 0.5;
+    if (what === 'storehouse') return n + near(at, works) * 1.5 - Math.min(3, sim.plan.walk[at]!) * 2;
+    if (BUILDINGS[what].beds) n += within(at, 1).filter((x) => sim.plan.at[x] && BUILDINGS[sim.plan.at[x].what].nuisance).length * 2;
+    const reach = BUILDINGS[what].reach;
+    if (reach) return n - homes.filter((b) => steps(b.at, at) <= reach).length * 3;
+    return n + near(at, homes);
   };
-  let last = 0;
-  let longestGap = 0;
-  let gapAt = 0;
-  let purchases = 0;
-  const samples: Report['samples'] = [];
-  /** Everything ever bought, by the player or a steward. */
-  const bought = (): number => {
-    const r = sim.s.run;
-    return Object.values(r.owned).reduce((a, b) => a + b, 0) + r.managers.length + r.upgrades.length + Object.keys(r.stewards).length + Object.values(r.traps).reduce((a, b) => a + b, 0) + Number(r.clerk) + r.regions.length + (r.stats.pricewars ?? 0) + (r.stats.attacks ?? 0);
-  };
-  let have = bought();
-  let lost = 0;
-  const reigns: Report['reigns'] = [];
-  let reignStart = 0;
-  let most = 0;
-  let grewAt = 0;
-  for (let second = 0; second < minutes * 60; second++) {
-    // One tap a second on each idle bar, and a few extra on the first while everything is still by hand.
-    for (const b of BUSINESSES) {
-      if (b.floor || managed(sim, b.id) || owned(sim, b.id) === 0 || sim.s.run.timers[b.id] !== undefined) continue;
-      dispatch(sim, { do: 'tap', biz: b.id });
-    }
-    const raid = sim.s.run.raid;
-    if (raid && raid.stance === null) dispatch(sim, { do: 'defend', tactic: counterTo(likelyStance(sim, raid.region)) });
-    mindTheBoard(sim);
-    step(sim, B.TPS);
-    // Buy the best thing (payback plus the wait for it), for as long as it's affordable.
-    for (let i = 0; i < 40; i++) {
-      const best = choices(sim).sort((a, b) => a.wait + a.cost / Math.max(1e-9, a.value) - (b.wait + b.cost / Math.max(1e-9, b.value)))[0];
-      if (!best || best.cost > sim.s.run.gold || !best.buy()) break;
-      purchases++;
-      if (best.label) note(second, best.label);
-    }
-    if (bought() > have) {
-      have = bought();
-      if (second <= window && second - last > longestGap) {
-        longestGap = second - last;
-        gapAt = second;
-      }
-      last = second;
-    }
-    if (rivalsOpen(sim)) note(second, 'Rivals notice you');
-    if (warOpen(sim)) note(second, 'War opens');
-    for (const id of sim.s.run.regions) if ((sim.s.run.stats[`fought.${id}`] ?? 0) > 0) note(second, `Conquered ${id}`);
-    if ((sim.s.run.stats.raided ?? 0) > lost) {
-      lost = sim.s.run.stats.raided!;
-      note(second, `Lost a region (${lost})`);
-    }
-    for (const mark of [1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e20, 1e22, 1e24, 1e26]) if (sim.s.run.earned >= mark) note(second, `Earned ${mark}`);
-    for (const l of LAYERS) if (stewardReady(sim, l.id)) note(second, `${l.name} runs itself`);
-    if (sim.s.meta.crowned !== null) note(second, `Crowned in reign ${sim.s.run.n}`);
-    if (sim.s.run.regions.length > most) {
-      most = sim.s.run.regions.length;
-      grewAt = second;
-    }
-    // Give it up once the map stops growing, or the reign has dragged on, if it would at least double the Crowns.
-    if (abdicating && sim.s.meta.crowned === null && canAbdicate(sim)) {
-      const gain = crownsFor(sim.s.run.earned);
-      const stalled = second - grewAt > 20 * 60;
-      const long = second - reignStart > 3 * 3600;
-      if ((stalled || long) && gain >= Math.max(B.crownsToAbdicate, sim.s.meta.crowns)) {
-        reigns.push({ at: second, minutes: Math.round((second - reignStart) / 60), regions: sim.s.run.regions.length, crowns: gain, total: sim.s.meta.crowns + gain });
-        abdicate(sim);
-        // Perks, in the order a sensible player would want them.
-        for (const p of PERKS) buyPerk(sim, p.id);
-        reignStart = second;
-        grewAt = second;
-        most = sim.s.run.regions.length;
-        have = bought();
-      }
-    }
-    if (second % 60 === 0) samples.push({ at: second, rate: income(sim), earned: sim.s.run.earned, might: might(sim), renown: sim.s.run.renown, regions: sim.s.run.regions.length });
-    // Holding the whole map is the end of the game.
-    if (abdicating && sim.s.meta.crowned !== null) break;
+  return free(sim, what).sort((a, b) => score(a) - score(b))[0];
+}
+
+export const has = (sim: Sim, what: BuildingId): number => sim.s.buildings.filter((b) => b.what === what).length;
+
+/** Buys in whatever a building is short of, as long as it isn't silly money, and puts it up. */
+export function put(sim: Sim, what: BuildingId, at: number | undefined, keep: number): boolean {
+  if (at === undefined || !allowed(sim, what).ok) return false;
+  const { marks, goods } = priceToBuild(what);
+  if (sim.s.coin < marks + keep) return false;
+  for (const [g, n] of entries(goods)) {
+    const short = Math.ceil(n - sim.s.stock[g]);
+    if (short > 0 && (priceOf(sim, 'home', g) > usualPrice('home', g) * 1.8 || !dispatch(sim, { t: 'buy', good: g, qty: short }).ok)) return false;
   }
-  return { events, samples, longestGap, gapAt, purchases, reigns, sim };
+  return canPlace(sim, what, at).ok && dispatch(sim, { t: 'place', what, at }).ok;
+}
+
+/** Puts hands where they earn something: nobody works at a glut, or waits for a delivery that isn't coming. */
+function staff(sim: Sim): void {
+  const { s } = sim;
+  for (const b of s.buildings) {
+    const r = recipeOf(sim, b);
+    const most = places(b);
+    if (!r || most === 0) continue;
+    const glut = entries(r.makes).every(([g]) => s.stock[g] > Math.max(24, keeps(sim, g) * 1.6) && priceOf(sim, 'home', g) < usualPrice('home', g) * 0.76);
+    const inputs = entries(r.uses ?? {});
+    // One pair of hands gets through this many batches a day; more than that and they're waiting about.
+    const each = (B.DAYLIGHT[now(sim)] * 0.95) / r.hours;
+    const feeds = inputs.length ? Math.min(...inputs.map(([g, n]) => (s.stock[g] / 6 + s.pace[g].made) / n)) : Infinity;
+    const want = glut ? 0 : clamp(Math.ceil(feeds / each), 0, most);
+    if (want !== b.want) dispatch(sim, { t: 'hands', id: b.id, want });
+  }
+}
+
+/** How much of each good to hang on to. */
+function keeps(sim: Sim, g: GoodId): number {
+  const n = sim.s.settlers.length;
+  const { room } = sim.plan;
+  const season = now(sim);
+  const uses = sim.s.buildings.reduce((sum, b) => sum + (b.level > 0 ? (recipeOf(sim, b)?.uses?.[g] ?? 0) : 0), 0);
+  const promised = signed(sim).reduce((sum, c) => sum + (c.good === g ? c.qty - c.done : 0), 0);
+  const base: Partial<Record<GoodId, number>> = {
+    bread: n * 6, fish: n * 6, grain: 10, flour: 10, timber: 34, stone: 26, tools: 3 + n / 12, cloth: 2 + n / 20, ale: n * 1.5,
+    // Enough to be through the winter by the time it starts.
+    firewood: n * (season === 3 ? 6 : season === 2 ? 11 : season === 1 ? 7 : 3),
+  };
+  return Math.min(room * 0.9, Math.ceil((base[g] ?? 0) + uses * 4 + promised));
+}
+
+function orders(sim: Sim): void {
+  for (const { id: g } of GOOD_LIST) {
+    const need = g === 'bread' || g === 'fish' ? foodDays(sim) < 5 : g === 'firewood' || g === 'tools' || g === 'cloth';
+    dispatch(sim, { t: 'order', good: g, order: { keep: keeps(sim, g), sell: true, buy: need && sim.s.coin > 80 } });
+  }
+}
+
+/** Runs one errand abroad with whatever is dearest there and spare here. */
+export function caravans(sim: Sim): void {
+  for (const yard of sim.s.buildings) {
+    if (yard.what !== 'yard' || !open(yard) || outFrom(sim, yard.id) || atWork(sim, yard.id).length < BUILDINGS.yard.hands) continue;
+    let best: { plan: TripPlan; profit: number } | null = null;
+    const kept = Object.fromEntries(GOOD_LIST.map((g) => [g.id, keeps(sim, g.id) * 0.6]));
+    for (const town of TOWN_LIST) {
+      const { load, buy } = suggest(sim, yard, town.id, 0, (g) => kept[g]!);
+      const plan: TripPlan = { town: town.id, load, buy, purse: 0, guards: going(sim, 'bandits'), repeat: false };
+      if (!entries(load).length || !canSend(sim, yard, plan).ok) continue;
+      const q = quote(sim, plan);
+      const profit = q.profit / q.days;
+      if (q.profit > 25 && (!best || profit > best.profit)) best = { plan, profit };
+    }
+    if (best) dispatch(sim, { t: 'send', yard: yard.id, plan: best.plan });
+  }
+}
+
+function contracts(sim: Sim): void {
+  const per = budget(sim);
+  for (const c of offers(sim)) {
+    const spare = Math.max(0, per[c.good].made - per[c.good].used) * 0.8 * c.days + Math.max(0, sim.s.stock[c.good] - keeps(sim, c.good) * 0.4);
+    // What can't be made can be bought, if the reward covers it at a poor price.
+    const short = Math.max(0, c.qty - spare);
+    const worth = c.reward - short * usualPrice('home', c.good) * 1.6;
+    if (signed(sim).length < 3 && (short === 0 || (worth > c.reward * 0.25 && short < c.qty * 0.5))) dispatch(sim, { t: 'sign', id: c.id });
+  }
+  for (const c of signed(sim)) {
+    const left = c.qty - c.done;
+    if (sim.s.stock[c.good] >= left) dispatch(sim, { t: 'deliver', id: c.id, qty: left });
+    else if (daysLeft(sim, c.until) <= 4 && sim.s.coin > 100) {
+      dispatch(sim, { t: 'buy', good: c.good, qty: Math.ceil(Math.min(left - sim.s.stock[c.good], left / 3)) });
+      dispatch(sim, { t: 'deliver', id: c.id, qty: left });
+    }
+  }
+}
+
+function visitors(sim: Sim): void {
+  const v = sim.s.visit;
+  if (!v) return;
+  for (const { id: g } of GOOD_LIST) {
+    const spare = Math.floor(sim.s.stock[g] - keeps(sim, g) * 0.7);
+    if (spare >= 2 && visitPays(sim, v, g, spare) > usualPrice('home', g) * spare * 0.95) dispatch(sim, { t: 'sellVisit', good: g, qty: spare });
+  }
+}
+
+function money(sim: Sim, borrows: boolean): void {
+  const { s } = sim;
+  const wages = s.settlers.length * s.policy.wage;
+  for (const l of s.loans) if (s.coin > l.owed + wages * 6 || daysLeft(sim, l.due) < 10) dispatch(sim, { t: 'repay', id: l.id, amount: Math.max(0, Math.min(l.owed, s.coin - wages * 2)) });
+  if (!borrows || s.coin > 250) return;
+  for (const id of ['abbey', 'bardolf', 'goldsmiths'] as LenderId[]) {
+    const amount = Math.min(offer(sim, id), id === 'abbey' ? 400 : 1000);
+    if (amount >= 100 && canBorrow(sim, id, amount).ok) return void dispatch(sim, { t: 'borrow', lender: id, amount });
+  }
+}
+
+export interface Habits {
+  borrows?: boolean;
+  /** Policies to stick to, whatever happens. */
+  policy?: Partial<Policy>;
+}
+
+/** A morning's decisions. Call it once a day, after dawn. */
+export function play(sim: Sim, { borrows = true, policy }: Habits = {}): void {
+  const { s } = sim;
+  if (s.over) return;
+  if (s.question) dispatch(sim, { t: 'answer', choice: s.question.id === 'tax' && s.coin < warTax(sim) + 100 ? 1 : s.question.id === 'refugees' && foodDays(sim) < 6 ? 1 : 0 });
+  if (canPetition(sim).ok && (s.coin > charterFee(sim, s.rank + 1) + s.settlers.length * 25 || s.rank === 3)) dispatch(sim, { t: 'charter' });
+
+  for (const b of s.buildings) {
+    if (b.hurt && b.todo === 0) dispatch(sim, { t: 'mend', id: b.id });
+    // Firewood when it's wanted, timber the rest of the time, and one hut always on each once there are two.
+    if (b.what === 'woodcutter') {
+      const cutters = s.buildings.filter((x) => x.what === 'woodcutter');
+      const cold = s.stock.firewood < keeps(sim, 'firewood');
+      const recipe = cutters.length > 1 ? cutters.indexOf(b) % 2 : cold && s.stock.timber > 16 ? 1 : 0;
+      if (b.recipe !== recipe) dispatch(sim, { t: 'recipe', id: b.id, recipe });
+    }
+  }
+  if (hasSquare(sim)) {
+    const guilds = ['victuallers', 'drapers', 'smiths', 'builders'] as const;
+    s.stalls.forEach((g, n) => g ?? dispatch(sim, { t: 'stall', n, guild: guilds[n % 4]! }));
+  }
+  const rich = s.coin > 600 + s.settlers.length * 30;
+  dispatch(sim, { t: 'policy', set: policy ?? { wage: rich ? 6 : 5 } });
+
+  staff(sim);
+  orders(sim);
+  contracts(sim);
+  visitors(sim);
+  caravans(sim);
+  money(sim, borrows);
+  build(sim);
+}
+
+function build(sim: Sim): void {
+  const { s } = sim;
+  const n = s.settlers.length;
+  const wages = n * s.policy.wage;
+  const saving = canPetitionSoon(sim) ? charterFee(sim, s.rank + 1) : 0;
+  const keep = Math.max(30, wages * (now(sim) === 2 ? 4 : 2.5)) + saving;
+  if (s.buildings.filter((b) => b.todo > 0).length >= 2 + Math.floor(n / 15)) return;
+
+  if (has(sim, 'fishery') === 0 && put(sim, 'fishery', bestFor(sim, 'fishery'), 0)) return;
+  if (has(sim, 'market') === 0 && has(sim, 'farm') > 0 && put(sim, 'market', plot(sim, 'market'), keep)) return;
+  // Bread needs all three, so it's worth nothing until the last one opens.
+  const chain = (['farm', 'mill', 'bakery'] as const).find((x) => has(sim, x) === 0);
+  if (chain && (chain === 'farm' || has(sim, 'market') > 0) && put(sim, chain, bestFor(sim, chain), keep * 0.5)) return;
+  if (s.rank >= 1 && has(sim, 'yard') === 0 && n >= 14 && put(sim, 'yard', plot(sim, 'yard'), keep)) return;
+  if (has(sim, 'well') < n / 20 && n >= 10 && put(sim, 'well', plot(sim, 'well'), keep)) return;
+  if (s.rank >= 1 && has(sim, 'tavern') < n / 45 && n >= 18 && put(sim, 'tavern', plot(sim, 'tavern'), keep)) return;
+  if (s.rank >= 2 && has(sim, 'chapel') < n / 60 && put(sim, 'chapel', plot(sim, 'chapel'), keep)) return;
+  if (s.rank >= 2 && has(sim, 'counting') === 0 && n >= 30 && put(sim, 'counting', plot(sim, 'counting'), keep + 200)) return;
+  if (s.rank >= 1 && has(sim, 'yard') < Math.floor(n / 22) && put(sim, 'yard', plot(sim, 'yard'), keep)) return;
+  const fullest = Math.max(...GOOD_LIST.map((g) => s.stock[g.id])) / sim.plan.room;
+  if (fullest > 0.85 && has(sim, 'storehouse') < 1 + n / 14 && put(sim, 'storehouse', plot(sim, 'storehouse'), keep)) return;
+
+  const hands = idle(sim).length;
+  const jobs = vacancies(sim) + s.buildings.reduce((m, b) => m + (b.level === 0 ? BUILDINGS[b.what].hands : 0), 0);
+  const coming = s.buildings.reduce((m, b) => m + (b.level === 0 ? (BUILDINGS[b.what].beds ?? 0) : 0), 0);
+  if (jobs < Math.max(2, hands + 1)) {
+    const site = nextWork(sim);
+    // Somebody with nothing to do still has to eat, so nearly anything is better than idling.
+    if (site && site.gain > (hands > 0 ? 1.5 : 4)) {
+      if (site.deed > 0 && s.coin > site.deed + cost(site.what) + keep) dispatch(sim, { t: 'deed', at: site.at });
+      if (put(sim, site.what, site.at, keep)) return;
+    }
+  }
+  if (freeBeds(sim) + coming < 4 && foodDays(sim) > 3 && beds(sim) + coming < 90) {
+    const what = allowed(sim, 'townhouse').ok ? 'townhouse' : 'cottage';
+    const at = plot(sim, what);
+    if (at === undefined) expand(sim, keep);
+    else if (put(sim, what, at, keep)) return;
+  }
+  // Better what there is, when there's money about.
+  if (s.coin > keep + 350) {
+    const worst = s.buildings.filter((b) => BUILDINGS[b.what].recipes && canImprove(sim, b).ok).sort((a, b) => a.level - b.level || a.id - b.id)[0];
+    if (worst && dispatch(sim, { t: 'improve', id: worst.id }).ok) return;
+  }
+}
+
+/** The best hex in the lease for a workplace. */
+export const bestFor = (sim: Sim, what: BuildingId): number | undefined =>
+  free(sim, what).sort((a, b) => siting(sim, what, b) * haul(sim, b) - siting(sim, what, a) * haul(sim, a))[0];
+
+/** Whether the next charter is only money away. */
+function canPetitionSoon(sim: Sim): boolean {
+  const next = CHARTERS[sim.s.rank + 1];
+  return !!next && sim.s.settlers.length >= next.settlers && sim.s.standing >= next.standing;
+}
+
+/** Buys the neighbouring hex that would be the most use. */
+function expand(sim: Sim, keep: number): void {
+  const { land } = sim.s;
+  const want: Record<string, number> = { soil: 3, forest: 2, hills: has(sim, 'quarry') ? 1 : 4, mountain: sim.s.rank >= 2 && !has(sim, 'mine') ? 5 : 0.5, meadow: 2 };
+  const score = (at: number): number => want[land[at]!.t]! + within(at, 1).filter((x) => land[x]!.t === 'water').length * 0.8 - Math.min(6, sim.plan.walk[at]!) * 0.5;
+  const could = Array.from({ length: HEXES }, (_, at) => at).filter((at) => canBuyDeed(sim, at).ok && deedPrice(sim, at) + keep < sim.s.coin);
+  const best = could.sort((a, b) => score(b) - score(a))[0];
+  if (best !== undefined) dispatch(sim, { t: 'deed', at: best });
 }

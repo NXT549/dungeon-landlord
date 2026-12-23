@@ -1,23 +1,26 @@
 /**
- * What the player is looking at and doing: tab, buy amount, map view, dialogs and toasts.
+ * What the player is looking at and in the middle of: page, picked building, building in hand, dialogs and notices.
  * None of it is saved, and none of it is game state.
  */
-import type { BountyId, LayerId, Tactic } from '../data/types';
-import type { BuyMode } from '../sim/business';
+import type { BuildGroup, BuildingId, GoodId, TownId } from '../data';
+import type { Page, TripPlan } from '../sim';
 
-export type Tab = 'panel' | 'map';
-/** A district, or the rivals. */
-export type Screen = LayerId | 'rivals';
-export type MapView = 'home' | 'kingdom';
-export type ModalId = 'settings' | 'help' | 'throne' | 'crowned' | null;
-export type ThroneTab = 'reign' | 'perks' | 'records';
-export type ToastKind = 'unlock' | 'goal' | 'milestone' | 'error' | 'info';
+export type ModalId = 'settings' | 'help' | 'question' | 'charter' | 'won' | 'over' | null;
 
-export interface Toast {
+/** Something on the board, or somebody, with their file open. */
+export type Picked = { k: 'hex'; at: number } | { k: 'building'; id: number } | { k: 'settler'; id: number };
+
+export type NoticeKind = 'good' | 'bad' | 'news' | 'error';
+
+export interface Notice {
   id: number;
-  kind: ToastKind;
+  kind: NoticeKind;
+  /** What's drawn beside it. */
+  badge: string;
   title: string;
   text: string;
+  /** The page it's about, which is where clicking it goes. */
+  page?: Page;
   until: number;
 }
 
@@ -30,52 +33,69 @@ export interface Confirm {
 }
 
 export const ui = {
-  /** Phone layout only: which half of the screen is showing. */
-  tab: 'panel' as Tab,
-  /** Which district the business panel shows. */
-  layer: 'inn' as Screen,
-  /** The region last tapped on the map. */
-  region: null as string | null,
-  /** The region whose attack planner is open, the tactic picked and the share of free Might to send. */
-  attack: null as string | null,
-  tactic: 'charge' as Tactic,
-  muster: 1,
-  buy: 1 as BuyMode,
-  /** Bounty the next public quest is posted with. */
-  bounty: 'fair' as BountyId,
-  view: 'home' as MapView,
+  page: 'build' as Page,
+  /** Phones only: whether the board is showing, or the page. */
+  map: true,
+  group: 'food' as BuildGroup,
+  people: 'work' as 'work' | 'settlers',
+  trade: 'market' as 'market' | 'towns',
+  crown: 'contracts' as 'contracts' | 'charters',
+  accounts: 'books' as 'books' | 'charts' | 'loans',
+  /** How the profit and loss is cut up, how many days the charts go back, and whose prices are on them. */
+  books: 'seasons' as 'days' | 'seasons',
+  span: '48' as '24' | '48' | '96',
+  quote: { good: 'bread', town: 'merrowport' } as { good: GoodId; town: TownId },
+  /** The good whose papers are out on the Trade page. */
+  good: null as GoodId | null,
+  /** How many to buy or sell at a time. */
+  lot: '10' as '1' | '10' | '50' | 'most',
+  /** The caravan being planned, and the yard it would go from. */
+  trip: null as { yard: number; plan: TripPlan } | null,
+  /** The building being placed. */
+  placing: null as BuildingId | null,
+  picked: null as Picked | null,
   modal: null as ModalId,
-  throne: 'reign' as ThroneTab,
   confirm: null as Confirm | null,
-  toasts: [] as Toast[],
+  notices: [] as Notice[],
 };
 
+export type Ui = typeof ui;
+
 const subs = new Set<() => void>();
-let toastId = 1;
+let nextId = 1;
 
 export function subscribeUi(fn: () => void): () => void {
   subs.add(fn);
   return () => subs.delete(fn);
 }
 
-export function setUi(patch: Partial<typeof ui>): void {
+export function setUi(patch: Partial<Ui>): void {
   Object.assign(ui, patch);
   for (const fn of subs) fn();
 }
 
-export function toast(kind: ToastKind, title: string, text = '', seconds = 4): void {
+/** Opens a page, with nothing in the way of it. */
+export const goTo = (page: Page, also: Partial<Ui> = {}): void => setUi({ page, map: false, picked: null, placing: null, ...also });
+
+export function notice(kind: NoticeKind, badge: string, title: string, text = '', seconds = 5, page?: Page): void {
   const now = Date.now();
-  // The same complaint twice in a row is noise.
-  const last = ui.toasts.at(-1);
+  const until = now + seconds * 1000;
+  // The same thing twice in a row is noise.
+  const last = ui.notices.at(-1);
   if (last && last.title === title && last.text === text && last.until > now) {
-    last.until = now + seconds * 1000;
+    last.until = until;
     setUi({});
     return;
   }
-  const toasts = [...ui.toasts.filter((t) => t.until > now), { id: toastId++, kind, title, text, until: now + seconds * 1000 }];
-  setUi({ toasts: toasts.slice(-3) });
+  const notices = [...ui.notices.filter((n) => n.until > now), { id: nextId++, kind, badge, title, text, until, ...(page ? { page } : {}) }];
+  setUi({ notices: notices.slice(-4) });
 }
 
-export function dropToast(id: number): void {
-  setUi({ toasts: ui.toasts.filter((t) => t.id !== id) });
-}
+export const dropNotice = (id: number): void => setUi({ notices: ui.notices.filter((n) => n.id !== id) });
+
+/** Everything as it was before anybody touched it, for a new game or a loaded one. */
+export const tidyUi = (): void =>
+  setUi({
+    page: 'build', map: true, group: 'food', people: 'work', trade: 'market', crown: 'contracts', accounts: 'books',
+    good: null, trip: null, placing: null, picked: null, modal: null, confirm: null, notices: [],
+  });

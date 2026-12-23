@@ -91,61 +91,96 @@ function main(): void {
 }
 
 // ---------------------------------------------------------------------------------------------------
-// The icon: index.html's favicon, a gold house with a door on a dark tile, in a 32-unit square
+// The icon: a cottage on its hex, in a 32-unit square. Light from the left, a hard shadow up and to the right
 // ---------------------------------------------------------------------------------------------------
 
-const HOUSE: readonly (readonly [number, number])[] = [[8, 26], [8, 12], [16, 6], [24, 12], [24, 26], [19, 26], [19, 19], [13, 19], [13, 26]];
-const TILE = [0x24, 0x1a, 0x26] as const;
-const GOLD = [0xff, 0xd5, 0x4a] as const;
+type Point = readonly [x: number, y: number];
+/** An ink, and the corners of what it fills. */
+type Piece = readonly [ink: number, corners: readonly Point[]];
 
-function onTile(x: number, y: number): boolean {
-  const r = 6;
-  if (x < 0 || y < 0 || x > 32 || y > 32) return false;
-  const cx = Math.min(Math.max(x, r), 32 - r);
-  const cy = Math.min(Math.max(y, r), 32 - r);
-  return (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
-}
+const box = (x: number, y: number, w: number, h: number): Point[] => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+const hex = (r: number): Point[] => [[16, 16 - r], [16 + r * 0.9, 16 - r / 2], [16 + r * 0.9, 16 + r / 2], [16, 16 + r], [16 - r * 0.9, 16 + r / 2], [16 - r * 0.9, 16 - r / 2]];
+/** Part of a disc, clockwise from the top, in turns. */
+const disc = (x: number, y: number, r: number, from = 0, to = 1): Point[] =>
+  Array.from({ length: 25 }, (_, i) => (from + ((to - from) * i) / 24) * 2 * Math.PI).map((a) => [x + r * Math.sin(a), y - r * Math.cos(a)]);
+const tuft = (x: number, y: number): Piece => [0x5f8f47, [[x, y], [x + 0.15, y - 0.8], [x + 0.35, y - 0.2], [x + 0.65, y - 0.7], [x + 0.6, y]]];
 
-function inHouse(x: number, y: number): boolean {
-  let inside = false;
-  for (let i = 0, j = HOUSE.length - 1; i < HOUSE.length; j = i++) {
-    const [xi, yi] = HOUSE[i];
-    const [xj, yj] = HOUSE[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
+/** From the bottom up. The favicon in index.html has the same shapes, and small icons have no room for more. */
+const PLAIN: readonly Piece[] = [
+  [0x12474e, hex(15)],
+  [0x8cba66, hex(12.2)],
+  [0xfffaf0, box(9, 14, 14, 9)],
+  [0xdfcaa8, box(19, 14, 4, 9)],
+  [0xc93a22, [[6.5, 15], [11.5, 7.5], [20.5, 7.5], [25.5, 15]]],
+  [0x22202b, box(12, 18, 4, 5)],
+];
 
-/** RGBA pixels, top row first, with 8 × 8 samples per pixel for smooth edges. */
+/** Where the front of the roof starts and stops at a height. */
+const roof = (y: number): [number, number] => [12.5 - ((y - 9) / 6.3) * 4.2, 19.2 + ((y - 9) / 6.3) * 1.4];
+const TILES = [9, 10.3, 11.6, 12.9, 14.2].flatMap((y, row): Piece[] => {
+  const [left, right] = roof(y + 0.65);
+  const across = Array.from({ length: 12 }, (_, i) => left + 0.55 + (i + (row % 2) / 2) * 0.95).filter((x) => x < right - 0.3);
+  return [...across.map((x): Piece => [0xa92f1a, box(x, y, 0.13, 1.3)]), ...(row ? [[0xa92f1a, box(roof(y)[0], y - 0.08, roof(y)[1] - roof(y)[0], 0.17)] as Piece] : [])];
+});
+const BEAMS = [10, 12.4, 16.2, 19.5].map((x): Piece => [0x7a4a2e, box(x, 15.3, 0.5, 7.2)]);
+const FINE: readonly Piece[] = [
+  // The tile, with a gold line round it.
+  [0x12474e, hex(15)], [0xf2b632, hex(13.7)], [0x12474e, hex(13.1)], [0x8cba66, hex(12.4)], [0x9cc676, [[4.9, 19], [16, 24.6], [27.1, 19], [27.1, 22.2], [16, 28.4], [4.9, 22.2]]],
+  tuft(6.2, 13.6), tuft(8.1, 11.4), tuft(10.6, 9.5), tuft(23.6, 11.4), tuft(25.3, 18.2), tuft(24.6, 22.6), tuft(21.9, 24.4), tuft(19.5, 26), tuft(5.7, 17.2), tuft(8, 23.6),
+  // Shadows, then the path.
+  [0x6b9b4e, [[10, 14.2], [14.2, 7.9], [20.9, 7.9], [26.4, 14.2], [24.7, 14.2], [24.7, 21.4], [23, 22.5]]], [0x6b9b4e, disc(9, 17, 2)],
+  [0xe9d8b4, [[13, 22.5], [16, 22.5], [18.4, 27], [16, 28.4], [13.7, 27.1]]], [0xcdb98f, [[15.6, 22.5], [16, 22.5], [18.4, 27], [17.9, 27.3]]],
+  [0xcdb98f, box(13.6, 23.7, 1.2, 0.25)], [0xcdb98f, box(14.6, 24.9, 1.3, 0.25)], [0xcdb98f, box(14.3, 26.2, 1.1, 0.25)],
+  // The chimney, and breakfast.
+  [0xf6ecd6, disc(18.6, 2.5, 1.25)], [0xe6d9bd, disc(18.6, 2.5, 1.25, 0, 0.5)], [0xf6ecd6, disc(16.7, 3.9, 1)], [0xe6d9bd, disc(16.7, 3.9, 1, 0, 0.5)], [0xf6ecd6, disc(15.3, 5.3, 0.7)],
+  [0xc4beb0, box(13.7, 6.6, 1.4, 3)], [0x8f897e, box(15.1, 6.6, 0.8, 3)], [0x8f897e, box(13.7, 7.6, 1.4, 0.13)], [0x8f897e, box(13.7, 8.5, 1.4, 0.13)], [0x57524c, box(13.4, 6.1, 2.8, 0.55)],
+  // The walls: plaster between timbers.
+  [0xfffaf0, box(10, 15, 10, 7.5)], [0xdfcaa8, box(20, 15, 3, 7.5)], ...BEAMS,
+  [0x7a4a2e, [[10.4, 18.6], [12.5, 15.8], [12.5, 16.5], [10.4, 19.3]]], [0x7a4a2e, box(10, 19.1, 2.6, 0.45)], [0x7a4a2e, box(16.4, 20.4, 3.3, 0.45)], [0x7a4a2e, box(10, 22, 10, 0.5)],
+  [0x5c3520, box(20, 22, 3, 0.5)], [0x5c3520, box(22.55, 15.3, 0.45, 7.2)], [0x5c3520, box(20, 20.4, 3, 0.4)],
+  // Two windows and a door.
+  [0x5c3520, box(17, 16.9, 2.2, 2.7)], [0x1a6169, box(17.25, 17.15, 1.7, 2.2)], [0x7cc0ba, [[17.25, 17.15], [18.4, 17.15], [17.25, 18.9]]], [0x5c3520, box(18, 17.15, 0.2, 2.2)], [0x5c3520, box(17.25, 18.1, 1.7, 0.2)],
+  [0xc93a22, box(16.9, 19.6, 2.4, 0.5)], [0x8cba66, disc(17.4, 19.6, 0.35)], [0xf2b632, disc(18.1, 19.5, 0.32)], [0x8cba66, disc(18.8, 19.6, 0.35)],
+  [0x3c2417, box(20.8, 16.9, 1.3, 2.7)], [0x12474e, box(21, 17.15, 0.9, 2.2)],
+  [0x5c3520, box(12.8, 17.7, 3.4, 4.8)], [0x22202b, box(13.15, 18.05, 2.7, 4.45)], [0x3a3646, box(14, 18.05, 0.13, 4.45)], [0x3a3646, box(14.9, 18.05, 0.13, 4.45)], [0xf2b632, disc(15.35, 20.4, 0.24)], [0xc4beb0, box(12.7, 22.4, 3.6, 0.45)],
+  // The roof, over a line of shade.
+  [0xdccaa9, box(10, 15.2, 10, 0.5)], [0xb79f78, box(20, 15.2, 3, 0.5)],
+  [0xc93a22, [[8.3, 15.3], [12.5, 9], [19.2, 9], [20.6, 15.3]]], ...TILES, [0x8f2614, [[19.2, 9], [24.7, 15.3], [20.6, 15.3]]],
+  [0x7a1f10, [[19.75, 11.55], [21.45, 11.55], [21.55, 11.7], [19.8, 11.7]]], [0x7a1f10, [[20.2, 13.4], [23.05, 13.4], [23.2, 13.55], [20.25, 13.55]]],
+  [0xe0593f, box(12.3, 8.75, 7.1, 0.45)], [0x7a1f10, box(8.2, 15.2, 12.4, 0.3)], [0x5f180c, box(20.6, 15.2, 4.2, 0.3)],
+  // A tree, and one of the tenants.
+  [0x5c3520, box(7.1, 19, 0.75, 3.4)], [0x2f7350, disc(7.45, 17.9, 2.2)], [0x1f4a3d, disc(7.45, 17.9, 2.2, 0, 0.5)],
+  [0x5a9a6c, disc(6.4, 17, 0.3)], [0x5a9a6c, disc(6.9, 18.3, 0.3)], [0x5a9a6c, disc(5.9, 18.5, 0.26)], [0x2f7350, disc(8.3, 17.2, 0.28)], [0x2f7350, disc(8.6, 18.6, 0.28)],
+  [0x22202b, box(10.2, 24.2, 0.25, 0.9)], [0x22202b, box(11.5, 24.2, 0.25, 0.9)], [0xfffaf0, disc(10.9, 23.8, 0.85)], [0xfffaf0, disc(11.5, 23.9, 0.7)], [0xdfcaa8, disc(11.5, 23.9, 0.7, 0.1, 0.5)], [0x22202b, disc(10, 23.5, 0.42)],
+];
+
+/** RGBA pixels, top row first. Painted at eight times the size, then shrunk, for smooth edges. */
 function draw(size: number): Uint8Array {
   const n = 8;
-  const px = new Uint8Array(size * size * 4);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      let r = 0;
-      let g = 0;
-      let b = 0;
-      let hits = 0;
-      for (let sy = 0; sy < n; sy++) {
-        for (let sx = 0; sx < n; sx++) {
-          const u = ((x + (sx + 0.5) / n) * 32) / size;
-          const v = ((y + (sy + 0.5) / n) * 32) / size;
-          if (!onTile(u, v)) continue;
-          const c = inHouse(u, v) ? GOLD : TILE;
-          r += c[0];
-          g += c[1];
-          b += c[2];
-          hits++;
-        }
-      }
-      const i = (y * size + x) * 4;
-      if (hits > 0) {
-        px[i] = Math.round(r / hits);
-        px[i + 1] = Math.round(g / hits);
-        px[i + 2] = Math.round(b / hits);
-      }
-      px[i + 3] = Math.round((hits / (n * n)) * 255);
+  const wide = size * n;
+  const unit = wide / 32;
+  // 0 is bare: none of the inks is quite black.
+  const sheet = new Uint32Array(wide * wide);
+  for (const [ink, corners] of size < 64 ? PLAIN : FINE) {
+    const heights = corners.map(([, y]) => y * unit);
+    for (let row = Math.floor(Math.min(...heights)); row < Math.max(...heights); row++) {
+      // Where the outline crosses this row, in pairs. The ink goes between them.
+      const y = (row + 0.5) / unit;
+      const cross = corners
+        .flatMap(([xj, yj], i) => {
+          const [xi, yi] = corners.at(i - 1)!;
+          return yi > y === yj > y ? [] : [xi + ((y - yi) / (yj - yi)) * (xj - xi)];
+        })
+        .sort((a, b) => a - b);
+      for (let k = 0; k + 1 < cross.length; k += 2) sheet.fill(ink, row * wide + Math.round(cross[k] * unit), row * wide + Math.round(cross[k + 1] * unit));
     }
+  }
+  const px = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const [x, y] = [(i % size) * n, Math.floor(i / size) * n];
+    const inks = Array.from({ length: n * n }, (_, k) => sheet[(y + Math.floor(k / n)) * wide + x + (k % n)]).filter((ink) => ink > 0);
+    for (const [k, shift] of [16, 8, 0].entries()) px[i * 4 + k] = Math.round(inks.reduce((sum, ink) => sum + ((ink >> shift) & 255), 0) / Math.max(1, inks.length));
+    px[i * 4 + 3] = Math.round((inks.length / (n * n)) * 255);
   }
   return px;
 }

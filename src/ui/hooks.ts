@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { game } from '../app/game';
 import { subscribeUi } from '../app/store';
-import { num as rawNum, clock } from '../sim/format';
 
-/** Re-renders the component whenever the game ticks the interface or the view state changes. */
+/** Draws the component again whenever the game moves on or the player looks at something else. */
 export function useRefresh(): void {
   const [, setN] = useState(0);
   useEffect(() => {
@@ -24,6 +24,32 @@ export function useSoon(on: boolean): boolean {
   return on && ready;
 }
 
-/** Big numbers in the player's chosen style. */
-export const num = (n: number): string => rawNum(n, game.settings.numbers);
-export { clock };
+export function useMedia(query: string): boolean {
+  const [matches, set] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const list = matchMedia(query);
+    const check = (): void => set(list.matches);
+    check();
+    list.addEventListener('change', check);
+    return () => list.removeEventListener('change', check);
+  }, [query]);
+  return matches;
+}
+
+/** How big an element is, kept up to date. */
+export function useSize(ref: RefObject<HTMLElement | null>): [width: number, height: number] {
+  const [size, set] = useState<[number, number]>([0, 0]);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const measure = (): void => {
+      const { clientWidth: w, clientHeight: h } = el;
+      // Out of sight, it keeps the size it had.
+      if (w > 0 && h > 0) set((old) => (old[0] === w && old[1] === h ? old : [w, h]));
+    };
+    measure();
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return size;
+}

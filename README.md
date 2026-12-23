@@ -1,59 +1,56 @@
-# Dungeon Landlord
+# Freehold
 
-> Start with one ale tap. End up owning the map.
+> A medieval colony, run at a profit.
 
-**[Play it in your browser](https://nxt549.github.io/dungeon-landlord/)**
+**[Play it in your browser](https://nxt549.github.io/dungeon-landlord/)**. The address still has the name of the idle game that
+Freehold replaced, Dungeon Landlord.
 
-An idle tycoon for the browser. You begin by pouring drinks by hand in a failing inn. Managers take
-over the pouring, the inn grows a town, the town gets a guild, the guild reopens the dungeon, and by
-then the neighbours have noticed you. Buy them out, or send the guild round.
+You hold an island by lease from the Crown. Settle it, feed it, sell what it makes, and buy the place outright. That
+takes five to ten in-game years: an hour or so, with pauses to think.
 
-A full game takes about 8 to 10 hours of play, over several reigns.
+- **Settlers** want supper, a bed, a fire and a reason to stay. They find their own work, get paid every evening, and
+  spend it over your counter.
+- **21 buildings, one to a hex.** Farms, mills and bakeries; sheepfolds and weavers; mines and smithies; taverns, chapels,
+  a market and a counting house. Where you put each one matters.
+- **12 goods in five markets,** yours and four towns', all on supply and demand. Sell too much of anything and you've talked
+  its price down. What's cheap here is dear up the road, if the caravan gets there.
+- **The Crown** sends contracts with deadlines, collects its dues every season, and grants charters to colonies it likes.
+- **The books are real.** Wages, rent, tolls and tariffs to set, three lenders who compound daily, and a ledger with profit
+  and loss, a balance sheet and price histories. Point at any figure and it shows its working.
+- **Seasons and bad luck.** Winter days are short, nothing grows, and a night takes eight times the firewood it does in
+  summer. There may also be a war tax, a plague, an embargo or a wedding.
 
-- **Inn and town.** Buy more of a business, hire a manager so it runs itself, and hit 10, 25, 50,
-  100 (then every 50) for big jumps. Town businesses also make the inn earn more.
-- **Guild and dungeon.** Adventurers run errands and add Might. Six dungeon floors pay only while a
-  quest is posted on them: a public quest earns Renown, a contract pays triple but ties up Might.
-- **Rivals.** Five outfits hold the other 23 regions. Buy them out, after a price war if they're
-  stubborn, or attack: Charge beats Sneak, Sneak beats Siege, Siege beats Charge. They raid back.
-- **Abdication.** Hand it all to a cousin for Crowns, which raise everything you earn and buy perks
-  for every reign after. Holding the whole map at once wins.
-- Stewards, a quest clerk and a marshal so you can stop clicking, offline earnings, achievements,
-  autosave with a backup, export and import, a phone layout and keyboard shortcuts.
+**You win** with a Royal Charter, which makes the island yours, or by being worth 30,000 marks. **You lose** if the treasury
+is below zero for 12 days in a row, or if everybody leaves.
 
-Everything is drawn in code and the sound and music are synthesised. The only asset is the typeface,
-[Jost](https://github.com/indestructible-type/Jost) (SIL Open Font License), which is bundled, so the game makes
-no network calls.
+## Playing
 
-## Play it on Windows
+A new game starts paused, with eight settlers, food for twelve days and, on the usual terms, 600 marks. Your steward's
+suggestion, at the top of every page, says what to do next and pays a little for doing it. Do that and nothing else and
+you'll get there in the end, though not quickly.
 
-Build the program with `npm run exe` (see [Run from source](#run-from-source)), then double-click
-`release\DungeonLandlord.exe`. It's the whole game in one file (under 1 MB): copy it anywhere. The game
-opens in its own window and the program quits by itself about 15 seconds after you
-close it. Nothing needs installing: it uses the Edge that comes with Windows (or Chrome).
+Everything works with a mouse, a finger or a keyboard, on a desktop, a tablet or a phone, either way up.
 
-- **Saves** live in `%LOCALAPPDATA%\DungeonLandlord`. The program also keeps a copy there,
-  `save-copy.txt`, and hands it back if the window's own save ever goes missing.
-- **To start over,** use Settings → Hard reset.
-- **Settings** also has sound effects, music, their volumes, save codes and *Restore backup*.
-- **On another PC,** Windows may warn that the program isn't signed: choose *More info*, then *Run
-  anyway*.
-
-Saves from version 1 (the room-building game) don't carry over. It's still there as the git tag
-`v1.0`.
-
-### Controls
-
-Everything works with a mouse or a finger. The keyboard adds:
+| | Mouse | Finger |
+|---|---|---|
+| Look about | Drag, and the wheel to zoom | Swipe, and two fingers to zoom |
+| See somebody's or something's file | Click it | Tap it |
+| Build | Pick a building, then click a hex. Hold Shift to build more than one | Tap a hex to see it there, then *Build here* |
+| See where a figure comes from | Point at it | Press it |
 
 | Key | Does |
 |---|---|
-| 1 to 6 | Tap the first, second... business on the screen |
-| B | Change the buy amount (×1, ×10, next milestone, max) |
-| T | Next tab |
-| M | Switch the map between your inn and the kingdom |
-| Esc | Close a dialog |
-| ? | Help |
+| Space | Stops and starts the clock |
+| 1, 2, 3 | Speed |
+| B, P, T, C, A | Build, People, Trade, Crown, Accounts |
+| Arrows, then Enter | Move over the island, once you've pressed it, and pick or build there |
+| +, −, 0 | Zoom |
+| Esc | Puts down whatever you're holding |
+| ? | How it works |
+
+**Saves.** The game saves itself every 20 seconds and whenever you leave, in the browser. If a save is ever damaged it
+opens the backup, from a few minutes before. *Settings* has a save code for moving a colony to another browser. Saves from
+Dungeon Landlord don't carry over, and are left where they were.
 
 ## Run from source
 
@@ -64,48 +61,45 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173. On Windows, if PowerShell says running scripts is disabled, use
-`npm.cmd` instead of `npm`:
+Then open http://localhost:5173. On Windows, if PowerShell says running scripts is disabled, use `npm.cmd` instead of `npm`.
 
-```powershell
-npm.cmd install
-```
-
-```powershell
-npm.cmd run dev
-```
-
-`?debug=1` puts the game on `window.dungeon` for poking from the console, and `?debug=1&play=1` also
-skips the title screen when there's a save.
-
-## Build and deploy
-
-```bash
-npm run build
-```
-
-This writes a static site to `dist/` with relative paths, so it runs from any folder: zip its contents
-for itch.io, or publish it to GitHub Pages or any static host. `npm run exe` (Windows only) builds
-`release\DungeonLandlord.exe` and runs its self-test.
-
-The browser version saves to localStorage, so each address keeps its own save. Use a save code to move
-a game somewhere else.
-
-## Develop
-
-| Command | Does |
+| To | Run |
 |---|---|
-| `npm test` | Unit tests (Vitest), about a minute and a half |
-| `npm run test:e2e` | Browser smoke test (Playwright, uses your installed Edge) at desktop and two phone widths; screenshots go to `test-results/screens/` |
-| `npm run sim -- 600` | Balance bot: plays that many minutes of game and prints when things happen |
-| `npm run exe` | Builds the Windows program |
-| `npm run lint`, `npm run typecheck` | ESLint and TypeScript |
+| Check the types and the style | `npm run typecheck` and `npm run lint` |
+| Test the rules, with years of play checked day by day | `npm test` |
+| Test the built game in a browser | `npm run test:e2e` (see [CLAUDE.md](CLAUDE.md) if you haven't got Edge) |
+| Have a bot play 12 games of 9 years | `npm run sim -- 12 9 fair` |
+| Build the game | `npm run build` |
 
-[DESIGN.md](DESIGN.md) is the design document: systems, formulas, content and pacing.
-[CLAUDE.md](CLAUDE.md) covers the architecture and the rules for changing the code.
-[ROADMAP.md](ROADMAP.md) says where the game stands and what might come next, and
-[CHANGELOG.md](CHANGELOG.md) what has changed. AI agents should start at [AGENTS.md](AGENTS.md).
+The build is a static site in `dist/` with relative paths, so it runs from any folder on any static host. Every push to
+`main` publishes it to GitHub Pages, once the checks pass.
 
-## Licence
+### The Windows program
 
-No licence has been chosen yet. All rights reserved by the author until one is.
+`npm run exe`, on Windows, makes `release\DungeonLandlord.exe`: the whole game in one small file, which opens in its own
+window and needs nothing installed. Its saves are in `%LOCALAPPDATA%\DungeonLandlord`, with a copy beside them in
+`save-copy.txt`. Windows may warn that it isn't signed: choose *More info*, then *Run anyway*.
+
+## How it's made
+
+TypeScript and [Preact](https://preactjs.com/), built with [Vite](https://vite.dev/). There's no server, no account and no
+network call.
+
+```
+src/data/    the goods, buildings, towns, events and numbers
+src/sim/     every rule of the game, with no browser in it. Same seed, same moves, same game
+src/render/  everything you see, drawn in code
+src/ui/      the pages, files and dialogs. They read the game and send it actions
+src/audio/   effects and music, played by the browser's synthesiser
+src/app/     the clock, saving and settings
+tools/       the balance bot, the tables in DESIGN.md, the Windows launcher
+tests/       unit tests and browser tests
+```
+
+- [DESIGN.md](DESIGN.md): how the game works, its numbers and formulas, and why
+- [CLAUDE.md](CLAUDE.md): how the code works, and the rules for changing it
+- [ROADMAP.md](ROADMAP.md): what's limited, and what's next
+- [CHANGELOG.md](CHANGELOG.md): what changed, and when
+
+Every drawing is made in code and every sound is synthesised. The one thing not made here is the typeface,
+[Jost](https://github.com/indestructible-type/Jost) (SIL Open Font License), which is bundled.

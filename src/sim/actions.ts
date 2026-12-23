@@ -1,151 +1,173 @@
-/** Everything the player can do. The UI never changes state any other way. */
-import { B, bizDef, layerDef, upgradeDef } from '../data';
-import type { BountyId, LayerId, QuestKind, Tactic } from '../data/types';
-import { affordable, buyCount, buyLevels, cycleTicks, isOpen, managed, owned, type BuyMode } from './business';
-import { count, emit } from './core';
-import { spend } from './economy';
-import { mod, refreshMods } from './mods';
-import { checkProgress } from './progress';
-import { buyTrap, hireClerk, postQuest, recallQuest } from './quests';
-import { buyOut, startPriceWar } from './rivals';
-import { step } from './step';
-import { abdicate, buyPerk } from './prestige';
-import { stewardReady } from './steward';
-import { attack, defend, hireMarshal } from './war';
-import type { Result, Sim } from './types';
+/**
+ * Everything a player can do. The interface sends one of these and gets back either "done" or a reason why not, in
+ * words it can show as they are. Nothing else changes a game from outside.
+ */
+import { B, BUILDINGS, GOODS, GUILDS, LENDERS, TOWNS, type BuildingId, type GoodId, type GuildId, type LenderId } from '../data';
+import { buyDeed, clear, demolish, improve, mend, place } from './build';
+import { OK, clamp, no, tally, watched } from './core';
+import { decline, deliver, gift, petition, sign } from './crown';
+import { answer } from './events';
+import { lower } from './format';
+import { goals } from './goals';
+import { borrow, repay } from './loans';
+import { buy, hasSquare, sell } from './market';
+import { buyFromVisit, sellToVisit, send } from './trade';
+import type { Building, Order, Policy, Result, Sim, TripPlan } from './types';
+import { crewOf, places, shareOut } from './work';
 
 export type Action =
-  | { do: 'tap'; biz: string }
-  | { do: 'buy'; biz: string; mode: BuyMode }
-  | { do: 'hire'; biz: string }
-  | { do: 'upgrade'; id: string }
-  /** Hires a district's steward, or once hired, starts and stops them. */
-  | { do: 'steward'; layer: LayerId }
-  | { do: 'quest'; floor: string; kind: QuestKind; bounty: BountyId }
-  | { do: 'recall'; floor: string }
-  | { do: 'trap'; floor: string }
-  | { do: 'clerk' }
-  | { do: 'pricewar'; region: string }
-  | { do: 'buyout'; region: string }
-  | { do: 'attack'; region: string; might: number; tactic: Tactic }
-  /** Orders against the raid on its way. */
-  | { do: 'defend'; tactic: Tactic }
-  | { do: 'marshal' }
-  | { do: 'abdicate' }
-  | { do: 'perk'; id: string };
+  | { t: 'place'; what: BuildingId; at: number }
+  | { t: 'improve'; id: number }
+  | { t: 'mend'; id: number }
+  | { t: 'demolish'; id: number }
+  | { t: 'deed'; at: number }
+  | { t: 'clear'; at: number }
+  | { t: 'hands'; id: number; want: number }
+  | { t: 'first'; id: number; on: boolean }
+  | { t: 'recipe'; id: number; recipe: number }
+  | { t: 'assign'; who: number; job: number | null }
+  | { t: 'sell'; good: GoodId; qty: number }
+  | { t: 'buy'; good: GoodId; qty: number }
+  | { t: 'order'; good: GoodId; order: Order | null }
+  | { t: 'policy'; set: Partial<Policy> }
+  | { t: 'stall'; n: number; guild: GuildId | null }
+  | { t: 'send'; yard: number; plan: TripPlan }
+  | { t: 'stay'; yard: number }
+  | { t: 'sellVisit'; good: GoodId; qty: number }
+  | { t: 'buyVisit'; good: GoodId; qty: number }
+  | { t: 'sign'; id: number }
+  | { t: 'decline'; id: number }
+  | { t: 'deliver'; id: number; qty: number }
+  | { t: 'charter' }
+  | { t: 'gift' }
+  | { t: 'borrow'; lender: LenderId; amount: number }
+  | { t: 'repay'; id: number; amount: number }
+  | { t: 'answer'; choice: 0 | 1 }
+  | { t: 'rename'; name: string };
 
-const no = (why: string): Result => ({ ok: false, why });
-const YES: Result = { ok: true };
-
-/** Starts an idle bar, or pushes a filling one along. */
-function tap(sim: Sim, id: string): Result {
-  const b = bizDef(id);
-  if (owned(sim, id) === 0) return no(`Buy ${b.name} first.`);
-  const run = sim.s.run;
-  if (b.floor && !run.quests[id]) return no('Post a quest on this floor first.');
-  count(sim, 'taps');
-  const t = run.timers[id];
-  if (t === undefined && !managed(sim, id)) {
-    run.timers[id] = 0;
-  } else {
-    const length = cycleTicks(sim, b);
-    const push = Math.max(B.hurrySeconds * B.TPS, length * B.hurryShare) * mod(sim, 'tap', 1);
-    const next = (t ?? 0) + push;
-    run.timers[id] = next;
-    // Pay straight away if that filled it, rather than on the next tick.
-    if (next >= length) step(sim, 1);
-  }
-  checkProgress(sim);
-  return YES;
-}
-
-function buy(sim: Sim, id: string, mode: BuyMode): Result {
-  if (!isOpen(sim, id)) return no('Not yet.');
-  if (mode === 'max' && affordable(sim, id) === 0) return no('Not enough gold.');
-  if (!buyLevels(sim, id, buyCount(sim, id, mode))) return no('Not enough gold.');
-  checkProgress(sim);
-  return YES;
-}
-
-function hire(sim: Sim, id: string): Result {
-  const b = bizDef(id);
-  if (!b.manager) return no('The quest clerk handles the dungeon.');
-  if (managed(sim, id)) return no(`${b.manager.name} already works here.`);
-  if (owned(sim, id) === 0) return no(`Buy ${b.name} first.`);
-  if (!spend(sim, b.manager.cost)) return no('Not enough gold.');
-  sim.s.run.managers.push(id);
-  emit(sim, { t: 'hired', biz: id });
-  checkProgress(sim);
-  return YES;
-}
-
-function steward(sim: Sim, layer: LayerId): Result {
-  const run = sim.s.run;
-  const who = layerDef(layer).steward;
-  if (!who) return no('No steward will work down there.');
-  if (run.stewards[layer] !== undefined) {
-    run.stewards[layer] = !run.stewards[layer];
-    return YES;
-  }
-  if (!stewardReady(sim, layer)) return no(`${who.name} won’t start until every business here has a manager.`);
-  if (!spend(sim, who.cost)) return no('Not enough gold.');
-  run.stewards[layer] = true;
-  emit(sim, { t: 'steward', layer });
-  checkProgress(sim);
-  return YES;
-}
-
-function upgrade(sim: Sim, id: string): Result {
-  const u = upgradeDef(id);
-  if (sim.s.run.upgrades.includes(id)) return no('You already have that.');
-  if (sim.s.run.unlocked[`upgrade.${id}`] === undefined) return no('Not yet.');
-  if (!spend(sim, u.cost)) return no('Not enough gold.');
-  sim.s.run.upgrades.push(id);
-  refreshMods(sim);
-  emit(sim, { t: 'upgrade', id });
-  checkProgress(sim);
-  return YES;
-}
-
-/** Goals and unlocks can follow from anything that worked. */
-function done(sim: Sim, result: Result): Result {
-  if (result.ok) checkProgress(sim);
+export function dispatch(sim: Sim, a: Action): Result {
+  if (sim.s.over) return no('It’s over. The furniture has been itemised.');
+  const result = watched(sim, () => act(sim, a));
+  if (result.ok) goals(sim);
   return result;
 }
 
-export function dispatch(sim: Sim, a: Action): Result {
-  switch (a.do) {
-    case 'tap':
-      return tap(sim, a.biz);
-    case 'buy':
-      return buy(sim, a.biz, a.mode);
-    case 'hire':
-      return hire(sim, a.biz);
-    case 'upgrade':
-      return upgrade(sim, a.id);
-    case 'steward':
-      return steward(sim, a.layer);
-    case 'quest':
-      return done(sim, postQuest(sim, a.floor, a.kind, a.bounty));
-    case 'recall':
-      return done(sim, recallQuest(sim, a.floor));
-    case 'trap':
-      return done(sim, buyTrap(sim, a.floor));
-    case 'clerk':
-      return done(sim, hireClerk(sim));
-    case 'pricewar':
-      return done(sim, startPriceWar(sim, a.region));
-    case 'buyout':
-      return done(sim, buyOut(sim, a.region));
-    case 'attack':
-      return done(sim, attack(sim, a.region, a.might, a.tactic));
-    case 'defend':
-      return done(sim, defend(sim, a.tactic));
-    case 'marshal':
-      return done(sim, hireMarshal(sim));
-    case 'abdicate':
-      return abdicate(sim);
-    case 'perk':
-      return buyPerk(sim, a.id);
+const GONE = 'That isn’t there any more.';
+
+function act(sim: Sim, a: Action): Result {
+  const on = (id: number, then: (b: Building) => Result): Result => {
+    const b = sim.plan.byId.get(id);
+    return b ? then(b) : no(GONE);
+  };
+  switch (a.t) {
+    case 'place': return a.what in BUILDINGS ? place(sim, a.what, a.at) : no(GONE);
+    case 'improve': return on(a.id, (b) => improve(sim, b));
+    case 'mend': return on(a.id, (b) => mend(sim, b));
+    case 'demolish': return on(a.id, (b) => demolish(sim, b));
+    case 'deed': return buyDeed(sim, a.at);
+    case 'clear': return clear(sim, a.at);
+    case 'hands': return on(a.id, (b) => hands(sim, b, a.want));
+    case 'first': return on(a.id, (b) => {
+      b.first = a.on;
+      shareOut(sim);
+      return OK;
+    });
+    case 'recipe': return on(a.id, (b) => {
+      if (!BUILDINGS[b.what].pick || !BUILDINGS[b.what].recipes?.[a.recipe]) return no('They don’t know how to make that.');
+      b.recipe = a.recipe;
+      return OK;
+    });
+    case 'assign': return assign(sim, a.who, a.job);
+    case 'sell': return a.good in GOODS ? sell(sim, a.good, a.qty) : no(GONE);
+    case 'buy': return a.good in GOODS ? buy(sim, a.good, a.qty) : no(GONE);
+    case 'order': return order(sim, a.good, a.order);
+    case 'policy': return policy(sim, a.set);
+    case 'stall': return stall(sim, a.n, a.guild);
+    case 'send': return a.plan.town in TOWNS ? send(sim, sim.plan.byId.get(a.yard), a.plan) : no(GONE);
+    case 'stay': return on(a.yard, (b) => {
+      if (b.plan) b.plan = { ...b.plan, repeat: false };
+      return OK;
+    });
+    case 'sellVisit': return a.good in GOODS ? sellToVisit(sim, a.good, a.qty) : no(GONE);
+    case 'buyVisit': return a.good in GOODS ? buyFromVisit(sim, a.good, a.qty) : no(GONE);
+    case 'sign': return sign(sim, a.id);
+    case 'decline': return decline(sim, a.id);
+    case 'deliver': return deliver(sim, a.id, a.qty);
+    case 'charter': return petition(sim);
+    case 'gift': return gift(sim);
+    case 'borrow': return a.lender in LENDERS ? borrow(sim, a.lender, Math.floor(a.amount)) : no(GONE);
+    case 'repay': return repay(sim, a.id, a.amount);
+    case 'answer': return answer(sim, a.choice);
+    case 'rename': {
+      const name = a.name.trim().slice(0, 24);
+      if (!name) return no('It has to be called something.');
+      sim.s.name = name;
+      return OK;
+    }
   }
+}
+
+function hands(sim: Sim, b: Building, want: number): Result {
+  if (places(b) === 0) return no('Nobody works there.');
+  if (!Number.isFinite(want)) return no('That isn’t an amount.');
+  b.want = clamp(Math.round(want), 0, places(b));
+  shareOut(sim);
+  return OK;
+}
+
+/** One person, one job, by name. Taking somebody off a job gives up the place as well, or the next idle hand would have it. */
+function assign(sim: Sim, who: number, job: number | null): Result {
+  const p = sim.s.settlers.find((x) => x.id === who);
+  if (!p) return no('They’ve left.');
+  if (p.job === job) return OK;
+  const from = p.job === null ? undefined : sim.plan.byId.get(p.job);
+  if (job === null) {
+    if (from) from.want = Math.max(0, crewOf(sim, from.id).length - 1);
+    p.job = null;
+  } else {
+    const to = sim.plan.byId.get(job);
+    if (!to || places(to) === 0) return no('There’s no work there.');
+    const crew = crewOf(sim, job).length;
+    if (crew >= places(to)) return no(`Every place at the ${lower(BUILDINGS[to.what].name)} is taken.`);
+    if (from) from.want = Math.max(0, crewOf(sim, from.id).length - 1);
+    to.want = Math.max(to.want, crew + 1);
+    p.job = job;
+  }
+  shareOut(sim);
+  return OK;
+}
+
+function order(sim: Sim, g: GoodId, o: Order | null): Result {
+  if (!(g in GOODS)) return no(GONE);
+  if (!o || (!o.sell && !o.buy)) {
+    delete sim.s.orders[g];
+    return OK;
+  }
+  if (!(o.keep >= 0) || !Number.isFinite(o.keep)) return no('That isn’t an amount.');
+  if (o.sell && !sim.s.orders[g]?.sell) tally(sim, 'orders');
+  sim.s.orders[g] = { keep: Math.floor(o.keep), sell: o.sell, buy: o.buy };
+  return OK;
+}
+
+/** Policies move in steps, so they read the same on the page as they do in the sums. */
+function policy(sim: Sim, set: Partial<Policy>): Result {
+  const p = sim.s.policy;
+  const step = (n: number | undefined, was: number, { min, max, step: by }: { min: number; max: number; step: number }): number =>
+    n === undefined || !Number.isFinite(n) ? was : Math.round(clamp(Math.round(n / by) * by, min, max) * 100) / 100;
+  p.wage = step(set.wage, p.wage, B.WAGE);
+  p.rent = step(set.rent, p.rent, B.RENT);
+  p.toll = step(set.toll, p.toll, B.TOLL);
+  p.tariff = step(set.tariff, p.tariff, B.TARIFF);
+  if (set.provisions && set.provisions in B.PROVISIONS) p.provisions = set.provisions;
+  return OK;
+}
+
+function stall(sim: Sim, n: number, guild: GuildId | null): Result {
+  const { stalls } = sim.s;
+  if (!hasSquare(sim)) return no('Stalls go in a market square. Build one first.');
+  if (!(n in stalls)) return no('Your charter doesn’t stretch to another stall.');
+  if (guild !== null && !(guild in GUILDS)) return no(GONE);
+  if (guild !== null && stalls[n] === null) tally(sim, 'stalls');
+  stalls[n] = guild;
+  return OK;
 }

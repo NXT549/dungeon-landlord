@@ -6,7 +6,47 @@ only when somebody decides to call something a release, but the web version upda
 
 ## Unreleased
 
-Everything since 2.0.0.
+A new game, Freehold, took the place of Dungeon Landlord on 2026-12-23. Entries for it come first. Saves from the old game are
+left alone but don't carry over.
+
+### Added
+- The whole simulation, without a screen yet: an island from a seed, settlers with purses and moods, 21 buildings, 12
+  goods, five markets on one supply-and-demand engine, caravans both ways, loans, contracts, charters, seasons, 12 kinds
+  of trouble and luck, and saves that survive being damaged. (2026-12-22)
+- An island to play on: a board of 120 hexes that turns with the seasons, a drawing for each building at each size,
+  settlers walking to work, and pencil marks that say what a building would make on every hex it could go on. Pages for
+  building and for people, files on everything you can press, and a lid for the box. (2026-12-22)
+- The market, the towns, the Crown and the accounts: prices with their histories, standing orders, stalls and tolls,
+  caravans that can be loaded for you, letters to sign, charters to petition for, books by day and by season, a balance
+  sheet, charts and three lenders. A picture for every town and every charter. (2026-12-23)
+- What every workplace clears in a day, on its file, on the People page and before you build it, and a warning when the
+  treasury won't last the season. (2026-12-23)
+- A steward's list that wins the game if you do nothing else, and a player for the balance tool who does exactly that:
+  `npm run sim -- 12 8 fair steward`. (2026-12-23)
+- Placing a building that nothing on your land will take shows where one could go, what the deeds cost and which to buy
+  first. On a phone the board scrolls clear of the bar, so nothing's hidden under it. (2026-12-23)
+- A layout for phones held sideways, and room round the edges for a notch. Pages are laid out by the width of their own
+  panel, so upright tablets and small windows get them right too. (2026-12-23)
+- Browser tests that play the core loop with a mouse, a finger and a keyboard, trade, borrow, keep a contract, win, lose
+  and open a damaged save. (2026-12-23)
+- `npm run sim`, a bot that plays whole games and prints how they went, and soak tests that check every number in years
+  of play, idle and active. (2026-12-22)
+- Tests that press anything at random for two years, and that send every action every number it shouldn't get. (2026-12-23)
+- Tests of the clock: what each speed is worth, and the same life lived however fast the browser draws. A ring that shows on
+  any ground round whatever the keyboard has hold of, and buttons that look pressed with the pointer still on them. (2026-12-23)
+- `npm run docs` writes the tables in DESIGN.md from `src/data`, and a unit test fails when they're out of date.
+  (2026-12-22)
+
+### Changed
+- README, ROADMAP, AGENTS and CLAUDE.md are about Freehold. (2026-12-23)
+- The Windows program has a new icon, a cottage on its hex, and its launcher passes the browser tests under Mono. It
+  hasn't been built on Windows yet. (2026-12-23)
+
+### Removed
+- The idle empire: inn, town, guild, dungeon, rivals, war and abdication, with its map, screens, saves, balance bot and
+  tests. Its inks, textures, wooden pieces, portraits and music stay, and the new game is drawn with them. (2026-12-22)
+
+Everything else since 2.0.0, which is live.
 
 ### Added
 - Music, made up as it goes along, with its own switch and volume in Settings. It turns minor while a campaign or a
