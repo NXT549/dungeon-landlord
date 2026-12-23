@@ -436,7 +436,7 @@ the window's, and nothing you'd press goes under a notch.
 | Page | A line for each | Behind it, and beside it |
 |---|---|---|
 | Build | Building, in six groups: what a day's work makes, or what it's for, and what it costs | What it needs, uses, clears and goes on, and the button that builds it, or why not |
-| People | Workplace: whether it's working, or what's wrong, and how many hands it gets | Its file. Then a list of the settlers and theirs, and the terms: wages, rent, and what you charge for food and fuel |
+| People | Workplace: what's wrong, if anything is, and how many hands it gets | Its file. Then a list of the settlers and theirs, and the terms: wages, rent, and what you charge for food and fuel |
 | Trade | Good: how much there is, and the price | Buying, selling, standing orders, its pace and a year of its price. Then towns and caravans, stalls and tolls, and a visiting caravan while there is one |
 | Crown | Letter: who it's from, what they want, and how long there is | The contract, signed or not. Below, standing, dues and gifts. Then the next charter, and the other way to win |
 | Accounts | Kind of income or cost: what it came to, by season or by day | What it's all worth. Then the charts, and three lenders, a line each with the terms behind it |
@@ -545,7 +545,7 @@ neither read nor deleted.
     figure, message and control was on show at once, with patterns and stitched borders round them. The map had up to four
     messages stacked on it, and each page had a banner, a suggestion and a row of tabs before anything useful. So each screen
     was given one main thing, and everything else was put behind a line that opens, folded away, or dropped if it was already
-    said. In a new game on a phone, the map went from 49 words to 21, and the pages from 871 between them to 392. The drawings
+    said. In a new game on a phone, the map went from 49 words to 21, and the pages from 871 between them to 391. The drawings
     are as detailed as they were, because that's the half the owner asked for more of. The cost is a press more to reach some
     figures. No rule, figure or control was lost, and the browser tests open what's been folded away.
 

@@ -48,15 +48,15 @@ function snagText(k: Snag, b: Building): string {
   }
 }
 
-/** How a building is getting on, in one phrase. In brief, a full crew goes without saying. */
-export function status(sim: Sim, b: Building, brief = false): { text: string; ok: boolean } {
+/** How a building is getting on, in one phrase, and whether that's all right. It's dull if it could go without saying. */
+export function status(sim: Sim, b: Building): { text: string; ok: boolean; dull?: boolean } {
   const k = snag(sim, b);
   if (k) return { text: snagText(k, b), ok: k.k === 'site' || (k.k === 'nobody' && b.want === 0) };
   if (b.todo > 0) return { text: 'Being improved', ok: true };
   const def = BUILDINGS[b.what];
   if (def.beds) return { text: `${living(sim, b.id).length} of ${def.beds} beds taken`, ok: true };
   const [crew, want] = [crewOf(sim, b.id).length, wanted(b)];
-  if (def.hands) return { text: brief && crew === want ? 'Working' : `Working, ${crew} of ${plural(want, 'hand')}`, ok: true };
+  if (def.hands) return { text: `Working, ${crew} of ${plural(want, 'hand')}`, ok: true, dull: crew === want };
   return { text: 'Open', ok: true };
 }
 

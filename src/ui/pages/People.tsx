@@ -18,10 +18,10 @@ import { Plot } from './Build';
 // Jobs
 // ---------------------------------------------------------------------------------------------
 
-/** One workplace: how it's doing, whether it's losing money, and how many people you'd like in it. The rest is in its file. */
+/** One workplace: anything that's wrong with it, whether it's losing money, and how many people you'd like in it. The rest is in its file. */
 function Workplace({ sim, b }: { sim: Sim; b: Building }) {
   const d = BUILDINGS[b.what];
-  const { text, ok } = status(sim, b, true);
+  const { text, ok, dull } = status(sim, b);
   const max = places(b);
   const loss = open(b) ? -Math.round(clears(sim, b) ?? 0) : 0;
   return (
@@ -33,7 +33,7 @@ function Workplace({ sim, b }: { sim: Sim; b: Building }) {
             {d.name}
             {b.first && <Icon name="flag" size={12} />}
           </b>
-          <small class={ok ? '' : 'wont'}>{text}</small>
+          {!dull && <small class={ok ? '' : 'wont'}>{text}</small>}
           {loss > 0 && <small class="wont">Loses {num(loss)} a day</small>}
         </span>
       </button>

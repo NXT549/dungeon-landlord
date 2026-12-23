@@ -62,8 +62,12 @@ test('builds, staffs, passes a season, saves and comes back', async ({ page }) =
   const row = page.locator('.works li', { hasText: 'Fishery' });
   await expect(row.locator('output')).toHaveText('2');
   await page.getByRole('button', { name: 'Hands at the fishery: less' }).click();
+  await page.getByRole('button', { name: 'Hands at the fishery: less' }).click();
+  await expect(row.locator('small')).toHaveText('Closed');
+  await page.getByRole('button', { name: 'Hands at the fishery: more' }).click();
   await expect(row.locator('output')).toHaveText('1');
-  await expect(row).toContainText('Working');
+  // A place that's getting on with it has nothing said about it.
+  await expect(row.locator('small')).toHaveCount(0);
   expect(await fishing(page)).toBe(1);
   await partOf(page, 'Settlers');
   await page.locator('.folk button', { hasText: 'Nothing to do' }).first().click();
@@ -211,7 +215,7 @@ for (const [width, height] of [[375, 812], [320, 568], [800, 360]] as const) {
       await expect(page.getByTestId('coin')).toHaveText('545');
       await skip(page, 4);
       await tabs.getByRole('button', { name: 'People' }).tap();
-      await expect(page.locator('.works li', { hasText: 'Fishery' })).toContainText('Working');
+      await expect(page.locator('.works li', { hasText: 'Fishery' }).locator('output')).toHaveText('2');
       expect(await fishing(page)).toBe(2);
       expect(await overflow(page), 'the People page is wider than the screen').toBeLessThanOrEqual(0);
       await shoot(page, `people-${width}`, true);
