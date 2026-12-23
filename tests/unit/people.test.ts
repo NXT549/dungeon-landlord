@@ -193,6 +193,9 @@ describe('coming and going', () => {
     expect(arrivals(sim, lines)).toBe(0);
     expect(lines.at(-1)?.text).toBe('No free beds');
     built(sim, 'cottage');
+    built(sim, 'farm');
+    built(sim, 'quarry');
+    shareOut(sim);
     expect(arrivals(sim)).toBeGreaterThan(0.1);
     stock(sim, { bread: 100, fish: 100, firewood: 100 });
     days(sim, 11);
@@ -203,16 +206,50 @@ describe('coming and going', () => {
   it('happier colonies grow faster, and so do ones with work going', () => {
     const sim = game();
     built(sim, 'cottage');
+    built(sim, 'farm');
+    built(sim, 'quarry');
+    shareOut(sim);
     const was = arrivals(sim);
     for (const p of sim.s.settlers) p.mood = 90;
     expect(arrivals(sim)).toBeGreaterThan(was);
     for (const p of sim.s.settlers) p.mood = 10;
     expect(arrivals(sim)).toBe(0);
     for (const p of sim.s.settlers) p.mood = 60;
-    built(sim, 'quarry');
-    built(sim, 'farm');
+    built(sim, 'fishery');
     built(sim, 'mill');
     expect(arrivals(sim)).toBeGreaterThan(was);
+  });
+
+  it('nobody comes to stand about with the ones who are standing about already', () => {
+    const sim = game();
+    built(sim, 'cottage');
+    const lines: Line[] = [];
+    expect(arrivals(sim, lines)).toBe(0);
+    expect(lines).toContainEqual({ text: '6 with nothing to do', add: -6 * B.PULL.idle * B.PULL.rate });
+    // Somebody helping on a building site isn't, for now, and nor is anybody ill in bed.
+    sim.s.settlers.filter((p) => p.job === null).forEach((p, n) => Object.assign(p, n < 3 ? { site: 1 } : { sick: 2 }));
+    expect(arrivals(sim)).toBeGreaterThan(0.1);
+  });
+
+  it('people with no work leave when their credit runs out, and don’t starve beside a full store', () => {
+    const sim = game();
+    ok(sim, { t: 'policy', set: { rent: 0 } });
+    // The clock doesn't move in here, so say they came yesterday.
+    for (const p of sim.s.settlers) p.since = -1;
+    const supper = (): void => {
+      stock(sim, { bread: 100, fish: 100, firewood: 100 });
+      evening(sim);
+    };
+    // Twelve marks and twenty of credit go further than a week, but not much.
+    for (let d = 0; d < 8; d++) supper();
+    expect(sim.s.settlers).toHaveLength(8);
+    while (sim.s.settlers.length === 8) supper();
+    // One of them goes first, and says why.
+    expect(sim.s.settlers).toHaveLength(7);
+    expect(sim.out.at(-1)).toMatchObject({ t: 'left', why: 'no work and no supper' });
+    for (let d = 0; d < 8; d++) supper();
+    expect(sim.s.settlers.every((p) => p.job !== null)).toBe(true);
+    expect(sim.s.count.died).toBeUndefined();
   });
 
   it('miserable people leave after six days, not all at once', () => {

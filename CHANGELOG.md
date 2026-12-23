@@ -18,6 +18,10 @@ A new game, Freehold, is replacing Dungeon Landlord on a branch. Entries for it 
 - The market, the towns, the Crown and the accounts: prices with their histories, standing orders, stalls and tolls,
   caravans that can be loaded for you, letters to sign, charters to petition for, books by day and by season, a balance
   sheet, charts and three lenders. A picture for every town and every charter. (2026-12-23)
+- What every workplace clears in a day, on its file, on the People page and before you build it, and a warning when the
+  treasury won't last the season. (2026-12-23)
+- A steward's list that wins the game if you do nothing else, and a player for the balance tool who does exactly that:
+  `npm run sim -- 12 8 fair steward`. (2026-12-23)
 - Browser tests that play the core loop with a mouse, a finger and a keyboard, trade, borrow, keep a contract, win, lose
   and open a damaged save. (2026-12-23)
 - `npm run sim`, a bot that plays whole games and prints how they went, and soak tests that check every number in years

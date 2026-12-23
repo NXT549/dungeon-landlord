@@ -8,8 +8,8 @@ import { FOOT } from '../../render/board/geometry';
 import { Tile } from '../../render/board/Ground';
 import { Works } from '../../render/board/buildings';
 import { still } from '../../render/still';
-import { allowed, afford, entries, forecast, listed, lower, num, plural, priceToBuild, short, type Sim } from '../../sim';
-import { Amount, Cost } from '../bits';
+import { allowed, afford, entries, forecast, listed, lower, num, plural, priceToBuild, short, starter, type Sim } from '../../sim';
+import { Amount, Clears, Cost } from '../bits';
 import { Icon } from '../Icon';
 import { a, bundle, tenth } from '../say';
 import { Sum, Tip } from '../Tip';
@@ -44,10 +44,9 @@ export const groundFor = (d: BuildingDef): TerrainId => HOMELY[d.id] ?? d.terrai
 /** What it does, in pictures. */
 function Does({ sim, d }: { sim: Sim; d: BuildingDef }) {
   if (d.recipes) {
-    const made = entries(forecast(sim, d.id, null));
-    const r = d.pick ? d.recipes[0]! : (d.recipes.find((x) => entries(x.makes)[0]![0] === made[0]?.[0]) ?? d.recipes[0]!);
+    const r = starter(sim, d.id)!;
     const uses = entries(r.uses ?? {});
-    const [g, n] = made[0]!;
+    const [g, n] = entries(forecast(sim, d.id, null))[0]!;
     const per = n / entries(r.makes)[0]![1];
     return (
       <Tip
@@ -122,6 +121,7 @@ function Deed({ sim, d }: { sim: Sim; d: BuildingDef }) {
         <p>{d.text}</p>
         <Does sim={sim} d={d} />
         <small class="deed-terms">
+          <Clears sim={sim} it={d.id} />
           <Tip tip="Marks a day for as long as it stands, whether or not anybody turns up.">{d.upkeep} upkeep</Tip>
           {d.hands > 0 && <Tip tip={`It has work for ${plural(d.hands, 'settler')}, at the usual wage.`}>{plural(d.hands, 'hand')}</Tip>}
           <Tip tip={`Days to put up with one crew. Up to ${B.HELPERS} settlers with nothing else to do will help.`}>{plural(d.crew, 'day')} to build</Tip>

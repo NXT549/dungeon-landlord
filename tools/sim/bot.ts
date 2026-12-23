@@ -118,7 +118,7 @@ function nextWork(sim: Sim): Site | null {
 }
 
 /** Somewhere for a building nobody works the land with: near the others, on ground that's good for nothing else. */
-function plot(sim: Sim, what: BuildingId): number | undefined {
+export function plot(sim: Sim, what: BuildingId): number | undefined {
   const { land, buildings } = sim.s;
   const homes = buildings.filter((b) => BUILDINGS[b.what].beds);
   const works = buildings.filter((b) => BUILDINGS[b.what].recipes);
@@ -135,10 +135,10 @@ function plot(sim: Sim, what: BuildingId): number | undefined {
   return free(sim, what).sort((a, b) => score(a) - score(b))[0];
 }
 
-const has = (sim: Sim, what: BuildingId): number => sim.s.buildings.filter((b) => b.what === what).length;
+export const has = (sim: Sim, what: BuildingId): number => sim.s.buildings.filter((b) => b.what === what).length;
 
 /** Buys in whatever a building is short of, as long as it isn't silly money, and puts it up. */
-function put(sim: Sim, what: BuildingId, at: number | undefined, keep: number): boolean {
+export function put(sim: Sim, what: BuildingId, at: number | undefined, keep: number): boolean {
   if (at === undefined || !allowed(sim, what).ok) return false;
   const { marks, goods } = priceToBuild(what);
   if (sim.s.coin < marks + keep) return false;
@@ -189,12 +189,13 @@ function orders(sim: Sim): void {
 }
 
 /** Runs one errand abroad with whatever is dearest there and spare here. */
-function caravans(sim: Sim): void {
+export function caravans(sim: Sim): void {
   for (const yard of sim.s.buildings) {
     if (yard.what !== 'yard' || !open(yard) || outFrom(sim, yard.id) || atWork(sim, yard.id).length < BUILDINGS.yard.hands) continue;
     let best: { plan: TripPlan; profit: number } | null = null;
+    const kept = Object.fromEntries(GOOD_LIST.map((g) => [g.id, keeps(sim, g.id) * 0.6]));
     for (const town of TOWN_LIST) {
-      const { load, buy } = suggest(sim, yard, town.id, 0, (g) => keeps(sim, g) * 0.6);
+      const { load, buy } = suggest(sim, yard, town.id, 0, (g) => kept[g]!);
       const plan: TripPlan = { town: town.id, load, buy, purse: 0, guards: going(sim, 'bandits'), repeat: false };
       if (!entries(load).length || !canSend(sim, yard, plan).ok) continue;
       const q = quote(sim, plan);
@@ -329,7 +330,8 @@ function build(sim: Sim): void {
   }
 }
 
-const bestFor = (sim: Sim, what: BuildingId): number | undefined =>
+/** The best hex in the lease for a workplace. */
+export const bestFor = (sim: Sim, what: BuildingId): number | undefined =>
   free(sim, what).sort((a, b) => siting(sim, what, b) * haul(sim, b) - siting(sim, what, a) * haul(sim, a))[0];
 
 /** Whether the next charter is only money away. */

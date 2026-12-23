@@ -1,11 +1,12 @@
 /** The books: what came in, what went out, and what it's all worth. */
-import { B, GOOD_LIST, TERRAINS, type GoodId } from '../data';
+import { B, BUILDINGS, GOODS, GOOD_LIST, TERRAINS, type BuildingId, type GoodId } from '../data';
 import { entries } from './core';
-import { spentOn } from './build';
-import { percent } from './format';
+import { spentOn, upkeepOf } from './build';
+import { percent, plural } from './format';
 import { priceOf } from './market';
 import { mood } from './people';
-import type { Book, Flow, Heading, Line, Sim } from './types';
+import type { Book, Building, Flow, Heading, Line, Sim } from './types';
+import { atWork, forecast, output, recipeOf, starter } from './work';
 
 /** What it's called in the accounts, and which half of them it belongs in. */
 export const HEADINGS: Record<Heading, { name: string; kind: 'in' | 'out' | 'invest'; text: string }> = {
@@ -37,6 +38,36 @@ export const total = (book: Book, kinds: readonly ('in' | 'out' | 'invest')[]): 
   HEADING_IDS.reduce((n, h) => (kinds.includes(HEADINGS[h].kind) ? n + (book[h] ?? 0) : n), 0);
 /** What the colony made by being a colony, before you built, bought or borrowed anything. */
 export const profit = (book: Book): number => total(book, ['in', 'out']);
+
+/** Profit a day lately: this season so far, and the whole of the last one. Nothing can be said of the first few days. */
+export function lately(sim: Sim): number {
+  const { tick, ledger } = sim.s;
+  const last = ledger.past.at(-1);
+  const days = (tick % (B.DAYS * B.HOURS)) / B.HOURS + (last ? B.DAYS : 0);
+  return days < B.DAYS / 2 ? 0 : (profit(ledger.season) + (last ? profit(last.book) : 0)) / days;
+}
+
+/**
+ * What a workplace clears in a day at the prices on your own market: what it makes, less what goes into it, the wages and
+ * the upkeep. One that isn't built yet is judged with every place filled. Null for anything that doesn't make anything.
+ */
+export function clears(sim: Sim, it: Building | BuildingId, lines?: Line[]): number | null {
+  const [b, what] = typeof it === 'string' ? [null, it] : [it, it.what];
+  const r = b ? recipeOf(sim, b) : starter(sim, what);
+  if (!r) return null;
+  const hands = b ? atWork(sim, b.id).length : BUILDINGS[what].hands;
+  const made = entries(b ? output(sim, b) : forecast(sim, what, null))[0]![1] / entries(r.makes)[0]![1];
+  let sum = 0;
+  const add = (text: string, n: number): void => {
+    sum += n;
+    if (Math.abs(n) >= 0.05) lines?.push({ text, add: n });
+  };
+  for (const [g, n] of entries(r.makes)) add(`${GOODS[g].name}, made`, made * n * priceOf(sim, 'home', g));
+  for (const [g, n] of entries(r.uses ?? {})) add(`${GOODS[g].name}, used`, -made * n * priceOf(sim, 'home', g));
+  add(`Wages for ${plural(hands, 'hand')}`, -hands * sim.s.policy.wage);
+  add('Upkeep', -(b ? upkeepOf(b) : BUILDINGS[what].upkeep));
+  return sum;
+}
 
 /** Everything you own, at a price somebody would pay, less everything you owe. */
 export function netWorth(sim: Sim, lines?: Line[]): number {

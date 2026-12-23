@@ -68,7 +68,7 @@ export function create({ seed, lease, name }: NewGame): Sim {
   const good = (at: number): number => siting(sim, 'woodcutter', at) - sim.plan.walk[at]! * 0.05;
   raise(sim, 'woodcutter', woods.sort((a, b) => good(b) - good(a) || a - b)[0]!, 0);
 
-  for (let i = 0; i < B.SETTLERS; i++) s.settlers.push(stranger(s, 0));
+  for (let i = 0; i < B.SETTLERS; i++) s.settlers.push({ ...stranger(s, 0), coin: B.SAVINGS });
   openMarkets(s);
   refresh(sim);
   house(sim);

@@ -6,7 +6,7 @@ import {
   arrivals, beds, grievance, idle, lower, mood, num, places, plural, shopPrice, spirits, vacancies, wanted,
   type Building, type Line, type Policy, type Provisions, type Settler, type Sim,
 } from '../../sim';
-import { Bust, Card, Meter, Seg, Stat, Stepper } from '../bits';
+import { Bust, Card, Clears, Meter, Seg, Stat, Stepper } from '../bits';
 import { act, pick } from '../control';
 import { Icon } from '../Icon';
 import { status, tenth } from '../say';
@@ -70,6 +70,9 @@ function Workplace({ sim, b }: { sim: Sim; b: Building }) {
       <div>
         <b>{d.name}</b>
         <small class={ok ? '' : 'wont'}>{text}</small>
+        <small>
+          <Clears sim={sim} it={b} />
+        </small>
       </div>
       {max > 0 && (
         <>

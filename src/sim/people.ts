@@ -1,11 +1,11 @@
 /** Settlers: what they're paid, what they buy, how they feel about it, and whether they stay. */
 import { B, BUILDINGS, FIRST_NAMES, FOODS, LAST_NAMES, type GoodId } from '../data';
-import { DUST, clamp, going, now, pay, plus, take, tally, times } from './core';
+import { DUST, clamp, dayOf, going, now, pay, plus, take, tally, times } from './core';
 import { comfort, freeBeds, homeless, house, served } from './homes';
 import { buyCost, buyable, canGive, carry, priceOf } from './market';
 import { chance, pick, rnd } from './rng';
 import type { GameState, Line, Settler, Sim } from './types';
-import { shareOut, vacancies, wearOut } from './work';
+import { jobless, shareOut, vacancies, wearOut } from './work';
 
 // ---------------------------------------------------------------------------------------------
 // Coming and going
@@ -57,6 +57,9 @@ export function arrivals(sim: Sim, lines?: Line[]): number {
   sum += say(`Wages of ${s.policy.wage}`, PULL.wage * (s.policy.wage - B.WAGE.start));
   const jobs = vacancies(sim);
   sum += say(jobs === 1 ? '1 job going' : `${jobs} jobs going`, Math.min(PULL.jobsMax, PULL.jobs * jobs));
+  // It gets about when there isn't any.
+  const spare = s.settlers.filter(jobless).length;
+  sum += say(`${spare} with nothing to do`, -PULL.idle * spare);
   sum += say('Your charter', PULL.rank * s.rank);
   if (going(sim, 'quarantine')) {
     lines?.push({ text: 'The gates are closed', mul: 0 });
@@ -276,13 +279,19 @@ function partings(sim: Sim): void {
     else if (worst >= 2 && !shut && chance(s, 'people', B.FLEE)) leave(p);
   }
   if (shut) return;
-  // The merely unhappy don't all go at once. Somebody has to carry the furniture.
-  const off = s.settlers.filter((p) => p.low >= B.LEAVE_DAYS).sort((a, b) => a.mood - b.mood || a.id - b.id);
+  // No work is no wages, and in the end no supper. Two nights of that and they try somewhere else.
+  const stuck = (p: Settler): boolean => jobless(p) && unfed(sim, p) && p.food <= 100 - 2 * B.HUNGER;
+  // They don't all go at once. Somebody has to carry the furniture.
+  const off = s.settlers.filter((p) => p.low >= B.LEAVE_DAYS || stuck(p)).sort((a, b) => a.mood - b.mood || a.id - b.id);
   for (const p of off.slice(0, Math.ceil(s.settlers.length / 10))) leave(p);
 }
 
+/** Went to bed without supper last night. Nobody who came today has been to bed here yet. */
+export const unfed = (sim: Sim, p: Settler): boolean => p.supper === null && p.since < dayOf(sim.s.tick);
+
 /** The worst thing about living here, in their own words. */
 export function grievance(sim: Sim, p: Settler): string {
+  if (jobless(p) && unfed(sim, p)) return 'no work and no supper';
   if (p.food < 35) return 'hungry';
   if (p.warmth < 35) return 'cold';
   if (!p.paid) return 'not paid';

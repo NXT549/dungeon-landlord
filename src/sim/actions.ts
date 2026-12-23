@@ -144,6 +144,7 @@ function order(sim: Sim, g: GoodId, o: Order | null): Result {
     return OK;
   }
   if (!(o.keep >= 0) || !Number.isFinite(o.keep)) return no('That isn’t an amount.');
+  if (o.sell && !sim.s.orders[g]?.sell) tally(sim, 'orders');
   sim.s.orders[g] = { keep: Math.floor(o.keep), sell: o.sell, buy: o.buy };
   return OK;
 }

@@ -118,7 +118,7 @@ function Larder({ sim }: { sim: Sim }) {
           title="Food in the stores"
           lines={[...FOODS.map((g): Line => ({ text: GOODS[g].name, add: stock[g] })), { text: 'Grain, as gruel', add: stock.grain / B.GRUEL }]}
           total={plural(Math.floor(FOODS.reduce((n, g) => n + stock[g], 0) + stock.grain / B.GRUEL), 'supper')}
-          note={`${plural(settlers.length, 'settler')} eat one each, every evening.`}
+          note={`${plural(settlers.length, 'settler')} eat one each, every evening. Lately you’ve made ${tenth(FOODS.reduce((n, g) => n + sim.s.pace[g].made, 0))} a day.`}
         />
       )}
     >

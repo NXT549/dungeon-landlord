@@ -1,9 +1,15 @@
-/** Plays whole games with the bot and prints how they went: `npm run sim -- [how many games, or "3," for one seed] [years] [lease] [-v]`. */
+/**
+ * Plays whole games and prints how they went: `npm run sim -- [how many games, or "3," for one seed] [years] [lease] [who] [-v]`.
+ * Who plays: `bot` knows what it's doing, `steward` only does what the steward's list says, `nobody` lets it run.
+ */
 import { B, LEASES, type LeaseId } from '../../src/data';
-import { create, dayOf, foodDays, mood, netWorth, profit, seasonNo, step } from '../../src/sim';
+import { create, dayOf, foodDays, mood, netWorth, profit, seasonNo, step, type Sim } from '../../src/sim';
 import { play } from './bot';
+import { follow } from './steward';
 
-const [seeds = '3', years = '10', lease = 'fair'] = process.argv.slice(2);
+const PLAYERS: Record<string, (sim: Sim) => void> = { bot: (sim) => play(sim), steward: follow, nobody: () => {} };
+const [seeds = '3', years = '10', lease = 'fair', who = 'bot'] = process.argv.slice(2);
+const daily = PLAYERS[who] ?? PLAYERS.bot!;
 const list = seeds.includes(',') ? seeds.split(',').filter(Boolean).map(Number) : Array.from({ length: Number(seeds) }, (_, i) => i + 1);
 const verbose = list.length === 1;
 const at = (n: number, d = 0): string => n.toFixed(d).padStart(7);
@@ -16,7 +22,7 @@ for (const seed of list) {
   if (verbose) console.log('season  people  mood   food   coin   worth  profit  built  land');
   for (let d = 0; d < Number(years) * B.DAYS * 4 && !sim.s.over; d++) {
     step(sim, d === 0 ? 3 : 24);
-    play(sim);
+    daily(sim);
     for (const e of sim.out) {
       if (e.t === 'charter') when[`r${e.rank}`] ??= day();
       if (e.t === 'won') when[e.how] ??= day();

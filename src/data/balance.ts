@@ -36,6 +36,8 @@ export const B = {
 
   // --- The start ------------------------------------------------------------------------------
   SETTLERS: 8,
+  /** What the first settlers have put by, enough for a fortnight of looking for work, and what anybody later brings. */
+  SAVINGS: 30,
   PURSE: 12,
   STOCK: { timber: 40, stone: 12, firewood: 40, bread: 72, fish: 24, tools: 4, cloth: 2, ale: 6 },
 
@@ -53,7 +55,7 @@ export const B = {
   HAUL_MIN: 0.55,
   /** Pace with no tools in the store, and worker-days to wear one out. */
   NO_TOOLS: 0.8,
-  TOOL_DAYS: 30,
+  TOOL_DAYS: 40,
   /** Each improvement: extra output, its share of the price, of the crew-days and of the upkeep. */
   IMPROVE: 0.12,
   IMPROVE_COST: 0.9,
@@ -99,7 +101,7 @@ export const B = {
   DEATH_DAYS: 4,
   FLEE: 0.6,
   /** How word gets round. */
-  PULL: { mood: 40, span: 60, wage: 0.08, jobs: 0.06, jobsMax: 0.3, rate: 0.5, rank: 0.12, beds: 3 },
+  PULL: { mood: 40, span: 60, wage: 0.08, jobs: 0.06, jobsMax: 0.3, idle: 0.12, rate: 0.5, rank: 0.12, beds: 3 },
   /** Daily chance of falling ill, more if cold or hungry, less by a well, and how long it lasts. */
   SICK: 0.004,
   SICK_WEAK: 0.012,

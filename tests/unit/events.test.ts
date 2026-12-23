@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { B, EVENTS, EVENT_LIST, GOALS, TOWN_IDS, type EventId } from '../../src/data';
+import { B, BUILDINGS, CHARTERS, EVENTS, EVENT_LIST, GOALS, TOWN_IDS, type EventId } from '../../src/data';
 import {
   alerts, atWork, canSend, dispatch, draw, foodDays, fuelDays, goals, happen, hint, hours, marketDay, met, news, priceOf, progress, rate, seasonNo, shareOut, step, times,
   type Sim,
@@ -196,11 +196,52 @@ describe('alerts', () => {
     expect(alerts(sim).find((a) => a.id === 'loan90')).toMatchObject({ how: 3, text: 'The Abbey want 331 marks back in 4 days.' });
   });
 
-  it('say when people are going hungry beside a full store', () => {
+  it('say when people are going hungry beside a full store, and which way to put it right', () => {
     const sim = game();
-    ok(sim, { t: 'policy', set: { wage: 2 } });
+    expect(alerts(sim).find((a) => a.id === 'idle')).toMatchObject({ how: 1, page: 'build', text: '6 settlers have nothing to do. Another workplace would fix that.' });
     for (const p of sim.s.settlers) Object.assign(p, { coin: 0, slate: B.SLATE, supper: null, since: -1 });
-    expect(said(sim, 'skint')).toMatch(/8 settlers went to bed hungry. They can’t pay/);
+    // Two of them have jobs, so it's the prices. The other six need work.
+    expect(alerts(sim).find((a) => a.id === 'skint')).toMatchObject({ page: 'people', text: '2 settlers went to bed hungry. They can’t pay for supper at these prices.' });
+    expect(alerts(sim).find((a) => a.id === 'idle')).toMatchObject({ how: 2, page: 'build', text: '6 settlers have no work, no credit and no supper, and will be leaving.' });
+  });
+
+  it('only ask for beds when there’s work for whoever sleeps in them', () => {
+    const sim = game();
+    expect(said(sim, 'beds')).toBe('');
+    built(sim, 'farm');
+    built(sim, 'quarry');
+    shareOut(sim);
+    expect(said(sim, 'beds')).toMatch(/Every bed is taken/);
+  });
+
+  it('send you to the market for tonight’s supper and to the builders for next month’s', () => {
+    const sim = game();
+    stock(sim, { bread: 20, fish: 10 });
+    expect(alerts(sim).find((a) => a.id === 'food')).toMatchObject({ page: 'build', text: '3 days of food left, and you’re eating more than you make.' });
+    stock(sim, { bread: 10, fish: 2 });
+    expect(alerts(sim).find((a) => a.id === 'food')).toMatchObject({ page: 'trade' });
+    stock(sim, { bread: 20, fish: 10 });
+    sim.s.pace.fish.made = 9;
+    expect(alerts(sim).find((a) => a.id === 'food')).toMatchObject({ page: 'trade', text: '3 days of food left.' });
+  });
+});
+
+describe('the money', () => {
+  it('is said to be running out while there’s still some of it', () => {
+    const sim = game();
+    sim.s.tick = hours(18);
+    sim.s.ledger.past.push({ n: 0, book: { wages: -240 }, coin: 500, worth: 1000, people: 8 });
+    sim.s.ledger.season = { wages: -120, building: -500 };
+    sim.s.coin = 190;
+    expect(alerts(sim).find((a) => a.id === 'losing')).toMatchObject({ how: 2, page: 'accounts', text: '9 days of money left, and you’re losing 20 marks a day.' });
+    sim.s.coin = 15;
+    expect(said(sim, 'losing')).toMatch(/^No money for tomorrow/);
+    // A season's worth is enough to be going on with, and an empty treasury has something worse to say.
+    sim.s.coin = 240;
+    expect(said(sim, 'losing')).toBe('');
+    sim.s.coin = -1;
+    expect(said(sim, 'losing')).toBe('');
+    expect(said(sim, 'broke')).not.toBe('');
   });
 });
 
@@ -220,6 +261,28 @@ describe('the steward’s list', () => {
     expect(progress(sim, GOALS[2]!.done)).toEqual([1, 2]);
     expect(met(sim, { settlers: 8 })).toBe(true);
     expect(met(sim, { season: 1 })).toBe(false);
+  });
+
+  it('finds work for everybody it tells you to house', () => {
+    const before = GOALS.slice(0, GOALS.findIndex((g) => g.id === 'village'));
+    const asked = before.flatMap((g) => ('built' in g.done ? [g.done.built] : 'made' in g.done ? (['mill', 'bakery'] as const) : []));
+    const hands = ['woodcutter' as const, ...asked].reduce((n, what) => n + BUILDINGS[what].hands, 0);
+    expect(hands).toBeGreaterThanOrEqual(CHARTERS[1]!.settlers);
+  });
+
+  it('notices an instruction and an improvement, once each', () => {
+    const sim = game();
+    ok(sim, { t: 'order', good: 'timber', order: { keep: 40, sell: true, buy: false } });
+    ok(sim, { t: 'order', good: 'timber', order: { keep: 50, sell: true, buy: false } });
+    ok(sim, { t: 'order', good: 'stone', order: { keep: 50, sell: false, buy: true } });
+    expect(sim.s.count.orders).toBe(1);
+    const farm = built(sim, 'farm');
+    sim.s.rank = 1;
+    ok(sim, { t: 'improve', id: farm.id });
+    expect(sim.s.count.improved).toBeUndefined();
+    days(sim, 4);
+    expect(farm.level).toBe(2);
+    expect(sim.s.count.improved).toBe(1);
   });
 
   it('quotes what a charter costs on this lease', () => {

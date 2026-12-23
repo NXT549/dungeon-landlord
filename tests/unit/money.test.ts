@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { B, GOOD_IDS, LENDERS } from '../../src/data';
 import {
-  HEADING_IDS, canBorrow, closeDay, collect, creditLimit, debt, dispatch, grown, interest, netWorth, offer, pay, priceOf, profit, step, total, upkeepOf,
-  type Book, type Sim,
+  HEADING_IDS, canBorrow, clears, closeDay, collect, creditLimit, debt, dispatch, grown, hours, interest, lately, netWorth, offer, output, pay, priceOf,
+  profit, shareOut, step, total, upkeepOf, type Book, type Line, type Sim,
 } from '../../src/sim';
 import { built, days, game, ok, stock, why } from './helpers';
 
@@ -63,6 +63,38 @@ describe('the books', () => {
     // Borrowing doesn't make you rich.
     ok(sim, { t: 'borrow', lender: 'abbey', amount: 300 });
     expect(netWorth(sim)).toBeCloseTo(richer);
+  });
+
+  it('say how the colony has been doing lately, whatever’s been spent on building it', () => {
+    const sim = quiet();
+    sim.s.ledger.season = { wages: -60 };
+    // Three days in is too soon to say anything.
+    sim.s.tick = hours(3);
+    expect(lately(sim)).toBe(0);
+    sim.s.tick = hours(18);
+    sim.s.ledger.past.push({ n: 0, book: { wages: -300, market: 60 }, coin: 100, worth: 100, people: 8 });
+    sim.s.ledger.season = { wages: -120, building: -500 };
+    expect(lately(sim)).toBeCloseTo(-360 / 18, 9);
+  });
+
+  it('say what a workplace clears, once everybody in it has been paid', () => {
+    const sim = game();
+    const bakery = built(sim, 'bakery');
+    shareOut(sim);
+    const lines: Line[] = [];
+    const n = clears(sim, bakery, lines)!;
+    expect(lines.reduce((sum, l) => sum + l.add!, 0)).toBeCloseTo(n, 9);
+    const at = (g: 'bread' | 'flour' | 'firewood'): number => priceOf(sim, 'home', g);
+    expect(n).toBeCloseTo(output(sim, bakery).bread! * (at('bread') - 0.6 * at('flour') - 0.1 * at('firewood')) - 2 * sim.s.policy.wage - upkeepOf(bakery), 9);
+    // Everybody else's bread counts against it, and so do better wages.
+    sim.s.markets.home.bread.s *= 4;
+    const glut = clears(sim, bakery)!;
+    expect(glut).toBeLessThan(n);
+    sim.s.policy.wage += 1;
+    expect(clears(sim, bakery)).toBeCloseTo(glut - 2, 9);
+    // It can be said of one that isn't there yet, and not of anything that doesn't make anything.
+    expect(clears(sim, 'woodcutter')).toBeGreaterThan(-20);
+    expect(clears(sim, 'cottage')).toBeNull();
   });
 
   it('charge upkeep, and more for better buildings', () => {

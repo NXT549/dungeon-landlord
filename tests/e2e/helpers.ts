@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { game } from '../../src/app/game';
 import type * as store from '../../src/app/store';
+import { GOALS } from '../../src/data';
 import { join, pay, write, type GameState, type Sim } from '../../src/sim';
 import { pack } from '../../src/sim/save';
 import { built, days, game as fresh, stock } from '../unit/helpers';
@@ -44,19 +45,20 @@ export async function begin(page: Page, name = 'Testwater'): Promise<void> {
 }
 
 /**
- * Somewhere that's been going for two weeks: sixteen people, a square, a caravan yard, goods in the stores, marks in the
- * treasury and a letter on the mat. It's made here rather than played for, so it doesn't matter to a test how long that
+ * Somewhere that's been going for two weeks: sixteen people with work to do, a square, a caravan yard, goods in the stores,
+ * marks in the treasury and a letter on the mat. It's made here rather than played for, so it doesn't matter to a test how long that
  * would take.
  */
 export function village(): Sim {
   const sim = fresh();
-  for (const what of ['cottage', 'cottage', 'fishery', 'market', 'yard'] as const) built(sim, what).first = true;
+  for (const what of ['cottage', 'cottage', 'fishery', 'farm', 'quarry', 'mill', 'bakery', 'market', 'yard'] as const) built(sim, what).first = true;
   join(sim, 16 - sim.s.settlers.length, 0);
   stock(sim, { bread: 100, fish: 100, firewood: 100 });
   sim.s.coming = null;
   days(sim, 14);
-  // Whatever has happened since, this is what there is now.
-  Object.assign(sim.s, { events: [], coming: null, question: null, visit: null, contracts: [{ ...write(sim, true), good: 'timber', qty: 45 }] });
+  // Whatever has happened since, this is what there is now. It's on a goal that no test finishes, so nobody's paid for one.
+  const goal = GOALS.findIndex((g) => g.id === 'cloth');
+  Object.assign(sim.s, { events: [], coming: null, question: null, visit: null, goal, contracts: [{ ...write(sim, true), good: 'timber', qty: 45 }] });
   stock(sim, { bread: 60, fish: 40, timber: 40, firewood: 60, cloth: 40, wool: 30 });
   pay(sim, 'market', 2000 - sim.s.coin);
   sim.out.length = 0;

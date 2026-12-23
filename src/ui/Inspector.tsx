@@ -9,7 +9,7 @@ import {
   priceToBuild, priceToImprove, priceToMend, rate, recipeOf, salvage, seasonOf, snag, spirits, steps, upkeepOf, wanted, yearOf, dateOf,
   type Building, type Line, type Result, type Settler, type Sim,
 } from '../sim';
-import { Bust, Cost, Meter, Stepper } from './bits';
+import { Bust, Clears, Cost, Meter, Stepper } from './bits';
 import { act, pick } from './control';
 import { Icon } from './Icon';
 import { Plot, bandOf } from './pages/Build';
@@ -134,6 +134,7 @@ function Making({ sim, b }: { sim: Sim; b: Building }) {
             <small>made today, yesterday</small>
           </span>
         </Tip>
+        <Clears big sim={sim} it={b} />
       </div>
       <p class="batch">
         <span>

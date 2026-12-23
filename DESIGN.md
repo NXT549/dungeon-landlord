@@ -87,7 +87,7 @@ and an outbox of events for toasts and sounds. Neither is saved.
 
 ## The start
 
-An hour before dawn on the first day of spring: a Hall, a cottage, a woodcutter, eight settlers with 12 marks each, and
+An hour before dawn on the first day of spring: a Hall, a cottage, a woodcutter, eight settlers with 30 marks each, and
 in the store 40 timber, 12 stone, 40 firewood, 72 bread, 24 fish, 4 tools, 2 cloth and 6 ale. That's 12 days of food.
 The lease sets the money, and how hard the Crown is:
 
@@ -208,7 +208,7 @@ Every daylight hour each staffed workplace gains worker-hours:
 
 - Seasons are in the table of buildings.
 - Skill grows from 0 to 1 over 48 days in the same trade, and starts again in a new one.
-- Without tools in the store everyone works at 80%. Working wears out one tool per 30 worker-days.
+- Without tools in the store everyone works at 80%. Working wears out one tool per 40 worker-days.
 - A batch takes its inputs when it starts and gives its output when its hours are done. It won't start without room.
 
 At usual prices a worker adds about 9 to 14 marks a day and is paid 5, before upkeep, winter and bad temper.
@@ -233,10 +233,11 @@ and it comes out of their wages.
 minus unpaid 14, idle 8, slate 6, gruel 6, ill 6, no coat 5, plus 5 for half-price provisions or 9 for free ones, and
 whatever is going on.
 
-**Coming and going.** `pull = (mood − 40) / 60 + 0.08 × (wage − 5) + 0.06 × vacancies (to 0.3) + 0.12 × charter`. Each
-day `0.5 × pull × min(1, free beds / 3)` of a settler arrives. After six days under 25 mood somebody leaves. From the
-second day with nothing in them, or frozen, a settler has a 60% chance a day of leaving instead, and on the fourth they
-die of it. A death puts the colony in mourning: mood −5 for 6 days.
+**Coming and going.** `pull = (mood − 40) / 60 + 0.08 × (wage − 5) + 0.06 × vacancies (to 0.3) − 0.12 × jobless + 0.12 ×
+charter`. Each day `0.5 × pull × min(1, free beds / 3)` of a settler arrives. After six days under 25 mood somebody
+leaves, and so does anyone without a job who has gone two nights without supper because their credit has run out: a tenth
+of the colony a day at most. From the second day with nothing in them, or frozen, a settler has a 60% chance a day of
+leaving instead, and on the fourth they die of it. A death puts the colony in mourning: mood −5 for 6 days.
 
 **Illness.** 0.4% a day, 1.6% if cold or hungry, half as likely by a well. It lasts four days, without work or wages.
 
@@ -302,6 +303,8 @@ the price gap beats the tariff and 10% carriage, and with you at their own price
 <!-- /table -->
 
 - **Operating profit** is the two columns. Building, land, charters and loans are shown apart, as investment.
+- **What a workplace clears** in a day is what it makes, less what goes into it, both at your own market's prices, less
+  wages and upkeep. Every workplace's file, the People page and the Build page show it.
 - **Toll** shrinks trade by three times its rate, so it earns most near 17% and costs you prices well before that.
 - **Crown dues** are `2 × hexes × (1 + 0.25 × charter) × lease` each season.
 - **Net worth** is coin, goods at local prices, goods and coin on the road, buildings at 60% and deeds at 80% of cost,
@@ -382,24 +385,29 @@ A list of goals leads through the game, one at a time, each with a small payment
 | Make up some beds | 30 |
 | Sell something | 20 |
 | Open a market | 50 |
-| Lay in firewood | 40 |
 | Let a stall | 30 |
+| Leave instructions | 30 |
+| Cut some stone | 40 |
+| Lay in firewood | 40 |
+| Bake 50 loaves | 80 |
 | Do the Crown a favour | 60 |
+| Buy some land | 40 |
 | Become a village | 80 |
-| Bake 100 loaves | 80 |
 | See out a winter | 80 |
+| Improve something | 60 |
 | Send a caravan | 80 |
 | Weave 20 cloths | 100 |
+| Open a tavern | 100 |
 | Become a market town | 200 |
 | Forge 20 tools | 200 |
 | Become a borough | 400 |
 | Buy the freehold |  |
 <!-- /table -->
 
-**Alerts** are worked out from the state, never stored: food and firewood in days, idle hands, short-handed or starved
-workplaces, full stores, homeless settlers, people who can't pay for supper, deadlines, debts due, insolvency. Each one
-opens the page that fixes it. Every number with parts has a tooltip built from the same lines the rule used, so the two
-can't disagree.
+**Alerts** are worked out from the state, never stored: food and firewood in days, money that won't last the season at
+the rate it's going, idle hands, short-handed or starved workplaces, full stores, homeless settlers, people who can't pay
+for supper, deadlines, debts due, insolvency. Each one opens the page that fixes it. Every number with parts has a tooltip
+built from the same lines the rule used, so the two can't disagree.
 
 ## Interface
 
@@ -425,6 +433,28 @@ and under, the board is a sixth tab and files come up from the bottom.
   day, and the same figures are in a table underneath.
 - **Keys.** Space pauses; 1, 2 and 3 set the speed; B, P, T, C and A turn to a page; ? explains; Escape puts away.
   On the board the arrows move a cursor, Enter presses, and + − 0 zoom.
+
+## Balance
+
+Settled by playing whole games headless, with players of different kinds. `npm run sim -- 12 9 fair bot` does it again:
+how many games, how many years, which lease, and who plays.
+
+| Who | Peppercorn | Fair | Hard |
+|---|---|---|---|
+| `bot`, somebody who can play: 12 games of 9 years | All 12 buy the freehold, in year 4 to 7 | All 12, in year 5 to 7 | All 12, in year 6 to 9 |
+| `steward`, somebody who only does what the list says: 12 games of 8 years | All 12 reach a borough and 10 buy the freehold | All 12, and 8 | All 12, and none yet |
+| `nobody`: 8 games of 6 years | Deserted in year 2 or 3 | Deserted in year 1 to 3 | Deserted, or broke, in year 1 or 2 |
+
+- **The opening.** There's food for 12 days, and nobody leaves before the 14th even if nothing is done. Somebody following
+  the list has a village early in year 2, five minutes in at 1×. On the fair lease something happens nearly every
+  day of the first hundred, and never less than once in six.
+- **The list is a way to win, not the best one.** It's slower than thinking for yourself by two years or so. When it gave
+  bad advice, the people who took it starved, so the soak tests now play by it.
+- **No policy wins at its limit.** Wages of 4 or 5 beat both 3, which nobody will work for, and 7, which nobody can
+  afford. Rent of 1 beats 0 and 2. Free provisions lost 2 games out of 4. Tolls and tariffs hardly matter to a
+  colony that sells most of what it makes itself.
+- **Carelessness loses.** Spending every mark as it comes in, or building nothing but cottages, is over by early in
+  year 2.
 
 ## Saves
 
@@ -460,12 +490,21 @@ neither read nor deleted.
 12. **Tables in this file are generated,** because the balance pass was going to change half of them.
 13. **Work stays on `claude/laughing-brown-70vr1j`,** the branch this session was given, instead of a new
     `feat/` one. It isn't `main`, which publishes to players on every push.
-
 14. **The steward can load a caravan,** a few loads at a time, by whatever gains most over staying at home. The interface
     and the balance bot use the same rule, so the button is as good as the bot, and a player who thinks ahead can
     still beat it: it only knows today's prices.
 15. **Charts share two inks.** More lines on one plot would need a legend to be readable, so a good is compared with
     one town at a time.
 16. **A lost colony can be looked back at,** and its backup opened, but it doesn't stand in the way of a new one.
+17. **People come for work, not only for beds.** Spare beds used to go on bringing people there was nothing for. They ran
+    out of credit and starved beside a full store. Now idle people put newcomers off, and whoever runs out of credit
+    leaves.
+18. **The steward's list is tested by somebody who does nothing else.** That's how it came to open as many jobs as it
+    makes up beds, teach standing orders before the stores fill, and say what to do about money at the end.
+19. **Say whether a thing pays.** A colony could go broke by adding farms to a market with too much grain in it, and
+    nothing on the screen said so until the treasury was empty. Every workplace now says what it clears, and there's a
+    warning while there's still a season's money left.
+20. **Tools last 40 worker-days, not 30.** At 30 every kind of player spent half of the first two years without any, a
+    fifth slower, before anybody could make or afford them.
 
-**Sub-agents consulted:** none so far, of at most four.
+**Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

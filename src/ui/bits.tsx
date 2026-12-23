@@ -1,14 +1,14 @@
 /** Small shared pieces: money, goods, portraits, meters, steppers and prices. */
 import type { ComponentChildren } from 'preact';
-import { GOODS, type Bundle, type GoodId } from '../data';
+import { GOODS, type BuildingId, type Bundle, type GoodId } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { Good } from '../render/art/goods';
 import { portraitUrl } from '../render/art';
 import type { PersonArt } from '../render/art/people';
 import { still } from '../render/still';
-import { DUST, entries, lower, num, type Price, type Sim } from '../sim';
+import { DUST, clears, entries, lower, num, open, type Building, type Line, type Price, type Sim } from '../sim';
 import { signed, whole } from './say';
-import { Tip } from './Tip';
+import { Sum, Tip } from './Tip';
 
 /** An amount of money, with its coin. */
 export function Coin({ n, plus = false, exact = false }: { n: number; plus?: boolean; exact?: boolean }) {
@@ -19,6 +19,38 @@ export function Coin({ n, plus = false, exact = false }: { n: number; plus?: boo
       {show}
       <span class="sr"> marks</span>
     </span>
+  );
+}
+
+/** What a workplace leaves you with each day once everybody’s been paid, and the sum behind it. Nothing for anything else. */
+export function Clears({ sim, it, big = false }: { sim: Sim; it: Building | BuildingId; big?: boolean }) {
+  const n = typeof it === 'string' || open(it) ? clears(sim, it) : null;
+  if (n === null) return null;
+  const word = Math.round(n) < 0 ? 'loses' : 'clears';
+  const tip = () => {
+    const lines: Line[] = [];
+    clears(sim, it, lines);
+    return (
+      <Sum
+        title={`What it ${word} in a day`}
+        lines={lines}
+        total={signed(n, (v) => Math.round(v * 10) / 10)}
+        note="At your own market’s prices today, if nothing runs out or fills up. Sell a lot of anything and it’s worth less."
+      />
+    );
+  };
+  return big ? (
+    <Tip class="stat" tip={tip}>
+      <Badge name="coin" size={30} />
+      <span>
+        <b>{signed(n)}</b>
+        <small>{word === 'loses' ? 'lost' : 'cleared'} a day</small>
+      </span>
+    </Tip>
+  ) : (
+    <Tip tip={tip}>
+      {word} {whole(Math.abs(Math.round(n)))} a day
+    </Tip>
   );
 }
 

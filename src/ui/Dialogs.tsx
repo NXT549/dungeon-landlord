@@ -479,7 +479,7 @@ function SettingsDialog() {
 const RULES: [badge: BadgeName, about: string, text: string][] = [
   ['key', 'You lease an island', 'from the Crown. Grow the colony, keep it solvent, and buy the island outright with a Royal Charter.'],
   ['build', 'Build', 'on the hexes in your lease. Where a thing goes matters: the figures on the board say how much. Press land outside the red line to buy the deed.'],
-  ['people', 'Settlers', 'find their own work. You say how many hands each place gets, and which places choose first. They come if there are beds, wages and work, and leave if they’re miserable.'],
+  ['people', 'Settlers', 'find their own work. You say how many hands each place gets, and which places choose first. They come if there are beds, wages and work, and leave if they’re miserable or there’s nothing for them to do.'],
   ['food', 'Every evening', 'each settler is paid, eats a loaf or a fish and burns some firewood, all bought from your stores. In winter they burn eight times what they do in summer.'],
   ['sun', 'Seasons', 'change everything. Grain grows from spring to autumn, wool comes in spring, days are short in winter, and prices follow.'],
   ['trade', 'Prices', 'answer supply and demand. Everything you sell brings its price down, and it takes days to recover. What’s cheap here is dear in another town.'],

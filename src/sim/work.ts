@@ -19,6 +19,8 @@ export const crewOf = (sim: Sim, id: number): Settler[] => sim.s.settlers.filter
 export const atWork = (sim: Sim, id: number): Settler[] => crewOf(sim, id).filter((p) => p.sick === 0);
 export const vacancies = (sim: Sim): number => sim.s.buildings.reduce((n, b) => n + Math.max(0, wanted(b) - crewOf(sim, b.id).length), 0);
 export const idle = (sim: Sim): Settler[] => sim.s.settlers.filter((p) => p.job === null);
+/** Fit to work, with no job and no building site to help on, so no wages either. */
+export const jobless = (p: Settler): boolean => p.job === null && p.site === null && p.sick === 0;
 /** Open, and with somebody in it if it needs somebody. */
 export const staffed = (sim: Sim, b: Building): boolean => open(b) && (places(b) === 0 || atWork(sim, b.id).length > 0);
 
@@ -155,11 +157,17 @@ export function output(sim: Sim, b: Building): Bundle {
   return r ? scale(r.makes, (rate(sim, b) * B.DAYLIGHT[now(sim)]) / r.hours) : {};
 }
 
+/** What a new one would start on at this time of year. */
+export function starter(sim: Sim, what: BuildingId): RecipeDef | undefined {
+  const { recipes, pick } = BUILDINGS[what];
+  return (pick ? undefined : recipes?.find((r) => (r.season?.[now(sim)] ?? 1) > 0)) ?? recipes?.[0];
+}
+
 /** The same for one that isn't built yet, with every place filled by somebody ordinary. No hex means nowhere special. */
 export function forecast(sim: Sim, what: BuildingId, at: number | null, lines?: Line[]): Bundle {
-  const { recipes, hands, pick } = BUILDINGS[what];
-  if (!recipes) return {};
-  const r = pick ? recipes[0]! : (recipes.find((x) => (x.season?.[now(sim)] ?? 1) > 0) ?? recipes[0]!);
+  const { hands } = BUILDINGS[what];
+  const r = starter(sim, what);
+  if (!r) return {};
   const base = hands * (B.PACE + B.PACE_MOOD * 0.65);
   lines?.push({ text: `${hands} hands`, base });
   return scale(r.makes, (base * conditions(sim, { what, at, level: 1 }, r, lines) * B.DAYLIGHT[now(sim)]) / r.hours);

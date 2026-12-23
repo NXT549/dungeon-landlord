@@ -12,15 +12,15 @@ import { Icon } from './Icon';
 import { Tip } from './Tip';
 
 const MARKS: [starts: string, badge: BadgeName][] = [
-  ['broke', 'coin'], ['question', 'letter'], ['food', 'food'], ['fuel', 'fuel'], ['contract', 'letter'], ['loan', 'coin'], ['skint', 'food'], ['homeless', 'bed'],
+  ['broke', 'coin'], ['losing', 'coin'], ['question', 'letter'], ['food', 'food'], ['fuel', 'fuel'], ['contract', 'letter'], ['loan', 'coin'], ['skint', 'food'], ['homeless', 'bed'],
   ['beds', 'bed'], ['hurt', 'fire'], ['without', 'trade'], ['full', 'house'], ['nobody', 'people'], ['idle', 'people'], ['tools', 'tools'], ['charter', 'crown'],
 ];
 const HOW = { 1: 'Worth knowing', 2: 'Trouble', 3: 'Urgent' } as const;
 
 /** Where on a page an alert sends you. */
 const ALSO: Record<string, Partial<Ui>> = {
-  loan: { accounts: 'loans' }, broke: { accounts: 'loans' }, charter: { crown: 'charters' }, contract: { crown: 'contracts' }, homeless: { group: 'homes' }, beds: { group: 'homes' },
-  skint: { people: 'settlers' }, food: { trade: 'market', good: 'bread' }, fuel: { trade: 'market', good: 'firewood' }, tools: { trade: 'market', good: 'tools' },
+  loan: { accounts: 'loans' }, broke: { accounts: 'loans' }, losing: { accounts: 'books' }, charter: { crown: 'charters' }, contract: { crown: 'contracts' }, homeless: { group: 'homes' }, beds: { group: 'homes' },
+  food: { trade: 'market', good: 'bread', group: 'food' }, fuel: { trade: 'market', good: 'firewood' }, tools: { trade: 'market', good: 'tools' },
 };
 const kind = (a: Alert): string => MARKS.find(([starts]) => a.id.startsWith(starts))?.[0] ?? '';
 

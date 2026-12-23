@@ -1,12 +1,13 @@
 /** What needs seeing to, worked out from the state every time and never stored. The worst comes first. */
 import { B, BUILDINGS, FOODS, GOODS, GOOD_LIST, LENDERS, PATRONS, type GoodId } from '../data';
-import { at, dayOf, going, now, seasonOf } from './core';
+import { at, going, now, seasonOf } from './core';
 import { canPetition, daysLeft, inDays, signed } from './crown';
 import { lower, num, plural } from './format';
 import { freeBeds, homeless } from './homes';
-import { fuelNeed } from './people';
+import { lately } from './ledger';
+import { fuelNeed, unfed } from './people';
 import type { Sim } from './types';
-import { crewOf, snag, wanted } from './work';
+import { jobless, snag, vacancies, wanted } from './work';
 
 export type Page = 'build' | 'people' | 'trade' | 'crown' | 'accounts';
 
@@ -46,11 +47,20 @@ export function alerts(sim: Sim): Alert[] {
     void list.push({ id, how, text, page, ...(building === undefined ? {} : { building }) });
 
   if (s.coin < 0) add(3, 'broke', `The treasury is empty. The Crown takes the island back in ${plural(B.GRACE - s.broke, 'day')}.`, 'accounts');
+  const loss = -lately(sim);
+  if (s.coin >= 0 && loss > 0.5 && s.coin < loss * B.DAYS) {
+    const days = Math.floor(s.coin / loss);
+    add(2, 'losing', `${days < 1 ? 'No money for tomorrow' : `${plural(days, 'day')} of money left`}, and you’re losing ${plural(Math.round(loss), 'mark')} a day.`, 'accounts');
+  }
   if (s.question) add(3, 'question', `Somebody’s waiting for an answer: ${inDays(sim, s.question.until)} left.`, 'crown');
 
   const food = foodDays(sim);
   if (food < 1) add(3, 'food', 'There’s no supper in the stores tonight.', 'trade');
-  else if (food < 5) add(2, 'food', `${plural(Math.floor(food), 'day')} of food left.`, 'trade');
+  else if (food < 5) {
+    // Buying some gets through the week. Making it gets through the year.
+    const short = FOODS.reduce((n, g) => n + s.pace[g].made, 0) < s.settlers.length;
+    add(2, 'food', `${plural(Math.floor(food), 'day')} of food left${short ? ', and you’re eating more than you make' : ''}.`, short && food >= 2 ? 'build' : 'trade');
+  }
   const fuel = fuelDays(sim);
   if (fuel < 1 && now(sim) !== 1) add(3, 'fuel', 'There’s no firewood in the stores tonight.', 'trade');
   else if (fuel < 6) add(2, 'fuel', `Firewood for ${plural(fuel, 'more night')}.`, 'trade');
@@ -64,8 +74,13 @@ export function alerts(sim: Sim): Alert[] {
     if (days <= 12) add(s.coin < l.owed ? 3 : 2, `loan${l.id}`, `${LENDERS[l.lender].name} want ${num(Math.ceil(l.owed))} marks back in ${plural(days, 'day')}.`, 'accounts');
   }
 
-  const skint = s.settlers.filter((p) => p.supper === null && p.since < dayOf(s.tick)).length;
-  if (skint > 0 && food >= 1) add(2, 'skint', `${plural(skint, 'settler', 'settlers')} went to bed hungry. They can’t pay for supper.`, 'people');
+  const skint = food >= 1 ? s.settlers.filter((p) => unfed(sim, p)) : [];
+  const spare = s.settlers.filter(jobless);
+  const jobs = vacancies(sim);
+  // Two ways to be hungry beside a full store, and they aren't put right in the same place.
+  const [broke, dear] = [skint.filter(jobless).length, skint.filter((p) => !jobless(p)).length];
+  if (broke > 0) add(2, 'idle', `${plural(broke, 'settler has', 'settlers have')} no work, no credit and no supper, and will be leaving.`, 'build');
+  if (dear > 0) add(2, 'skint', `${plural(dear, 'settler', 'settlers')} went to bed hungry. They can’t pay for supper at these prices.`, 'people');
 
   const out = homeless(sim).length;
   if (out > 0) add(2, 'homeless', `${plural(out, 'settler has', 'settlers have')} nowhere to live.`, 'build');
@@ -87,10 +102,9 @@ export function alerts(sim: Sim): Alert[] {
   }
 
   if (s.stock.tools < 1) add(1, 'tools', 'There are no tools in the store, so everyone’s slower.', 'trade');
-  const idle = s.settlers.filter((p) => p.job === null && p.site === null && p.sick === 0).length;
-  const jobs = s.buildings.reduce((n, b) => n + Math.max(0, wanted(b) - crewOf(sim, b.id).length), 0);
-  if (idle > 0 && jobs === 0) add(1, 'idle', `${plural(idle, 'settler has', 'settlers have')} nothing to do.`, 'build');
-  if (freeBeds(sim) === 0 && out === 0 && !going(sim, 'quarantine')) add(1, 'beds', 'Every bed is taken, so nobody new will come.', 'build');
+  if (spare.length > 0 && broke === 0 && jobs === 0) add(1, 'idle', `${plural(spare.length, 'settler has', 'settlers have')} nothing to do. Another workplace would fix that.`, 'build');
+  // There's no sense in making up beds for people there's no work for.
+  if (freeBeds(sim) === 0 && out === 0 && spare.length === 0 && !going(sim, 'quarantine')) add(1, 'beds', 'Every bed is taken, so nobody new will come.', 'build');
   if (canPetition(sim).ok) add(1, 'charter', 'The Crown would grant you your next charter.', 'crown');
   return list.sort((a, b) => b.how - a.how);
 }

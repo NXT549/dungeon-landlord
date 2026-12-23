@@ -163,7 +163,7 @@ function finish(sim: Sim, b: Building): void {
     const full = b.level === 0 || b.want >= places(b);
     b.level++;
     if (full) b.want = places(b);
-    tally(sim, `built.${b.what}`);
+    tally(sim, b.level > 1 ? 'improved' : `built.${b.what}`);
     sim.out.push({ t: 'built', what: b.what, level: b.level });
   }
   refresh(sim);

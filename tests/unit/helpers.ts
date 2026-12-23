@@ -30,16 +30,22 @@ export function ok(sim: Sim, a: Action): void {
 }
 export const why = (r: Result): string => (r.ok ? '' : r.why);
 
-/** Every number in the state, with where it was found. */
-export function* numbers(x: unknown, path = ''): Generator<[string, number]> {
-  if (typeof x === 'number') yield [path, x];
-  else if (typeof x === 'object' && x !== null) for (const [k, v] of Object.entries(x)) yield* numbers(v, `${path}.${k}`);
+/** Where the first number that isn't one is, however deep, or null. Every number in the state gets looked at. */
+function bad(x: unknown): string | null {
+  if (typeof x === 'number') return Number.isFinite(x) ? null : ` is ${x}`;
+  if (typeof x !== 'object' || x === null) return null;
+  for (const k in x) {
+    const found = bad((x as Record<string, unknown>)[k]);
+    if (found) return `.${k}${found}`;
+  }
+  return null;
 }
 
 /** What has to be true of any game, at any time. Returns the first thing that isn't. */
 export function broken(sim: Sim): string | null {
   const { s } = sim;
-  for (const [at, n] of numbers(s)) if (!Number.isFinite(n)) return `${at} is ${n}`;
+  const lost = bad(s);
+  if (lost) return lost;
   for (const [g, n] of Object.entries(s.stock)) if (n < 0 || n > sim.plan.room + 1e-6) return `${n} ${g} in stores that hold ${sim.plan.room}`;
   for (const [m, goods] of Object.entries(s.markets)) for (const [g, t] of Object.entries(goods)) if (t.s < 0 || t.f <= 0) return `${m} has ${t.s} ${g}`;
   for (const p of s.settlers) {
