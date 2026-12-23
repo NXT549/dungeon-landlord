@@ -42,6 +42,14 @@ left alone but don't carry over.
 - The Windows program has a new icon, a cottage on its hex, and its launcher passes the browser tests under Mono. It
   hasn't been built on Windows yet. (2026-12-23)
 
+### Fixed
+- Turning a page could take seconds, and about twenty of them for one player with a touch screen, because the browser drew
+  the whole island again, shape by shape, each time it came back into view. The island and the bigger pictures are now
+  printed once and kept. In Safari's engine, at a phone's size, the map comes back in 0.2 s where it took up to 2.8.
+  Nothing's printed all at once, so the game answers while it's going on, and tests check that nothing slow to draw
+  finds its way back onto a page. (2026-12-23)
+- With the clock stopped, the page is left alone. Parts of it used to be written out again ten times a second. (2026-12-23)
+
 ### Removed
 - The idle empire: inn, town, guild, dungeon, rivals, war and abdication, with its map, screens, saves, balance bot and
   tests. Its inks, textures, wooden pieces, portraits and music stay, and the new game is drawn with them. (2026-12-22)

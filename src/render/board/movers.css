@@ -36,13 +36,21 @@
   }
 }
 
-/* What a porter carries, on the way there and not on the way back. */
+/* What a porter carries, on the way there and not on the way back. It hops in step with them, but it's a picture of its own, and it
+   goes in a fade that's over at once: a step isn't something the graphics card can do by itself. */
 .load {
-  animation: load 1s steps(1) infinite;
+  animation:
+    hop 0.42s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate,
+    load var(--trip) linear var(--late) infinite;
 }
 
 @keyframes load {
-  50% {
+  0%,
+  49.9% {
+    opacity: 1;
+  }
+  50%,
+  to {
     opacity: 0;
   }
 }

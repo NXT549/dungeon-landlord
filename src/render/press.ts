@@ -1,8 +1,8 @@
 /**
  * The press. Every picture in the game is written as SVG, and a browser paints an SVG again, shape by shape, each time it comes
- * into view. For an icon that's nothing. The island is nine thousand shapes, a thousand of them textured, and there were phones
- * that took twenty seconds over it. So whatever is big is set here as a list of marks, printed on a canvas, and is one flat
- * picture from then on.
+ * into view. For an icon that's nothing. The island is nine thousand shapes, a thousand of them textured, and there was a touch
+ * screen somewhere that took twenty seconds to turn a page. So whatever is big is set here as a list of marks, printed on a
+ * canvas, and is one flat picture from then on.
  *
  * It's a small press. It knows the elements and attributes the drawings use and refuses any others, so that a test can hold every
  * drawing up to it. Setting needs no browser. Printing does.
@@ -488,7 +488,7 @@ function letter(g: G, { text, font, spacing }: Words): void {
 }
 
 /** Puts marks on the paper, or as many of them as touch `only`. `base` is where the drawing goes on it. Stops for breath after each. */
-export function* strike(g: G, marks: readonly Mark[], base: Matrix, kit: Case, ready: Tray, only?: Box): Job {
+function* strike(g: G, marks: readonly Mark[], base: Matrix, kit: Case, ready: Tray, only?: Box): Job {
   g.miterLimit = 4;
   for (const { m: own, box, shape, words, stamp } of marks) {
     if (only && apart(box, only)) continue;
@@ -547,14 +547,22 @@ export function* strike(g: G, marks: readonly Mark[], base: Matrix, kit: Case, r
 }
 
 /** From pixels back to the drawing, for a base that only ever moves it and makes it bigger. */
-export const under = ([k, , , , left, top]: Matrix, [x0, y0, x1, y1]: Box): Box => [(x0 - left) / k, (y0 - top) / k, (x1 - left) / k, (y1 - top) / k];
+const under = ([k, , , , left, top]: Matrix, [x0, y0, x1, y1]: Box): Box => [(x0 - left) / k, (y0 - top) / k, (x1 - left) / k, (y1 - top) / k];
+
+/** How many marks to a look. */
+const LOOK = 40;
 
 /** Prints whatever part of a drawing falls on a sheet that size, and hands it over when it's all there. */
 export function* print(w: number, h: number, marks: readonly Mark[], base: Matrix, kit: Case, ready: Tray, options?: CanvasRenderingContext2DSettings): Generator<void, Sheet> {
   const made = sheet(w, h, options);
   let done = false;
   try {
-    yield* strike(made.g, marks, base, kit, ready, under(base, [0, 0, w, h]));
+    let n = 0;
+    for (const _ of strike(made.g, marks, base, kit, ready, under(base, [0, 0, w, h]))) {
+      // Chrome only makes a note of what it's asked to draw, and does the lot when somebody next looks, which would be all at once.
+      if (++n % LOOK === 0) made.g.getImageData(0, 0, 1, 1);
+      yield;
+    }
     done = true;
     return made;
   } finally {

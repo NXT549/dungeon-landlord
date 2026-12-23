@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { dispatch, pay, toward } from '../../src/sim';
 import { game, stock } from '../unit/helpers';
-import { begin, colony, overflow, resume, skip, spot, state, watchConsole } from './helpers';
+import { begin, colony, overflow, resume, shoot, skip, spot, state, watchConsole } from './helpers';
 
 // The core loop, played through the interface: build, staff, set terms, live through a season, save and come back.
 
@@ -17,7 +17,7 @@ test('builds, staffs, passes a season, saves and comes back', async ({ page }) =
   const at = await spot(page);
   await page.mouse.move(...at);
   await expect(page.locator('.build-bar')).toContainText(/Would make [\d.]+ fish a day/);
-  await page.screenshot({ path: 'test-results/screens/placing-1280.png' });
+  await shoot(page, 'placing-1280');
   await page.mouse.click(...at);
   await expect(page.getByTestId('coin')).toHaveText('545');
   await page.mouse.click(...at);
@@ -43,7 +43,7 @@ test('builds, staffs, passes a season, saves and comes back', async ({ page }) =
   // It opens, and settlers with nothing to do go and work in it.
   await skip(page, 4);
   await expect(file).toContainText('Working, 2 of 2 hands');
-  await page.screenshot({ path: 'test-results/screens/file-1280.png' });
+  await shoot(page, 'file-1280');
 
   // One hand fewer, then a particular somebody somewhere in particular.
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'People' }).click();
@@ -59,7 +59,7 @@ test('builds, staffs, passes a season, saves and comes back', async ({ page }) =
   await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'People' }).click();
   await page.getByRole('button', { name: 'Wages: more' }).click();
   await expect(page.locator('.terms')).toContainText('5.5 a day');
-  await page.screenshot({ path: 'test-results/screens/people-1280.png' });
+  await shoot(page, 'people-1280');
 
   // A season goes by. People have been paid and fed, and the board has changed with it.
   await skip(page, 10);
@@ -98,7 +98,7 @@ test('buys its way to a mountain, when nothing in the lease will take a mine', a
   await card.getByRole('button', { name: /Build an iron mine/ }).click();
   const bar = page.locator('.build-bar');
   await expect(bar).toContainText('The nearest ground that would is 2 deeds away');
-  await page.screenshot({ path: 'test-results/screens/deeds-1280.png' });
+  await shoot(page, 'deeds-1280');
 
   // Press the star, then the button. Pressing the ground alone buys nothing.
   for (const says of ['This is on the way, though', 'It would do, but it isn’t in your lease']) {
@@ -155,10 +155,10 @@ for (const [width, height] of [[375, 812], [320, 568], [800, 360]] as const) {
       const tabs = page.getByRole('navigation', { name: 'Pages' });
       await tabs.getByRole('button', { name: 'Build' }).tap();
       expect(await overflow(page), 'the Build page is wider than the screen').toBeLessThanOrEqual(0);
-      await page.screenshot({ path: `test-results/screens/build-${width}.png` });
+      await shoot(page, `build-${width}`);
       await page.getByRole('button', { name: /Build a fishery/ }).tap();
       await page.touchscreen.tap(...(await spot(page)));
-      await page.screenshot({ path: `test-results/screens/placing-${width}.png` });
+      await shoot(page, `placing-${width}`);
       await expect(page.getByTestId('coin')).toHaveText('600');
       await page.getByRole('button', { name: 'Build here' }).tap();
       await expect(page.getByTestId('coin')).toHaveText('545');
@@ -166,12 +166,12 @@ for (const [width, height] of [[375, 812], [320, 568], [800, 360]] as const) {
       await tabs.getByRole('button', { name: 'People' }).tap();
       await expect(page.locator('.works li', { hasText: 'Fishery' })).toContainText('Working, 2 of 2 hands');
       expect(await overflow(page), 'the People page is wider than the screen').toBeLessThanOrEqual(0);
-      await page.screenshot({ path: `test-results/screens/people-${width}.png`, fullPage: true });
+      await shoot(page, `people-${width}`, true);
       await tabs.getByRole('button', { name: 'Map' }).tap();
       await expect(page.locator('.map-stage')).toBeVisible();
       // A phone washes what you tap in its own colour, all over the island, unless it's told not to.
       await expect(page.locator('.map-stage')).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)');
-      await page.screenshot({ path: `test-results/screens/map-${width}.png` });
+      await shoot(page, `map-${width}`);
       expect(errors, 'console errors').toEqual([]);
     });
   });

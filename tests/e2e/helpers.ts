@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import type { game } from '../../src/app/game';
 import type * as store from '../../src/app/store';
 import { GOALS } from '../../src/data';
+import type { drawing } from '../../src/render/spare';
 import { join, pay, write, type GameState, type Sim } from '../../src/sim';
 import { pack } from '../../src/sim/save';
 import { built, days, game as fresh, stock } from '../unit/helpers';
@@ -9,7 +10,7 @@ import { built, days, game as fresh, stock } from '../unit/helpers';
 declare global {
   interface Window {
     /** What ?debug=1 leaves lying about (see src/app/main.ts). */
-    freehold: { game: typeof game } & typeof store;
+    freehold: { game: typeof game; drawing: typeof drawing } & typeof store;
   }
 }
 
@@ -78,6 +79,19 @@ export async function resume(page: Page, sim: Sim): Promise<void> {
 }
 
 export const turnTo = (page: Page, name: string): Promise<void> => page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name }).click();
+
+/** Waits until every picture that's wanted is there. */
+export const drawn = (page: Page): Promise<void> =>
+  page.evaluate(async () => {
+    // One that's only just been asked for hasn't always started.
+    for (let still = 0; still < 3; still = window.freehold.drawing() ? 0 : still + 1) await new Promise((done) => requestAnimationFrame(done));
+  });
+
+/** Takes a picture of the screen, to be looked at. They're all in test-results/screens. */
+export async function shoot(page: Page, name: string, fullPage = false): Promise<void> {
+  await drawn(page);
+  await page.screenshot({ path: `test-results/screens/${name}.png`, fullPage });
+}
 
 /** Lives through some days all at once. */
 export const skip = (page: Page, days: number): Promise<void> => page.evaluate((n) => window.freehold.game.skip(n), days);

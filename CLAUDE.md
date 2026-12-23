@@ -38,7 +38,8 @@ automatic `px`; `useRef` needs an initial value.
 src/data/    content and balance, typed, no logic. balance.ts holds the constants
 src/sim/     every game rule, pure TypeScript. Runs headless in Node. step.ts is the order of the day,
              actions.ts everything a player can do, save/ the format, its checks and its migrations
-src/render/  everything drawn, from props alone. art/: inks, textures, goods, portraits. board/: the island and all on it
+src/render/  everything drawn, from props alone. art/: inks, textures, goods, portraits. board/: the island and all on it.
+             press.ts prints it
 src/ui/      Preact controls: App.tsx is the table, Board.tsx the island, pages/ the ledger, Inspector.tsx the files
 src/audio/   Web Audio synth: effects (sfx.ts) and music
 src/app/     glue: game.ts (clock, autosave), store.ts (what the player is looking at), settings, storage, open dialogs
@@ -52,18 +53,31 @@ opens a saved one, `step(sim, hours)` moves it on, and `dispatch(sim, action)` a
 `{ ok: false, why }`, in words a player can read. `canPlace`, `canBorrow` and the like give the same answer without doing it.
 
 **The interface** is drawn again ten times a second by `useRefresh`, straight from `game.sim`. That's cheap because anything
-big is wrapped in `still()`, which skips it until a prop changes: hand it strings and numbers, not new objects.
+big is wrapped in `still()`, which skips it until a prop changes: hand it strings and numbers, not new objects. Don't leave `''` or
+`0` among the children, as `{text && …}` does: Preact writes those to the page again at every redraw.
 `act(action)` sends one and shows the reason if it's refused. `<Tip>` puts a tooltip on anything, and `<Sum>` sets out a rule's `lines`.
 
-**The board** is a still SVG (`Land`), pencil marks over it (`Marks`), and `Movers`, which are HTML so the browser can slide them
-about without painting the island again. Move things only with CSS `transform` and `opacity`. Seasons are CSS variables on
-`<html data-season>`, and `.calm` on `<html>` stops everything that isn't the game.
+**Drawings** are components made of SVG. A browser paints an SVG again, shape by shape, each time it comes into view. That's nothing
+for an icon, and it was seconds for the island, so anything big is printed instead: `press.ts` sets the component as a list of
+marks and prints them on a canvas, once, a few milliseconds at a time (`spare.ts`). On a page that's `<Print name viewBox>`, and the
+name has to say everything about how it looks but the season and the size. The board is `<Island>`: sharp tiles over a rough proof.
+
+- The press refuses any element or attribute it doesn't know. `press.test.ts` holds every picture up to it: add new ones there.
+- Nothing on show may be drawn live with a texture (`url(#…)`). The browser tests check every page.
+- When a hex changes, only the ground round it is printed again. `changed` in `Island.tsx` says which hexes, and whatever's on one stays
+  within `REACH` of its middle. So no dashed line may run from hex to hex: a change would move every dash after it.
+- Canvases are asked for with `willReadFrequently`, on purpose. DESIGN.md, decision 23, says why.
+
+**The board** is `Land`, printed; `Movers` over it, which are HTML so that the browser can slide them about by itself; and pencil marks
+over both (`Marks`), live. Move things only with CSS `transform` and `opacity`. Seasons are sets of inks (`seasons.ts`): the press
+looks them up, and `wear` puts them on `<html>` as CSS variables for whatever's live. `.calm` on `<html>` stops everything that isn't
+the game.
 
 **Stylesheets** are global, one for each part of the screen: `style` (inks, type, buttons, cards), `table` (top bar, island,
-notices), `pages` (Build, People, files), `trade` (Trade, charts), `office` (Crown, Accounts), `title` (the lid, dialogs). Look for
-a class name before making one up. The window's size picks the layout (`@media`), but what's inside the paperwork goes by the
-paperwork's width (`@container side`), and what lies over the board by the board's size (`@container map`). `--cut-top` and its three
-sisters are what a phone's notch takes off each edge.
+notices), `pages` (Build, People, files), `trade` (Trade, charts), `office` (Crown, Accounts), `title` (the lid, dialogs). Three
+small ones in `src/render` sit beside what they're for. Look for a class name before making one up. The window's size picks the
+layout (`@media`), but what's inside the paperwork goes by the paperwork's width (`@container side`), and what lies over the board by
+the board's size (`@container map`). `--cut-top` and its three sisters are what a phone's notch takes off each edge.
 
 ## Testing
 
@@ -72,7 +86,8 @@ sisters are what a phone's notch takes off each edge.
 - A new action goes in two more places: `idea` in `monkey.test.ts`, which presses anything at random in the middle of a good
   game, and, if it takes a number, `asks` in `odd.test.ts`, which tries it with every number that nobody should send.
 - `tests/e2e/helpers.ts` has `begin(page)`, for a new game, and `village()` with `resume(page, sim)`, for one made in Node and
-  opened as a save. Time in a browser test is `skip(page, days)`, never waiting.
+  opened as a save. Time in a browser test is `skip(page, days)`, never waiting. `drawn(page)` waits for the pictures, and
+  `shoot(page, name)` takes one of the screen.
 - If you touch balance, run all three players on all three leases and compare them with "Balance" in DESIGN.md.
 - If the only Chromium isn't the one Playwright expects, as in some cloud containers, use a config outside the repository that
   spreads this one, with `channel: undefined` and `launchOptions.executablePath`.

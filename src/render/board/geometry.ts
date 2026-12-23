@@ -37,7 +37,8 @@ export const SIDE_AT: readonly P[] = CORNERS.map(([x, y], i) => {
 });
 
 const f = (n: number): string => String(Math.round(n * 10) / 10);
-const line = (points: readonly P[]): string => `M${points.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}z`;
+const thread = (points: readonly P[]): string => `M${points.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}`;
+const line = (points: readonly P[]): string => `${thread(points)}z`;
 
 /** A hex round 0,0, `inset` smaller all round. */
 export const tile = (inset = 0): string => line(CORNERS.map(([x, y]): P => [x * (1 - inset / 34), y * (1 - inset / 34)]));
@@ -62,8 +63,8 @@ export function hexFrom(x: number, y: number): number {
   return best;
 }
 
-/** The edge round some hexes, holes included, as one path. */
-export function outline(inside: (at: number) => boolean): string {
+/** The edge round some hexes, holes included: a loop of corners for each. */
+function edges(inside: (at: number) => boolean): P[][] {
   const key = ([x, y]: P): string => `${Math.round(x)},${Math.round(y)}`;
   const from = new Map<string, { to: P; at: P }>();
   // Two loops can touch at a corner, so each corner can be left twice.
@@ -77,7 +78,7 @@ export function outline(inside: (at: number) => boolean): string {
       (from.has(key(a)) ? spare : from).set(key(a), { to: b, at: a });
     });
   }
-  let d = '';
+  const loops: P[][] = [];
   while (from.size > 0) {
     const loop: P[] = [];
     let next: { to: P; at: P } | undefined = [...from.values()][0];
@@ -92,7 +93,33 @@ export function outline(inside: (at: number) => boolean): string {
       }
       next = from.get(key(next.to));
     }
-    d += line(loop);
+    loops.push(loop);
+  }
+  return loops;
+}
+
+/** The same, as one line. */
+export const outline = (inside: (at: number) => boolean): string => edges(inside).map(line).join('');
+
+/**
+ * The same, in running stitch: one round each corner, and the rest spaced out evenly in between. A dashed line would do it, but let
+ * that out anywhere and every dash after it moves along. These stay where they are.
+ */
+export function stitches(inside: (at: number) => boolean, long: number, gap: number): string {
+  const half = long / (long + gap) / 2;
+  let d = '';
+  for (const loop of edges(inside)) {
+    // How many there are to each side, and where you are after so many of them.
+    const sides = loop.map((a, i) => {
+      const b = loop[(i + 1) % loop.length]!;
+      const many = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (long + gap));
+      return { many, at: (n: number): P => [a[0] + ((b[0] - a[0]) * n) / many, a[1] + ((b[1] - a[1]) * n) / many] };
+    });
+    sides.forEach(({ many, at }, i) => {
+      const last = sides.at(i - 1)!;
+      d += thread([last.at(last.many - half), at(0), at(half)]);
+      for (let n = 1; n < many; n++) d += thread([at(n - half), at(n + half)]);
+    });
   }
   return d;
 }

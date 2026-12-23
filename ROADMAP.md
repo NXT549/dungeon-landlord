@@ -23,7 +23,7 @@ No feature is half-built, and there are no `TODO`s in the code. It replaced the 
 | Web version | Done: every push to `main` publishes it, once the checks pass |
 | Windows program | Not built since the rebuild, because that needs Windows. The launcher compiles with Mono, and passes the browser tests there |
 
-On the date above, typecheck, lint, all 240 unit tests and all 18 browser tests passed, and the balance players matched "Balance"
+On the date above, typecheck, lint, all 244 unit tests and all 23 browser tests passed, and the balance players matched "Balance"
 in DESIGN.md.
 
 ## Planned
@@ -88,6 +88,8 @@ The repository is public, but without a licence nobody may reuse the code. The b
 Facts about the game today, not promises to change them.
 
 - **It has been balanced by bots.** Three kinds of player, 12 games each, on every lease. There's no data from real people.
+- **Nobody has timed it on a real phone.** Safari's and Chrome's engines are quick now at a phone's size (DESIGN.md, decision
+  22), but they were tested on Linux.
 - **The hard lease wants thought.** Somebody who only follows the steward's list gets a borough there, but not always the freehold.
 - **Nothing new happens after winning.** Play goes on, and there's the other way to win, but no further charter.
 - **The board is read out one hex at a time.** A screen reader hears whatever the arrow keys land on, but there's no list of

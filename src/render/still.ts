@@ -20,10 +20,17 @@ export function still<P extends object>(draw: FunctionComponent<P>, by?: keyof P
   };
 }
 
+interface PausedProps {
+  when: boolean;
+  /** It's seen to each time this changes, all the same. */
+  but?: number;
+  children?: ComponentChildren;
+}
+
 /** Leaves whatever is inside it alone for as long as `when` holds. */
-export class Paused extends Component<{ when: boolean; children?: ComponentChildren }> {
-  override shouldComponentUpdate(next: { when: boolean }): boolean {
-    return !(this.props.when && next.when);
+export class Paused extends Component<PausedProps> {
+  override shouldComponentUpdate(next: PausedProps): boolean {
+    return !(this.props.when && next.when) || this.props.but !== next.but;
   }
 
   override render(): ComponentChildren {

@@ -2,6 +2,7 @@
  * The island: drag it about, zoom in, point at it, press it. The land is printed, whatever moves is laid on top of it, and the
  * pencil marks go over both.
  */
+import type { ComponentChild } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../app/game';
 import { reducedMotion } from '../app/settings';
@@ -307,6 +308,7 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
     return () => clearInterval(timer);
   }, [rate]);
 
+  const marks = placing ? <Placing sim={sim} what={placing} at={at} seen={seen} letters={view.letters} /> : shown(sim, at, keys && hover < 0, view.letters);
   const text = at >= 0 ? describe(sim, at, view.letters) : '';
   return (
     <div class={`map ${placing ? 'placing' : ''}`} hidden={hidden}>
@@ -333,20 +335,22 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
               <div class="movers" style={{ transform: `translate(${ox}px,${oy}px) scale(${scale})` }} aria-hidden="true">
                 <Movers sim={sim} frac={game.frac} road={view.road} moving={moving} tracks={view.tracks} />
               </div>
-              <svg class="marks" viewBox={box} aria-hidden="true">
-                {placing ? <Placing sim={sim} what={placing} at={at} seen={seen} letters={view.letters} /> : <Shown sim={sim} at={at} keys={keys && hover < 0} letters={view.letters} />}
-              </svg>
+              {marks && (
+                <svg class="marks" viewBox={box} aria-hidden="true">
+                  {marks}
+                </svg>
+              )}
             </>
           )}
         </div>
       </div>
-      {text && !placing && (
+      {text !== '' && !placing && (
         <p class={`plaque ${picked ? 'plaque-aside' : ''}`} aria-hidden="true">
           {text}
         </p>
       )}
       <p class="sr" aria-live="polite">
-        {keys && text}
+        {keys && text !== '' && text}
       </p>
       <div class="zoom">
         <button type="button" onClick={() => zoomTo(scale * 1.35)} disabled={scale >= CLOSEST - 0.01} aria-label="Closer">
@@ -382,8 +386,8 @@ function Placing({ sim, what, at, seen, letters }: { sim: Sim; what: BuildingId;
   );
 }
 
-/** The rest of the time: the hex under the pointer, and whatever's picked. */
-function Shown({ sim, at, keys, letters }: { sim: Sim; at: number; keys: boolean; letters: string }) {
+/** The rest of the time: the hex under the pointer, and whatever's picked. Mostly nothing. */
+function shown(sim: Sim, at: number, keys: boolean, letters: string): ComponentChild {
   const { picked } = ui;
   const land = at >= 0 && !chartOf(letters).sea[at];
   const cursor = land && <Cursor at={at} keys={keys} />;

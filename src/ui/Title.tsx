@@ -121,7 +121,7 @@ export function Title() {
               {faults[0]} {loaded && from > 0 && 'There’s an older copy, and that one opens.'}
             </p>
           )}
-          {error && <p class="error">{error}</p>}
+          {error !== '' && <p class="error">{error}</p>}
           <div class="terms-card">
             <label class="lid-field">
               <span>Colony</span>

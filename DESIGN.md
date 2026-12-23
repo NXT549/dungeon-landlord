@@ -30,8 +30,9 @@ date. The formulas are kept by hand, so where they and `src/sim` disagree, the c
 
 - **A hex board beside a ledger.** The colony is a board of 120 hexes, 10 by 12, drawn as cardboard tiles in the sea.
   Beside it (or below, as tabs, at 820 px and under) is the ledger: Build, People, Trade, Crown, Accounts.
-- **SVG and Preact,** as before. Still layers for land and buildings, and a thin sheet of small moving pieces above
-  them, animated by the browser's compositor.
+- **Written as SVG, printed on canvas.** Every drawing is a Preact component made of SVG. Icons are shown as they are. The
+  island and the bigger pictures are printed once and kept (decision 22). Above the island is a thin sheet of small
+  moving pieces, animated by the browser's compositor.
 - **Mid-century board game:** flat colour, square corners, no outlines or gloss. Light from the left, a darker plane
   on the right, a hard shadow falling up and to the right, fine engraved lines inside flat shapes. This is the look
   the owner asked for, so new drawings match the detail of the old ones.
@@ -45,7 +46,8 @@ date. The formulas are kept by hand, so where they and `src/sim` disagree, the c
 ```
 src/data/    content and balance numbers, typed. No logic, no imports from sim
 src/sim/     every rule, pure TypeScript. No DOM, no clock, no Math.random. Runs headless in Node
-src/render/  everything drawn: art/ (inks, textures, goods, portraits), board/ (land, buildings, whatever moves)
+src/render/  everything drawn: art/ (inks, textures, goods, portraits), board/ (land, buildings, whatever moves), and the
+             press that prints it
 src/ui/      controls: top bar, ledger pages, inspectors, dialogs, charts
 src/app/     glue: game loop, speed, autosave, settings, interface state
 src/audio/   Web Audio synth: effects and music
@@ -513,5 +515,16 @@ neither read nor deleted.
     fifth slower, before anybody could make or afford them.
 21. **There's no such thing as nowhere to put it.** Choosing a building that nothing in the lease would take used to say
     "Choose a hex" over a board with none to choose. Now it shows what to buy, and which deed first if it's further off.
+22. **Big pictures are printed once and kept.** The first person to play it live waited about twenty seconds for a page to
+    turn. A browser paints an SVG again, shape by shape, each time it comes into view, and the island was nine thousand
+    shapes, a thousand of them textured. In tests, Safari's engine took one to three seconds to bring the map back, and
+    Chrome's two and a half. So the same drawings are now set as a list of marks and printed on canvases, a few
+    milliseconds at a time: the island in tiles, and each picture on a page by itself. When a hex changes, only the ground
+    round it is printed again. The map is back in a fifth of a second, or less, in the same tests. The cost is a small
+    renderer of our own. It refuses whatever it doesn't know how to draw, and a test holds every picture up to it.
+23. **Canvases stay in memory.** Browsers like to keep a canvas on the graphics card. Safari's engine, or at least its Linux
+    build, which is what the tests had, loses what's on one when the page it's on is hidden, and that's what turning a
+    page does. It's slower to print on, too. A canvas asked for as one that will be read back (`willReadFrequently`) is a
+    plain picture in memory, and has neither trouble.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

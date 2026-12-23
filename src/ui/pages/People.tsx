@@ -161,7 +161,7 @@ export function People({ sim }: { sim: Sim }) {
             <i>/{num(beds(sim))}</i>
           </Stat>
           <Stat badge="gate" name="new settlers a day" tip={() => <Sum title="Word gets round" lines={lines} places={2} total={`${Math.round(coming * 100) / 100} a day`} />}>
-            {Math.round(coming * 100) / 100}
+            {num(Math.round(coming * 100) / 100)}
           </Stat>
         </div>
         <p class="said">

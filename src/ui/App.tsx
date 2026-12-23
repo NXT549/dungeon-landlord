@@ -13,7 +13,7 @@ import { Heading } from '../render/scenes';
 import { wear } from '../render/seasons';
 import { Paused } from '../render/still';
 import { GOALS } from '../data';
-import { alerts, beds, lower, mood, now, num, plural, spirits, type Page, type Sim } from '../sim';
+import { alerts, beds, dayOf, lower, mood, now, num, plural, spirits, type Page, type Sim } from '../sim';
 import { Board } from './Board';
 import { wireControls } from './control';
 import { Dialogs } from './Dialogs';
@@ -140,7 +140,8 @@ function Play() {
       <main class="table">
         <section class="board" hidden={!showMap} aria-label="The island">
           <Guard name="board">
-            <Paused when={!showMap}>
+            {/* Out of sight, it catches up once a day, so that there's no wait for it when it's wanted. */}
+            <Paused when={!showMap} but={dayOf(sim.s.tick)}>
               <Board />
             </Paused>
           </Guard>

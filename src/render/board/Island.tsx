@@ -7,8 +7,8 @@ import type { RefObject } from 'preact';
 import { useContext, useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { caseFor } from '../art/Textures';
 import { Season } from '../Print';
-import { clear, moved, print, scrap, set, strike, tray, under, type Box, type Mark, type Matrix, type Tray } from '../press';
-import { finish, queue, type Job } from '../spare';
+import { clear, moved, print, scrap, set, tray, type Box, type Mark, type Matrix, type Tray } from '../press';
+import { finish, hurry, queue, type Job } from '../spare';
 import { Land, type View } from './Land';
 import { centre, pairsOf } from './geometry';
 import './island.css';
@@ -101,6 +101,8 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
   let marks: { view: View; season: number; list: Mark[] } | null = null;
   /** Goes up when nothing that's been printed is any good any more. */
   let edition = 0;
+  /** Hexes that have changed since they were printed. */
+  const stale = new Set<number>();
   let proof: Printing | null = null;
   /** The sharp one, and whatever it's taking over from. */
   let sharp: Printing | null = null;
@@ -140,36 +142,38 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
     return [k, 0, 0, k, p.at.ox * p.dots - x, p.at.oy * p.dots - y];
   };
 
+  const spoil = (): void => {
+    edition++;
+    stale.clear();
+  };
+
+  const pull = (p: Printing, at: Place): ReturnType<typeof print> =>
+    print(at.w, at.h, marks!.list, baseOf(p, at), caseFor(marks!.season), p.ready, { alpha: false });
   function* lay(p: Printing, at: Place): Job {
     const { x, y, w, h } = at;
-    const { c, g } = yield* print(w, h, marks!.list, baseOf(p, at), caseFor(marks!.season), p.ready, { alpha: false });
+    const { c, g } = yield* pull(p, at);
     c.style.cssText = `left:${x / p.dots}px;top:${y / p.dots}px;width:${w / p.dots}px;height:${h / p.dots}px`;
     p.tiles.set(`${x},${y}`, { ...at, c, g });
     p.el.append(c);
   }
 
-  /** Goes over parts of the board again, on whatever tiles have any of them. It's too little to be worth doing by halves. */
-  const goOver = (parts: readonly Box[]): void => {
+  /** Prints part of the board again, and pastes it over whatever tiles have any of it. */
+  function* goOver(part: Box): Job {
     for (const p of [proof, old, sharp]) {
       if (!current(p)) continue;
-      for (const tile of p.tiles.values()) {
-        const base = baseOf(p, tile);
-        for (const part of parts) {
-          const [l, t, r, b] = moved(base, part);
-          const [x0, y0, x1, y1] = [Math.max(0, Math.floor(l)), Math.max(0, Math.floor(t)), Math.min(tile.w, Math.ceil(r)), Math.min(tile.h, Math.ceil(b))];
-          if (x0 >= x1 || y0 >= y1) continue;
-          const { g } = tile;
-          g.save();
-          g.setTransform(1, 0, 0, 1, 0, 0);
-          g.beginPath();
-          g.rect(x0, y0, x1 - x0, y1 - y0);
-          g.clip();
-          finish(strike(g, marks!.list, base, caseFor(marks!.season), p.ready, under(base, [x0, y0, x1, y1])));
-          g.restore();
-        }
+      for (const { x, y, w, h, g } of p.tiles.values()) {
+        const [l, t, r, b] = moved(baseOf(p, { x: 0, y: 0, w, h }), part);
+        const [x0, y0] = [Math.max(x, Math.floor(l)), Math.max(y, Math.floor(t))];
+        const [x1, y1] = [Math.min(x + w, Math.ceil(r)), Math.min(y + h, Math.ceil(b))];
+        if (x0 >= x1 || y0 >= y1) continue;
+        const { c } = yield* pull(p, { x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalAlpha = 1;
+        g.drawImage(c, x0 - x, y0 - y);
+        scrap(c);
       }
     }
-  };
+  }
 
   // ----- What to do next -----
 
@@ -191,13 +195,19 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
     place(p);
   }
 
-  /** Something's been built, or bought, or walked over. */
-  const catchUp = (): void => {
-    const hexes = changed(marks!.view, props.view);
-    finish(setUp());
-    if (hexes.length > FEW) edition++;
-    else goOver(hexes.map((at) => moved([1, 0, 0, 1, ...centre(at)], REACH)));
-  };
+  /** Something's been built, or bought, or walked over. If it's called off half way, it can go on from there. */
+  function* catchUp(): Job {
+    const was = marks!.view;
+    if (!alike(was, props.view, VIEW)) {
+      yield* setUp();
+      for (const at of changed(was, marks!.view)) stale.add(at);
+      if (stale.size > FEW) spoil();
+    }
+    for (const at of stale) {
+      yield* goOver(moved([1, 0, 0, 1, ...centre(at)], REACH));
+      stale.delete(at);
+    }
+  }
 
   /** Starts a sharp one for the size it is now. There's always the last to look at until there's enough of it. */
   const turnOver = (): void => {
@@ -241,10 +251,14 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
   const next = (): [work: Job, canWait?: boolean] | null => {
     const { view, season } = props;
     if (!marks || marks.season !== season || !alike(marks.view, view, ['letters', 'road'])) {
-      edition++;
+      spoil();
       return [setUp()];
     }
-    if (!alike(marks.view, view, VIEW)) catchUp();
+    if (stale.size > 0 || !alike(marks.view, view, VIEW)) {
+      // Whoever did it wants to see it at once. If they've gone to another page, there's no hurry.
+      if (away) return [catchUp()];
+      finish(catchUp());
+    }
     if (!proof && !sharp) return [rough()];
     if (!fits(sharp)) {
       if (timer) return null;
@@ -325,12 +339,16 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
     void document.fonts.ready.then(() => {
       if (!open || !marks) return;
       stop();
-      goOver(marks.list.filter((m) => m.words).map((m) => m.box));
+      for (const { words, box } of marks.list) if (words) finish(goOver(box));
       getOn();
     });
 
   return {
     show(to: IslandProps & { season: number }): void {
+      if (job && away) {
+        look();
+        if (!away) hurry(job);
+      }
       const was = props as typeof props | undefined;
       const same = was && alike<Stage>(was, to, STAGE);
       if (same && was.season === to.season && alike(was.view, to.view, VIEW) && (!sharp || sharp.dots === dotsNow())) return;

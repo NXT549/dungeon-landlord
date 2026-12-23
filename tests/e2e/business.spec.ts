@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { B } from '../../src/data';
-import { begin, overflow, resume, skip, state, turnTo, village, watchConsole } from './helpers';
+import { begin, overflow, resume, shoot, skip, state, turnTo, village, watchConsole } from './helpers';
 
 // Everything to do with money, done through the interface: the market, the towns, the Crown, the books and the bank.
 
@@ -46,7 +46,7 @@ test('trades at the market, and sends a caravan where things are dearer', async 
   expect(set.stalls).toContain('drapers');
   expect(set.policy.toll).toBeCloseTo(before.policy.toll + B.TOLL.step);
   expect(set.policy.tariff).toBeCloseTo(before.policy.tariff - B.TARIFF.step);
-  await page.screenshot({ path: 'test-results/screens/market-1280.png' });
+  await shoot(page, 'market-1280');
 
   // Then the towns. The steward loads the carts, and they come home with more than they left with.
   await page.getByRole('button', { name: 'Towns and caravans' }).click();
@@ -54,7 +54,7 @@ test('trades at the market, and sends a caravan where things are dearer', async 
   await page.getByRole('button', { name: 'Load it for me' }).click();
   await expect(page.locator('.reckoning')).toContainText('better off');
   await page.getByRole('button', { name: 'Guards' }).click();
-  await page.screenshot({ path: 'test-results/screens/towns-1280.png' });
+  await shoot(page, 'towns-1280');
   await page.getByRole('button', { name: /Send them off/ }).click();
   await expect(page.locator('.card', { hasText: 'Caravans' }).first()).toContainText('1 of 1 out');
   const gone = await state(page);
@@ -78,7 +78,7 @@ test('gets a charter, keeps a promise, and pays back what it borrowed', async ({
   await page.getByRole('button', { name: /Petition the Crown/ }).click();
   const charter = page.getByRole('dialog', { name: 'Village charter' });
   await expect(charter).toBeVisible();
-  await page.screenshot({ path: 'test-results/screens/charter-1280.png' });
+  await shoot(page, 'charter-1280');
   await charter.getByRole('button', { name: 'Very good' }).click();
   expect((await state(page)).rank).toBe(1);
 
@@ -88,7 +88,7 @@ test('gets a charter, keeps a promise, and pays back what it borrowed', async ({
   const [c] = before.contracts;
   await page.getByRole('button', { name: 'Sign it' }).click();
   await expect(page.locator('.sent')).toContainText(`0 of ${c!.qty}`);
-  await page.screenshot({ path: 'test-results/screens/contract-1280.png' });
+  await shoot(page, 'contract-1280');
   await page.getByRole('button', { name: /^Buy them for/ }).click();
   const ready = await state(page);
   await page.getByRole('button', { name: new RegExp(`^Send ${c!.qty}`) }).click();
@@ -111,7 +111,7 @@ test('gets a charter, keeps a promise, and pays back what it borrowed', async ({
   await skip(page, 2);
   const later = await state(page);
   expect(later.loans[0]!.owed).toBeGreaterThan(lent);
-  await page.screenshot({ path: 'test-results/screens/loans-1280.png' });
+  await shoot(page, 'loans-1280');
   await abbey.getByRole('button', { name: /Pay it off/ }).click();
   const paid = await state(page);
   expect(paid.loans).toHaveLength(0);
@@ -121,7 +121,7 @@ test('gets a charter, keeps a promise, and pays back what it borrowed', async ({
   await page.getByRole('button', { name: 'Books' }).click();
   const change = await page.locator('.books-total', { hasText: 'Change in the treasury' }).locator('td').first().innerText();
   expect(Number(change.replace('−', '-').replace(/[+,]/g, ''))).toBe(Math.round(paid.coin - paid.ledger.past.at(-1)!.coin));
-  await page.screenshot({ path: 'test-results/screens/books-1280.png' });
+  await shoot(page, 'books-1280');
 
   // So do the charts, however you read them.
   await page.getByRole('button', { name: 'Charts' }).click();
@@ -132,7 +132,7 @@ test('gets a charter, keeps a promise, and pays back what it borrowed', async ({
   await expect(chart).toHaveAttribute('aria-valuetext', new RegExp(`${Math.floor(paid.ledger.coin.at(-1)!).toLocaleString('en-GB')} marks$`));
   await page.getByText('These four, in figures').click();
   await expect(page.getByRole('region', { name: 'These four, in figures' }).getByRole('row').nth(1)).toContainText(`Now${Math.floor(paid.coin).toLocaleString('en-GB')}`);
-  await page.screenshot({ path: 'test-results/screens/charts-1280.png' });
+  await shoot(page, 'charts-1280');
   expect(errors, 'console errors').toEqual([]);
 });
 
@@ -158,7 +158,7 @@ for (const [width, height] of [[375, 812], [320, 568], [800, 360], [834, 1194]] 
           if (part === 'Market') await page.getByRole('button', { name: /^Cloth/ }).tap();
           if (part === 'Towns and caravans') await page.getByRole('button', { name: 'Load it for me' }).tap();
           expect(await overflow(page), `${tab}, ${part} is wider than the screen`).toBeLessThanOrEqual(0);
-          await page.screenshot({ path: `test-results/screens/${part.split(' ')[0]!.toLowerCase()}-${width}.png` });
+          await shoot(page, `${part.split(' ')[0]!.toLowerCase()}-${width}`);
         }
       }
       expect(errors, 'console errors').toEqual([]);
