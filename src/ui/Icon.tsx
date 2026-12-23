@@ -31,19 +31,20 @@ const SHAPES = {
   check: () => <path d="M4.5 12.5 10 18 19.5 6.5" stroke-width="3.4" stroke-linecap="butt" stroke-linejoin="miter" />,
   box: () => <path d="M4.5 4.5h15v15h-15z" stroke-linejoin="miter" />,
   more: () => <path d="M12 4.5v15M4.5 12h15" stroke-width="3.4" stroke-linecap="butt" />,
-  less: () => <path d="M4.5 12h15" stroke-width="3.4" stroke-linecap="butt" />,
   /** All of it at once. */
   whole: () => <path d="M3.5 9V3.5H9M15 3.5h5.5V9M20.5 15v5.5H15M9 20.5H3.5V15" stroke-width="3" stroke-linecap="butt" stroke-linejoin="miter" />,
   pause: () => <path d="M5.5 4h4.5v16H5.5zM14 4h4.5v16H14z" fill="currentColor" stroke="none" />,
+  play: () => <path d="M6 3.2 20.5 12 6 20.8z" fill="currentColor" stroke="none" />,
+  /** Not that one. Another. */
+  again: () => (
+    <>
+      <path d="M19.3 8.6A8.2 8.2 0 1 0 20.2 12" stroke-width="2.8" stroke-linecap="butt" />
+      <path d="M21.6 2.6v8.2h-8.2z" fill="currentColor" stroke="none" />
+    </>
+  ),
   /** Onwards, to whatever it's about. */
   go: () => <path d="m9 4.5 8 7.5-8 7.5" stroke-width="3.2" stroke-linecap="butt" stroke-linejoin="miter" />,
   down: () => <path d="M12 21 3 11.5h5V3h8v8.5h5z" fill="currentColor" stroke="none" />,
-  clock: () => (
-    <>
-      <circle cx="12" cy="12" r="9.3" />
-      <path d="M12 6.5V12l3.8 2.5" />
-    </>
-  ),
   /** More of something. */
   up: () => <path d="M12 3 21 12.5h-5V21H8v-8.5H3z" fill="currentColor" stroke="none" />,
   /** Something to aim for. */
@@ -53,8 +54,6 @@ const SHAPES = {
       <path d="M6 3.5h14l-4 5 4 5H6z" fill="currentColor" stroke="none" />
     </>
   ),
-  /** Somebody, for the purposes of a board. */
-  pawn: () => <path d="M12 2.5a4.3 4.3 0 0 1 2.5 7.8H16v2.4h-1.5q.4 3.9 3.5 6.3v2.5H6V19q3.1-2.4 3.5-6.3H8v-2.4h1.5A4.3 4.3 0 0 1 12 2.5z" fill="currentColor" stroke="none" />,
 } satisfies Record<string, () => ComponentChildren>;
 
 export type IconName = keyof typeof SHAPES;

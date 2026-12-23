@@ -6,7 +6,7 @@ import { Line } from '../art/Line';
 import { C } from '../art/palette';
 import { Stamped } from '../press';
 import { still } from '../still';
-import { FOOT, centre, exits, hexPath, kingsRoad, lane, outline, pairsOf, smooth, stitches, tracksOf, walkAlong, type P, type Road } from './geometry';
+import { FOOT, centre, exits, hexPath, kingsRoad, lane, outline, pairsOf, smooth, tracksOf, walkAlong, type P, type Road } from './geometry';
 import { Growth, Tile, standing } from './Ground';
 import { Sea, chartOf, lettersOf } from './Sea';
 import { Works } from './buildings';
@@ -86,7 +86,7 @@ const Cardboard = still<{ letters: string }>(({ letters }) => {
   );
 });
 
-/** What isn't yours is paler, and the edge of what is has a fence of stitches along it. */
+/** What isn't yours is paler, and there's one plain line round what is. It's inked down both sides, or it would be lost in the snow. */
 const Lease = still<{ letters: string; own: string }>(({ letters, own }) => {
   const { terrain } = chartOf(letters);
   const mine = (at: number): boolean => own[at] === '1';
@@ -94,9 +94,8 @@ const Lease = still<{ letters: string; own: string }>(({ letters, own }) => {
   return (
     <>
       <path d={[...own].map((o, at) => (o === '1' || terrain[at] === 'water' ? '' : hexPath(at))).join('')} style="fill:var(--mist)" fill-opacity="0.5" />
-      <path d={edge} fill="none" stroke={C.ink} stroke-width="6.6" stroke-linejoin="round" stroke-opacity="0.22" transform="translate(.8 1.4)" />
-      <path d={edge} fill="none" stroke={C.red} stroke-width="5" stroke-linejoin="round" />
-      <path d={stitches(mine, 4, 3)} fill="none" stroke={C.paper} stroke-width="1.1" stroke-linejoin="round" />
+      <path d={edge} fill="none" stroke={C.ink} stroke-width="5" stroke-linejoin="round" stroke-opacity="0.75" />
+      <path d={edge} fill="none" stroke={C.paper} stroke-width="3" stroke-linejoin="round" />
     </>
   );
 });

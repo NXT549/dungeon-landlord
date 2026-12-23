@@ -1,13 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { built, stock } from '../unit/helpers';
-import { drawn, resume, skip, state, turnTo, village, watchConsole } from './helpers';
+import { PAGES, drawn, partOf, resume, skip, state, turnTo, village, watchConsole } from './helpers';
 
 /**
  * The island and the bigger pictures are drawn once and kept. When the browser had them as shapes it painted them all again whenever
  * a page was turned, nine thousand for the island alone, and that could take seconds. These are what would bring that back.
  */
-
-const PAGES = ['Build', 'People', 'Trade', 'Crown', 'Accounts'];
 
 /** How many shapes the browser has to paint for itself, and any of them with a texture, which is what takes the time. */
 const shapes = (page: Page): Promise<{ all: number; textured: string[] }> =>
@@ -18,13 +16,13 @@ const shapes = (page: Page): Promise<{ all: number; textured: string[] }> =>
     return { all: all.length, textured: all.filter((el) => /url\(/.test(getComputedStyle(el).fill)).map((el) => el.outerHTML.slice(0, 90)) };
   });
 
-/** Everything that changes on the page in a third of a second. */
+/** Everything that changes on the page in a quarter of a second, which is time to draw it again twice. */
 const changes = (page: Page): Promise<string[]> =>
   page.evaluate(async () => {
     const seen: string[] = [];
     const watch = new MutationObserver((all) => seen.push(...all.map((m) => `${m.type} in ${m.target.parentElement?.outerHTML.slice(0, 90)}`)));
     watch.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-    await new Promise((done) => setTimeout(done, 350));
+    await new Promise((done) => setTimeout(done, 250));
     watch.disconnect();
     return seen;
   });
@@ -81,9 +79,15 @@ for (const [width, height] of [[390, 844], [1280, 800]] as const) {
       };
       await resume(page, village());
       if (phone) await check('Map');
-      for (const name of PAGES) {
+      for (const [name, parts] of Object.entries(PAGES)) {
         await turnTo(page, name);
-        await check(name);
+        if (parts.length === 0) await check(name);
+        for (const part of parts) {
+          await partOf(page, part);
+          // The first line that opens, if any do and nothing has yet.
+          if ((await page.locator('.fold').count()) > 0 && (await page.locator('.fold.on').count()) === 0) await page.locator('.fold .row').first().click();
+          await check(`${name}, ${part}`);
+        }
       }
       expect(errors, 'console errors').toEqual([]);
     });
@@ -92,7 +96,7 @@ for (const [width, height] of [[390, 844], [1280, 800]] as const) {
       const errors = watchConsole(page);
       const look = async (): Promise<Buffer> => {
         await drawn(page);
-        await page.addStyleTag({ content: '.movers, .corner, .stopped, .notices, .zoom { visibility: hidden !important; }' });
+        await page.addStyleTag({ content: '.movers, .message, .notices, .zoom { visibility: hidden !important; }' });
         return page.locator('.map-scroll').screenshot();
       };
       const sim = village();

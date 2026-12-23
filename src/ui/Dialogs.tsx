@@ -9,9 +9,9 @@ import { B, CHARTERS, EVENTS, LEASES } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { STEWARD } from '../render/art/cast';
 import { CharterPicture } from '../render/charters';
-import { charterFee, dayOf, inDays, lower, netWorth, num, plural, warTax, yearOf, type Sim } from '../sim';
+import { dayOf, inDays, lower, netWorth, num, plural, warTax, yearOf, type Sim } from '../sim';
 import { importCode } from '../sim/save';
-import { Bust } from './bits';
+import { Away, Bust, Marks } from './bits';
 import { act, eventBadge, eventText } from './control';
 import { Icon } from './Icon';
 import { dateText, whole } from './say';
@@ -22,10 +22,9 @@ interface ModalProps {
   children: ComponentChildren;
   onClose?: () => void;
   badge?: BadgeName;
-  wide?: boolean;
 }
 
-function Modal({ title, children, onClose, badge, wide = false }: ModalProps) {
+function Modal({ title, children, onClose, badge }: ModalProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   // The entry keeps pointing at the latest onClose, so Escape always runs the current one.
   const entry = useRef<{ close?: () => void }>({});
@@ -58,13 +57,13 @@ function Modal({ title, children, onClose, badge, wide = false }: ModalProps) {
   };
   return (
     <div class="modal-back" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div ref={ref} class={`modal ${wide ? 'modal-wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} onKeyDown={onKeyDown}>
+      <div ref={ref} class="modal" role="dialog" aria-modal="true" aria-label={title} onKeyDown={onKeyDown}>
         <header class="modal-head">
-          {badge && <Badge name={badge} size={38} />}
+          {badge && <Badge name={badge} size={34} />}
           <h2>{title}</h2>
           {onClose && (
-            <button type="button" class="round" onClick={onClose} aria-label="Close" title="Close (Esc)">
-              <Icon name="close" size={16} />
+            <button type="button" class="quiet" onClick={onClose} aria-label="Close" title="Close (Esc)">
+              <Icon name="close" size={18} />
             </button>
           )}
         </header>
@@ -86,13 +85,13 @@ function ConfirmDialog() {
         <Bust art={STEWARD} size={76} />
         <p>{c.text}</p>
       </div>
-      <div class="row-actions end">
+      <div class="buttons end">
         <button type="button" class="btn btn-plain" onClick={close}>
           Cancel
         </button>
         <button
           type="button"
-          class={`btn ${c.danger ? 'btn-danger' : 'btn-gold'}`}
+          class={`btn ${c.danger ? 'btn-danger' : 'btn-main'}`}
           onClick={() => {
             close();
             c.run();
@@ -121,7 +120,7 @@ function QuestionDialog({ sim }: { sim: Sim }) {
   const about = sim.s.events.find((h) => h.id === q.id);
   return (
     <Modal title={def.name} badge={eventBadge(q.id)} onClose={shut}>
-      <p class="said big-said">{eventText(def.text, { town: about?.town })}</p>
+      <p>{eventText(def.text, { town: about?.town })}</p>
       <div class="choices">
         {def.choices.map((c, i) => (
           <button
@@ -135,18 +134,13 @@ function QuestionDialog({ sim }: { sim: Sim }) {
           >
             <b>
               {c.label}
-              {q.id === 'tax' && i === 0 && (
-                <span class="amount">
-                  <i class="coin" aria-hidden="true" />
-                  {num(warTax(sim))}
-                </span>
-              )}
+              {q.id === 'tax' && i === 0 && <Marks>{num(warTax(sim))}</Marks>}
             </b>
             <small>{c.text}</small>
           </button>
         ))}
       </div>
-      <p class="soft small">
+      <p class="soft">
         You can close this and think about it. If nobody’s heard from you in {inDays(sim, q.until)}, it’s “{lower(def.choices[0].label)}”.
       </p>
     </Modal>
@@ -156,31 +150,23 @@ function QuestionDialog({ sim }: { sim: Sim }) {
 function CharterDialog({ sim }: { sim: Sim }) {
   const { rank, name } = sim.s;
   const c = CHARTERS[rank]!;
-  const next = CHARTERS[rank + 1];
   return (
     <Modal title={c.name} badge="crown" onClose={shut}>
-      <div class="asked pictured">
-        <CharterPicture rank={rank} />
-        <div>
-          <p class="big-said">{c.text}</p>
-          <p>{name} can now have:</p>
-          <ul class="gives">
-            {c.gives.map((g) => (
-              <li key={g}>
-                <Icon name="check" size={14} />
-                <span>{g}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      {next && (
-        <p class="soft">
-          Next, a {lower(next.name)}: {next.settlers} settlers, {next.standing} standing and {num(charterFee(sim, rank + 1))} marks.
-        </p>
-      )}
-      <div class="row-actions end">
-        <button type="button" class="btn btn-gold" onClick={shut}>
+      <CharterPicture rank={rank} />
+      <p>{c.text}</p>
+      <p>
+        <b>{name} can now have:</b>
+      </p>
+      <ul class="gives">
+        {c.gives.map((g) => (
+          <li key={g}>
+            <Icon name="check" size={14} />
+            <span>{g}</span>
+          </li>
+        ))}
+      </ul>
+      <div class="buttons end">
+        <button type="button" class="btn btn-main" onClick={shut}>
           Very good
         </button>
       </div>
@@ -225,21 +211,19 @@ function leave(): void {
 function WonDialog({ sim }: { sim: Sim }) {
   const prince = sim.s.won?.how === 'prince';
   return (
-    <Modal title={prince ? 'A Merchant Prince' : 'The freehold is yours'} badge={prince ? 'ring' : 'key'} onClose={shut} wide>
-      <div class="asked pictured">
-        <CharterPicture rank={CHARTERS.length - 1} />
-        <p class="big-said">
-          {prince
-            ? `${sim.s.name} is worth more than the Crown is, which the Crown has noticed. You’re to be called a Merchant Prince. There’s a hat.`
-            : `The King has signed, and nobody can put your rent up but you. ${sim.s.name} is yours outright: the hills, the mere, the sheep, and the drains.`}
-        </p>
-      </div>
+    <Modal title={prince ? 'A Merchant Prince' : 'The freehold is yours'} badge={prince ? 'ring' : 'key'} onClose={shut}>
+      <CharterPicture rank={CHARTERS.length - 1} />
+      <p>
+        {prince
+          ? `${sim.s.name} is worth more than the Crown is, which the Crown has noticed. You’re to be called a Merchant Prince. There’s a hat.`
+          : `The King has signed, and nobody can put your rent up but you. ${sim.s.name} is yours outright: the hills, the mere, the sheep, and the drains.`}
+      </p>
       <Score sim={sim} />
-      <div class="row-actions end">
+      <div class="buttons end">
         <button type="button" class="btn btn-plain" onClick={leave}>
           Back to the title
         </button>
-        <button type="button" class="btn btn-gold" data-first onClick={shut}>
+        <button type="button" class="btn btn-main" data-first onClick={shut}>
           Keep playing
         </button>
       </div>
@@ -250,17 +234,17 @@ function WonDialog({ sim }: { sim: Sim }) {
 function OverDialog({ sim }: { sim: Sim }) {
   const broke = sim.s.over === 'broke';
   return (
-    <Modal title={broke ? 'The lease is up' : 'Nobody lives here'} badge="trouble" wide>
+    <Modal title={broke ? 'The lease is up' : 'Nobody lives here'} badge="trouble">
       <div class="asked">
-        <Bust art={STEWARD} size={96} />
-        <p class="big-said">
+        <Bust art={STEWARD} size={76} />
+        <p>
           {broke
             ? `The treasury was empty for ${B.GRACE} days, so the Crown has taken the island back. A man has been to count the spoons. I’ve told him there were more.`
             : `The last settler has gone, and left the gate open. An island with nobody on it is just a rock with a Hall. The Crown has it back.`}
         </p>
       </div>
       <Score sim={sim} />
-      <div class="row-actions end">
+      <div class="buttons end">
         {game.hasBackup() && (
           <button
             type="button"
@@ -277,7 +261,7 @@ function OverDialog({ sim }: { sim: Sim }) {
             Go back a few minutes
           </button>
         )}
-        <button type="button" class="btn btn-gold" onClick={leave}>
+        <button type="button" class="btn btn-main" onClick={leave}>
           Try another island
         </button>
       </div>
@@ -297,9 +281,8 @@ function SaveTools() {
   const [error, setError] = useState('');
   return (
     <>
-      <h3>Saving</h3>
-      <p class="soft small">The game saves itself every 20 seconds and whenever you close it. A save code is the whole colony as text, for keeping or for moving to another machine.</p>
-      <div class="row-actions">
+      <p>The game saves itself every 20 seconds and whenever you close it. A save code is the whole colony as text, for keeping or for moving to another machine.</p>
+      <div class="buttons">
         <button
           type="button"
           class="btn btn-plain"
@@ -348,7 +331,7 @@ function SaveTools() {
         <textarea class="code" rows={2} value={paste} onInput={(e) => setPaste(e.currentTarget.value)} placeholder="FH1:…" />
       </label>
       {error && <p class="error">{error}</p>}
-      <div class="row-actions">
+      <div class="buttons">
         <button
           type="button"
           class="btn btn-plain"
@@ -381,7 +364,7 @@ function SaveTools() {
           Load it
         </button>
       </div>
-      <div class="row-actions apart">
+      <div class="buttons">
         <button
           type="button"
           class="btn btn-danger"
@@ -404,8 +387,8 @@ function SaveTools() {
   );
 }
 
-const Toggle = ({ on, set, children }: { on: boolean; set: (on: boolean) => void; children: string }) => (
-  <label class="toggle">
+const Check = ({ on, set, children }: { on: boolean; set: (on: boolean) => void; children: string }) => (
+  <label>
     <input
       type="checkbox"
       checked={on}
@@ -414,14 +397,18 @@ const Toggle = ({ on, set, children }: { on: boolean; set: (on: boolean) => void
         unlockAudio();
       }}
     />
-    <span>{children}</span>
+    {children}
   </label>
 );
-const Volume = ({ value, off, set, children }: { value: number; off: boolean; set: (n: number) => void; children: string }) => (
-  <label class="field">
-    <span>{children}</span>
-    <input type="range" min={0} max={1} step={0.05} value={value} disabled={off} onInput={(e) => set(Number(e.currentTarget.value))} />
-  </label>
+
+/** On or off, and if it's on, how loud. */
+const Level = ({ name, on, set, loud, turn }: { name: string; on: boolean; set: (on: boolean) => void; loud: number; turn: (n: number) => void }) => (
+  <div class="level">
+    <Check on={on} set={set}>
+      {name}
+    </Check>
+    {on && <input type="range" aria-label={`${name}: how loud`} min={0} max={1} step={0.05} value={loud} onInput={(e) => turn(Number(e.currentTarget.value))} />}
+  </div>
 );
 
 function SettingsDialog() {
@@ -429,45 +416,31 @@ function SettingsDialog() {
   const { sim } = game;
   return (
     <Modal title="Settings" onClose={shut}>
-      {sim && (
-        <div class="row-actions">
-          <button type="button" class="btn btn-gold" onClick={() => setUi({ modal: 'help' })}>
-            How it works
-          </button>
-          <button
-            type="button"
-            class="btn btn-plain"
-            onClick={() => {
-              leave();
-            }}
-          >
+      <div class="buttons">
+        <button type="button" class="btn btn-plain" onClick={() => setUi({ modal: 'help' })}>
+          How it works
+        </button>
+        {sim && (
+          <button type="button" class="btn btn-plain" onClick={leave}>
             Save and quit
           </button>
-        </div>
-      )}
+        )}
+      </div>
+      <Level name="Sounds" on={s.sound} set={(sound) => game.updateSettings({ sound })} loud={s.volume} turn={(volume) => game.updateSettings({ volume })} />
+      <Level name="Music" on={s.music} set={(music) => game.updateSettings({ music })} loud={s.musicVolume} turn={(musicVolume) => game.updateSettings({ musicVolume })} />
+      <div class="level">
+        <Check on={s.motion === 'reduced'} set={(on) => game.updateSettings({ motion: on ? 'reduced' : 'auto' })}>
+          Keep the board still
+        </Check>
+      </div>
       {sim && (
         <label class="field">
           <span>What the colony’s called</span>
           <input type="text" class="text" maxLength={24} value={sim.s.name} onChange={(e) => act({ t: 'rename', name: e.currentTarget.value })} />
         </label>
       )}
-      <Toggle on={s.sound} set={(sound) => game.updateSettings({ sound })}>
-        Sound effects
-      </Toggle>
-      <Volume value={s.volume} off={!s.sound} set={(volume) => game.updateSettings({ volume })}>
-        Effects volume
-      </Volume>
-      <Toggle on={s.music} set={(music) => game.updateSettings({ music })}>
-        Music
-      </Toggle>
-      <Volume value={s.musicVolume} off={!s.music} set={(musicVolume) => game.updateSettings({ musicVolume })}>
-        Music volume
-      </Volume>
-      <Toggle on={s.motion === 'reduced'} set={(on) => game.updateSettings({ motion: on ? 'reduced' : 'auto' })}>
-        Keep the board still
-      </Toggle>
-      <SaveTools />
       {game.saveFailed && <p class="error">The browser refused the last save. Copy a save code, to be safe.</p>}
+      <Away name="Save codes and backups">{() => <SaveTools />}</Away>
     </Modal>
   );
 }
@@ -477,13 +450,13 @@ function SettingsDialog() {
 // ---------------------------------------------------------------------------------------------
 
 const RULES: [badge: BadgeName, about: string, text: string][] = [
-  ['key', 'You lease an island', 'from the Crown. Grow the colony, keep it solvent, and buy the island outright with a Royal Charter.'],
-  ['build', 'Build', 'on the hexes in your lease. Where a thing goes matters: the figures on the board say how much. Press land outside the red line to buy the deed.'],
-  ['people', 'Settlers', 'find their own work. You say how many hands each place gets, and which places choose first. They come if there are beds, wages and work, and leave if they’re miserable or there’s nothing for them to do.'],
-  ['food', 'Every evening', 'each settler is paid, eats a loaf or a fish and burns some firewood, all bought from your stores. In winter they burn eight times what they do in summer.'],
-  ['sun', 'Seasons', 'change everything. Grain grows from spring to autumn, wool comes in spring, days are short in winter, and prices follow.'],
-  ['trade', 'Prices', 'answer supply and demand. Everything you sell brings its price down, and it takes days to recover. What’s cheap here is dear in another town.'],
-  ['crown', 'The Crown', 'sends contracts, collects dues every season, and grants charters to colonies it likes. Each charter allows better buildings.'],
+  ['key', 'You lease an island', 'from the Crown. Grow the colony, stay solvent, and buy the island outright with a Royal Charter.'],
+  ['build', 'Build', 'on the hexes in your lease. Where a thing goes matters, and the figures on the board say how much. To buy more land, press some just outside the white line.'],
+  ['people', 'Settlers', 'come for beds, wages and work, and leave if they’re miserable. They find their own jobs. You say how many each place gets.'],
+  ['food', 'Every evening', 'they’re paid, and buy a meal and some firewood from your stores. In winter they burn eight times what they do in summer.'],
+  ['sun', 'Seasons', 'matter. Grain grows from spring to autumn, wool comes in spring, and winter days are short.'],
+  ['trade', 'Prices', 'answer supply and demand. Whatever you sell gets cheaper, and takes days to recover. What’s cheap here is dear in another town.'],
+  ['crown', 'The Crown', 'sends contracts, collects dues every season, and grants charters. Each charter allows better buildings.'],
   ['trouble', 'If the treasury is empty', `for ${B.GRACE} days in a row, the Crown takes the island back. Sell something, or borrow.`],
 ];
 
@@ -500,18 +473,18 @@ const KEYS: [string, string][] = [
 
 function HelpDialog() {
   return (
-    <Modal title="How it works" badge="letter" onClose={shut} wide>
+    <Modal title="How it works" onClose={shut}>
       <ul class="help">
         {RULES.map(([badge, about, text]) => (
           <li key={about}>
-            <Badge name={badge} size={38} />
+            <Badge name={badge} size={34} />
             <span>
               <b>{about}</b> {text}
             </span>
           </li>
         ))}
       </ul>
-      <p class="soft">Any figure will tell you where it came from, if you point at it or press it.</p>
+      <p>Press any figure, or point at it, and it’ll say where it came from.</p>
       <table class="keys">
         <tbody>
           {KEYS.map(([k, v]) => (

@@ -13,18 +13,18 @@ import { Heading } from '../render/scenes';
 import { wear } from '../render/seasons';
 import { Paused } from '../render/still';
 import { GOALS } from '../data';
-import { alerts, beds, dayOf, lower, mood, now, num, plural, spirits, type Page, type Sim } from '../sim';
+import { alerts, dayOf, now, type Page, type Sim } from '../sim';
 import { Board } from './Board';
 import { wireControls } from './control';
 import { Dialogs } from './Dialogs';
 import { useMedia, useRefresh } from './hooks';
 import { Inspector, filed } from './Inspector';
-import { Alerts, Goal, GoalStrip, Notices, Stopped } from './Overlays';
-import { Accounts, news as accountsNews } from './pages/Accounts';
+import { Goal, Message, Notices } from './Overlays';
+import { Accounts } from './pages/Accounts';
 import { Build } from './pages/Build';
-import { Crown, news as crownNews } from './pages/Crown';
+import { Crown } from './pages/Crown';
 import { People } from './pages/People';
-import { Trade, news as tradeNews } from './pages/Trade';
+import { Trade } from './pages/Trade';
 import { TABS } from './tabs';
 import { TipLayer } from './Tip';
 import { Title } from './Title';
@@ -52,49 +52,28 @@ function Guard({ children, name }: { children: ComponentChildren; name: string }
   return <>{children}</>;
 }
 
-interface PageDef {
-  title: string;
-  /** The one line that matters most today. */
-  say: (sim: Sim) => string;
-  Body: FunctionComponent<{ sim: Sim }>;
-}
-
-const PAGES: Record<Page, PageDef> = {
-  build: {
-    title: 'Build',
-    say: ({ s }) => {
-      const sites = s.buildings.filter((b) => b.todo > 0).length;
-      return `${plural(s.buildings.filter((b) => b.level > 0).length, 'building')}, ${sites > 0 ? `${num(sites)} in hand` : 'nothing in hand'}`;
-    },
-    Body: Build,
-  },
-  people: {
-    title: 'People',
-    say: (sim) => `${plural(sim.s.settlers.length, 'settler')}, ${plural(beds(sim), 'bed')}, ${lower(spirits(mood(sim)))}`,
-    Body: People,
-  },
-  trade: { title: 'Trade', say: tradeNews, Body: Trade },
-  crown: { title: 'The Crown', say: crownNews, Body: Crown },
-  accounts: { title: 'Accounts', say: accountsNews, Body: Accounts },
+const PAGES: Record<Page, { title: string; Body: FunctionComponent<{ sim: Sim }> }> = {
+  build: { title: 'Build', Body: Build },
+  people: { title: 'People', Body: People },
+  trade: { title: 'Trade', Body: Trade },
+  crown: { title: 'The Crown', Body: Crown },
+  accounts: { title: 'Accounts', Body: Accounts },
 };
 
 /** Faces for the picture: the first few people to come, who feel it's their road. */
 const looksOf = (sim: Sim): string => sim.s.settlers.slice(0, 5).map((p) => p.look).join(' ');
 
-/** The page on show: its picture, the steward's advice, and whatever's on it. */
+/** The page on show: its picture, whatever's on it, and the steward's advice if it's about that. */
 function Side({ sim }: { sim: Sim }) {
   const { page } = ui;
-  const { title, say, Body } = PAGES[page];
+  const { title, Body } = PAGES[page];
   return (
     <div class="side-body" key={page}>
       <header class="page-head">
         <Heading page={page} looks={page === 'people' ? looksOf(sim) : ''} />
-        <div class="plate">
-          <h2>{title}</h2>
-          <small>{say(sim)}</small>
-        </div>
+        <h2>{title}</h2>
       </header>
-      {GOALS[sim.s.goal]?.page === page ? <Goal sim={sim} /> : <GoalStrip sim={sim} />}
+      {GOALS[sim.s.goal]?.page === page && <Goal sim={sim} />}
       <Guard name={`${title} page`}>
         <Body sim={sim} />
       </Guard>
@@ -103,13 +82,14 @@ function Side({ sim }: { sim: Sim }) {
 }
 
 function Tabs({ sim, phone }: { sim: Sim; phone: boolean }) {
-  const wants = new Set(alerts(sim).filter((a) => a.how > 1).map((a) => a.page));
+  // With the board always in view, so is the message over it.
+  const wants = new Set(phone ? alerts(sim).filter((a) => a.how > 1).map((a) => a.page) : []);
   const file = filed(sim);
   return (
     <nav class={phone ? 'bottom-tabs' : 'tabs'} aria-label="Pages">
       {phone && (
         <button type="button" class={ui.map ? 'on' : ''} aria-pressed={ui.map} onClick={() => setUi({ map: true, picked: null })}>
-          <Badge name="map" size={28} />
+          <Badge name="map" size={26} />
           <span>Map</span>
         </button>
       )}
@@ -117,7 +97,7 @@ function Tabs({ sim, phone }: { sim: Sim; phone: boolean }) {
         const on = phone ? !ui.map && ui.page === t.id : ui.page === t.id && !file;
         return (
           <button key={t.id} type="button" class={on ? 'on' : ''} aria-pressed={on} onClick={() => goTo(t.id)} title={`${t.name} (${t.name[0]})`}>
-            <Badge name={t.badge} size={28} />
+            <Badge name={t.badge} size={26} />
             <span>{t.name}</span>
             {wants.has(t.id) && !on && <i class="dot" title="Something there needs seeing to" />}
           </button>
@@ -130,8 +110,6 @@ function Tabs({ sim, phone }: { sim: Sim; phone: boolean }) {
 function Play() {
   const sim = game.sim!;
   const phone = useMedia('(max-width: 820px)');
-  // Or on its side, and longer: laid out like a desk, but with a phone's height.
-  const small = useMedia('(max-height: 480px)') || phone;
   const showMap = !phone || ui.map;
   const file = filed(sim);
   return (
@@ -145,13 +123,7 @@ function Play() {
               <Board />
             </Paused>
           </Guard>
-          {showMap && (
-            <div class="corner">
-              {phone && !ui.placing && <GoalStrip sim={sim} />}
-              {!(small && ui.placing) && !(phone && file) && <Alerts sim={sim} few={small ? 1 : 4} />}
-              {!(small && ui.placing) && !(phone && file) && <Stopped sim={sim} phone={small} />}
-            </div>
-          )}
+          {showMap && !ui.placing && !(phone && file) && <Message sim={sim} />}
         </section>
         {(!phone || !showMap) && (
           <aside class="side">

@@ -1,19 +1,27 @@
-import { expect, test } from '@playwright/test';
-import { dispatch, pay, toward } from '../../src/sim';
+import { expect, test, type Page } from '@playwright/test';
+import { alerts, dispatch, pay, toward } from '../../src/sim';
 import { game, stock } from '../unit/helpers';
-import { begin, colony, overflow, resume, shoot, skip, spot, state, watchConsole } from './helpers';
+import { begin, colony, overflow, partOf, resume, shoot, skip, spot, state, turnTo, village, watchConsole } from './helpers';
 
 // The core loop, played through the interface: build, staff, set terms, live through a season, save and come back.
+
+/** How many people work at the fishery. */
+const fishing = (page: Page): Promise<number> =>
+  page.evaluate(() => {
+    const { buildings, settlers } = window.freehold.game.sim!.s;
+    return settlers.filter((p) => p.job === buildings.find((b) => b.what === 'fishery')!.id).length;
+  });
 
 test('builds, staffs, passes a season, saves and comes back', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const errors = watchConsole(page);
   await begin(page);
-  await expect(page.locator('.when')).toContainText('Spring 1');
-  await expect(page.getByText('The clock hasn’t started')).toBeVisible();
+  const when = page.locator('.when');
+  await expect(when).toContainText('Spring 1');
+  await expect(when).toContainText('Paused');
 
-  // Build a fishery. The bar says what it would make there before anybody pays for it.
-  await page.getByRole('button', { name: /Build a fishery/ }).click();
+  // Build a fishery, which is what the steward has in mind, so it's open. The bar says what it would make there before anybody pays.
+  await page.getByRole('button', { name: 'Build a fishery' }).click();
   const at = await spot(page);
   await page.mouse.move(...at);
   await expect(page.locator('.build-bar')).toContainText(/Would make [\d.]+ fish a day/);
@@ -24,21 +32,25 @@ test('builds, staffs, passes a season, saves and comes back', async ({ page }) =
   const file = page.getByRole('region', { name: 'Fishery' });
   await expect(file).toContainText('Being built');
 
-  // The clock runs, and stops.
+  // Nothing happens until somebody starts the clock, and the board says so. Then it runs, and stops.
+  await expect(page.locator('.message')).toContainText('Start the clock');
+  const clock = page.getByRole('group', { name: 'Clock' });
+  const { tick } = await state(page);
   await page.keyboard.press('Space');
-  await expect(page.locator('.when')).not.toContainText('06:00');
+  await expect(clock.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect.poll(async () => (await state(page)).tick).toBeGreaterThan(tick);
+  await expect(page.locator('.message')).not.toContainText('Start the clock');
   await page.keyboard.press('Space');
-  await expect(page.getByText('Paused')).toBeVisible();
+  await expect(when).toContainText('Paused');
 
-  // The speeds look pressed when they are, with the pointer still on them.
-  const speeds = page.getByRole('group', { name: 'Speed' });
-  for (const name of ['Triple speed', 'Pause']) {
-    const speed = speeds.getByRole('button', { name });
-    await speed.click();
-    await expect(speed).toHaveAttribute('aria-pressed', 'true');
-    await expect(speed).toHaveCSS('background-color', 'rgb(34, 32, 43)');
-  }
-  await expect(page.getByText('Paused')).toBeVisible();
+  // One button says how fast, and goes round. It doesn't start a clock that's stopped. A number does.
+  for (const speed of ['normal', 'double', 'triple']) await clock.getByRole('button', { name: `Speed: ${speed}` }).click();
+  await expect(clock.getByRole('button', { name: 'Speed: normal' })).toBeVisible();
+  await expect(when).toContainText('Paused');
+  await page.keyboard.press('3');
+  await expect(clock.getByRole('button', { name: 'Speed: triple' })).toBeVisible();
+  await clock.getByRole('button', { name: 'Pause' }).click();
+  await expect(clock.getByRole('button', { name: 'Start the clock' })).toBeVisible();
 
   // It opens, and settlers with nothing to do go and work in it.
   await skip(page, 4);
@@ -46,24 +58,26 @@ test('builds, staffs, passes a season, saves and comes back', async ({ page }) =
   await shoot(page, 'file-1280');
 
   // One hand fewer, then a particular somebody somewhere in particular.
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'People' }).click();
+  await turnTo(page, 'People');
+  const row = page.locator('.works li', { hasText: 'Fishery' });
+  await expect(row.locator('output')).toHaveText('2');
   await page.getByRole('button', { name: 'Hands at the fishery: less' }).click();
-  await expect(page.locator('.works li', { hasText: 'Fishery' })).toContainText('Working, 1 of 1 hand');
-  await page.getByRole('button', { name: 'Settlers', exact: true }).click();
+  await expect(row.locator('output')).toHaveText('1');
+  await expect(row).toContainText('Working');
+  expect(await fishing(page)).toBe(1);
+  await partOf(page, 'Settlers');
   await page.locator('.folk button', { hasText: 'Nothing to do' }).first().click();
   await page.getByLabel('Change job').selectOption({ label: 'Fishery, 1 of 2' });
-  expect(await page.evaluate(() => {
-    const { buildings, settlers } = window.freehold.game.sim!.s;
-    return settlers.filter((p) => p.job === buildings.find((b) => b.what === 'fishery')!.id).length;
-  })).toBe(2);
-  await page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name: 'People' }).click();
+  expect(await fishing(page)).toBe(2);
+  await turnTo(page, 'People');
+  await partOf(page, 'Terms');
   await page.getByRole('button', { name: 'Wages: more' }).click();
   await expect(page.locator('.terms')).toContainText('5.5 a day');
-  await shoot(page, 'people-1280');
+  await shoot(page, 'terms-1280');
 
   // A season goes by. People have been paid and fed, and the board has changed with it.
   await skip(page, 10);
-  await expect(page.locator('.when')).toContainText('Summer');
+  await expect(when).toContainText('Summer');
   await expect(page.locator('html')).toHaveAttribute('data-season', '1');
   const lived = await page.evaluate(() => {
     const { ledger, flows, settlers } = window.freehold.game.sim!.s;
@@ -75,7 +89,7 @@ test('builds, staffs, passes a season, saves and comes back', async ({ page }) =
 
   // Saved, closed, opened again: not a hair out of place.
   const before = await colony(page);
-  await page.getByRole('button', { name: 'Settings and saving' }).click();
+  await page.getByRole('button', { name: 'Settings and help' }).click();
   await page.getByRole('button', { name: 'Save and quit' }).click();
   await page.reload();
   await page.getByRole('button', { name: /Continue.*Testwater/ }).click();
@@ -94,8 +108,9 @@ test('buys its way to a mountain, when nothing in the lease will take a mine', a
   await resume(page, sim);
   await page.getByRole('button', { name: 'Materials' }).click();
   const card = page.locator('.deed', { hasText: 'Iron mine' });
+  await card.getByRole('button', { name: /^Iron mine/ }).click();
   await expect(card).toContainText('Nothing on your land will do yet');
-  await card.getByRole('button', { name: /Build an iron mine/ }).click();
+  await card.getByRole('button', { name: 'Build an iron mine' }).click();
   const bar = page.locator('.build-bar');
   await expect(bar).toContainText('The nearest ground that would is 2 deeds away');
   await shoot(page, 'deeds-1280');
@@ -130,9 +145,10 @@ test('plays from the keyboard', async ({ page }) => {
   await page.keyboard.press('p');
   await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
   // Whatever has the focus gets a white ring as well as a dark one, though it may have a shadow of its own.
-  const strip = page.locator('.goal-strip');
-  await strip.focus();
-  await expect(strip).toHaveCSS('box-shadow', 'rgb(255, 255, 255) 0px 0px 0px 2px');
+  const message = page.locator('.message li button');
+  await expect(message).not.toHaveCSS('box-shadow', 'none');
+  await message.focus();
+  await expect(message).toHaveCSS('box-shadow', 'rgb(255, 255, 255) 0px 0px 0px 2px');
   await page.keyboard.press('?');
   const dialog = page.getByRole('dialog', { name: 'How it works' });
   await expect(dialog).toBeVisible();
@@ -141,6 +157,37 @@ test('plays from the keyboard', async ({ page }) => {
   expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('says one thing at a time, and shows one thing at a time', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = watchConsole(page);
+  const sim = village();
+  await resume(page, sim);
+  // The one that matters most is on the board. The rest are behind it, and go back there once one's been chosen.
+  const said = page.locator('.message li');
+  const more = alerts(sim).length;
+  expect(more).toBeGreaterThan(1);
+  await expect(said).toHaveCount(1);
+  await page.getByRole('button', { name: `${more} more` }).click();
+  await expect(said).toHaveCount(more + 1);
+  await shoot(page, 'messages-1280');
+  await said.filter({ hasText: 'next charter' }).getByRole('button').click();
+  await expect(said).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /Petition the Crown/ })).toBeVisible();
+
+  // Opening one thing in a list puts away whatever was open, and opening it again puts that away too.
+  await turnTo(page, 'Trade');
+  const open = page.locator('.ware.on');
+  await expect(open).toHaveCount(0);
+  for (const good of ['Grain', 'Cloth']) {
+    await page.locator('.ware .row', { hasText: good }).click();
+    await expect(open).toHaveCount(1);
+    await expect(open).toContainText(good);
+  }
+  await open.locator('.row').click();
+  await expect(open).toHaveCount(0);
   expect(errors, 'console errors').toEqual([]);
 });
 
@@ -156,7 +203,7 @@ for (const [width, height] of [[375, 812], [320, 568], [800, 360]] as const) {
       await tabs.getByRole('button', { name: 'Build' }).tap();
       expect(await overflow(page), 'the Build page is wider than the screen').toBeLessThanOrEqual(0);
       await shoot(page, `build-${width}`);
-      await page.getByRole('button', { name: /Build a fishery/ }).tap();
+      await page.getByRole('button', { name: 'Build a fishery' }).tap();
       await page.touchscreen.tap(...(await spot(page)));
       await shoot(page, `placing-${width}`);
       await expect(page.getByTestId('coin')).toHaveText('600');
@@ -164,7 +211,8 @@ for (const [width, height] of [[375, 812], [320, 568], [800, 360]] as const) {
       await expect(page.getByTestId('coin')).toHaveText('545');
       await skip(page, 4);
       await tabs.getByRole('button', { name: 'People' }).tap();
-      await expect(page.locator('.works li', { hasText: 'Fishery' })).toContainText('Working, 2 of 2 hands');
+      await expect(page.locator('.works li', { hasText: 'Fishery' })).toContainText('Working');
+      expect(await fishing(page)).toBe(2);
       expect(await overflow(page), 'the People page is wider than the screen').toBeLessThanOrEqual(0);
       await shoot(page, `people-${width}`, true);
       await tabs.getByRole('button', { name: 'Map' }).tap();
@@ -202,5 +250,6 @@ test('opens the backup when the save is damaged, and says so when both are', asy
   await expect(page.locator('.lid .error')).toBeVisible();
   await expect(page.getByRole('button', { name: /Continue/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByTestId('coin')).toHaveText('600');
 });

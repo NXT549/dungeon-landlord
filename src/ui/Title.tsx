@@ -14,8 +14,9 @@ import { BOARD } from '../render/board/geometry';
 import { Cast, Lid } from '../render/scenes';
 import { still } from '../render/still';
 import { lower, plural } from '../sim';
+import { Seg } from './bits';
 import { useSize, useSoon } from './hooks';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 import { dateText } from './say';
 
 /** The biggest number an island can have, for the sake of the box it's typed in. */
@@ -57,12 +58,6 @@ const TILES = [...'Freehold'].map((letter, i) => ({
   color: ['#f2b632', '#5bbdb0', '#ee8aa0', '#8cc474', '#b9a2e6', '#ee9a5a', '#7cc0e4', '#e35b43'][i]!,
 }));
 
-const FACTS: [IconName, string][] = [
-  ['pawn', 'One player'],
-  ['clock', 'Ages 8 to 800'],
-  ['flag', 'No dice'],
-];
-
 const CAST = [PATRON_ART.exchequer, PATRON_ART.abbess, STEWARD, PATRON_ART.baron, PATRON_ART.harbour];
 
 export function Title() {
@@ -71,6 +66,8 @@ export function Title() {
   const [name, setName] = useState(() => anyName());
   const [lease, setLease] = useState<LeaseId>('fair');
   const [error, setError] = useState('');
+  /** Whether you've asked for a new game, and are being asked which. */
+  const [asking, ask] = useState(false);
   /** One that's been lost can be looked back at, but nobody minds if it's cleared away. */
   const over = loaded?.state.over ?? null;
   const soon = useSoon(true);
@@ -95,7 +92,7 @@ export function Title() {
     <div class="title-screen">
       {soon ? <Backdrop seed={seed} moving={!reducedMotion(game.settings)} /> : <div class="map backdrop" />}
       <div class="title-card">
-        <div class="lid">
+        <div class={`lid ${asking ? 'asking' : ''}`}>
           <Lid />
           {soon && <Cast cast={CAST} />}
           <h1 aria-label="Freehold">
@@ -107,85 +104,84 @@ export function Title() {
               ))}
             </span>
           </h1>
-          <p class="lid-ribbon">Lease an island. Buy it off the King.</p>
-          {loaded && (
-            <button type="button" class="btn btn-lid big" onClick={() => go(() => game.continueGame())}>
-              {over ? 'Look back' : 'Continue'}
-              <small>
-                {loaded.state.name}, {lower(dateText(loaded.state.tick))}, {over === 'broke' ? 'taken back by the Crown' : over ? 'deserted' : plural(loaded.state.settlers.length, 'settler')}
-              </small>
-            </button>
-          )}
+          <p class="lid-says">Lease an island. Buy it off the King.</p>
           {faults.length > 0 && (
             <p class="error">
               {faults[0]} {loaded && from > 0 && 'There’s an older copy, and that one opens.'}
             </p>
           )}
           {error !== '' && <p class="error">{error}</p>}
-          <div class="terms-card">
-            <label class="lid-field">
-              <span>Colony</span>
-              <input type="text" class="text" maxLength={24} value={name} onInput={(e) => setName(e.currentTarget.value)} />
-              <button type="button" class="btn btn-plain" onClick={() => setName(anyName(name))}>
-                Another
-              </button>
-            </label>
-            <label class="lid-field">
-              <span>Island</span>
-              <input
-                type="number"
-                class="text"
-                min={1}
-                max={ISLANDS}
-                value={seed}
-                onChange={(e) => setSeed(Math.min(ISLANDS, Math.max(1, Math.floor(Number(e.currentTarget.value)) || 1)))}
-              />
-              <button type="button" class="btn btn-plain" onClick={() => setSeed(anyIsland())}>
-                Another
-              </button>
-            </label>
-            <fieldset class="lid-leases">
-              <legend>Lease</legend>
-              {LEASE_LIST.map((l) => (
-                <label key={l.id} class={lease === l.id ? 'on' : ''}>
-                  <input type="radio" name="lease" value={l.id} checked={lease === l.id} onChange={() => setLease(l.id)} />
-                  {l.name.replace(' lease', '')}
-                </label>
-              ))}
+          {asking ? (
+            <form
+              class="terms-card"
+              aria-label="A new colony"
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!loaded || over) return fresh();
+                setUi({
+                  confirm: {
+                    title: 'Start a new colony?',
+                    text: `It takes the place of ${loaded.state.name}, which becomes the backup.`,
+                    yes: 'Start again',
+                    danger: true,
+                    run: fresh,
+                  },
+                });
+              }}
+            >
+              <div class="lid-field">
+                <label for="colony">Colony</label>
+                <input id="colony" type="text" class="text" maxLength={24} value={name} onInput={(e) => setName(e.currentTarget.value)} />
+                <button type="button" class="quiet" aria-label="Another name" title="Another name" onClick={() => setName(anyName(name))}>
+                  <Icon name="again" size={20} />
+                </button>
+              </div>
+              <div class="lid-field">
+                <label for="island">Island</label>
+                <input
+                  id="island"
+                  type="number"
+                  class="text"
+                  min={1}
+                  max={ISLANDS}
+                  value={seed}
+                  onChange={(e) => setSeed(Math.min(ISLANDS, Math.max(1, Math.floor(Number(e.currentTarget.value)) || 1)))}
+                />
+                <button type="button" class="quiet" aria-label="Another island" title="Another island" onClick={() => setSeed(anyIsland())}>
+                  <Icon name="again" size={20} />
+                </button>
+              </div>
+              <Seg label="Lease" options={LEASE_LIST.map((l) => ({ id: l.id, name: l.name.replace(' lease', '') }))} value={lease} set={setLease} />
               <p>
                 {LEASES[lease].text} You start with {LEASES[lease].marks} marks.
               </p>
-            </fieldset>
-            <button
-              type="button"
-              class={`btn ${loaded && !over ? 'btn-plain' : 'btn-gold'} big`}
-              onClick={() =>
-                loaded && !over
-                  ? setUi({
-                      confirm: {
-                        title: 'Start a new colony?',
-                        text: `It takes the place of ${loaded.state.name}, which becomes the backup.`,
-                        yes: 'Start again',
-                        danger: true,
-                        run: fresh,
-                      },
-                    })
-                  : fresh()
-              }
-            >
-              New game
-            </button>
-            <button type="button" class="lid-link" onClick={() => setUi({ modal: 'settings' })}>
-              <Icon name="settings" size={15} /> Settings and save codes
-            </button>
-          </div>
-          <ul class="lid-facts">
-            {FACTS.map(([icon, text]) => (
-              <li key={icon}>
-                <Icon name={icon} size={17} /> {text}
-              </li>
-            ))}
-          </ul>
+              <button type="submit" class="btn btn-main big">
+                Start
+              </button>
+              <button type="button" class="link" onClick={() => ask(false)}>
+                Back
+              </button>
+            </form>
+          ) : (
+            <>
+              {loaded && (
+                <button type="button" class="btn btn-lid big" onClick={() => go(() => game.continueGame())}>
+                  {over ? 'Look back' : 'Continue'}
+                  <small>
+                    {loaded.state.name}, {lower(dateText(loaded.state.tick))}, {over === 'broke' ? 'taken back by the Crown' : over ? 'deserted' : plural(loaded.state.settlers.length, 'settler')}
+                  </small>
+                </button>
+              )}
+              <div class="lid-last">
+                <button type="button" class={`btn big ${loaded ? 'btn-plain' : 'btn-lid'}`} onClick={() => ask(true)}>
+                  New game
+                </button>
+                <button type="button" class="btn btn-plain" aria-label="Settings and saving" title="Settings and saving" onClick={() => setUi({ modal: 'settings' })}>
+                  <Icon name="settings" size={22} />
+                </button>
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

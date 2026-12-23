@@ -52,12 +52,12 @@ export function BuildBar({ bar, sim, what, at, build }: { bar: Ref<HTMLDivElemen
       </p>
       <div class="build-do">
         {deed ? (
-          <button type="button" class="btn btn-gold" onClick={() => act({ t: 'deed', at })} disabled={!deed.ok}>
+          <button type="button" class="btn btn-main" onClick={() => act({ t: 'deed', at })} disabled={!deed.ok}>
             Buy the deed <Cost sim={sim} price={{ marks: deedPrice(sim, at), goods: {} }} />
           </button>
         ) : (
           at >= 0 && (
-            <button type="button" class="btn btn-gold" onClick={build} disabled={!can.ok}>
+            <button type="button" class="btn btn-main" onClick={build} disabled={!can.ok}>
               Build here
             </button>
           )

@@ -1,9 +1,9 @@
 /*
- * Freehold: a mid-century board game with a ledger. Flat printed colour, square corners, no gloss and no outlines on
- * the art. What's printed is engraved: a rule round every card, a texture in its band, a picture in a frame.
+ * Freehold: a board on the table, and a ledger beside it. The pictures have all the detail there is. Whatever's round them is plain,
+ * so that there's one thing to look at: ink on paper, and a thin rule between one line and the next.
  *
- * Two rules keep it readable: ink type goes on the light colours, white type only on tomato, teal and ink. Tomato
- * means "you can afford this now", or trouble, and always says which in words.
+ * Tomato is for the one thing to press, or for trouble, and it always says which in words. White type goes on tomato, teal and ink,
+ * and ink on everything else.
  *
  * This file is the inks and the shared pieces. table.css lays the game out, pages.css is the paperwork, and title.css
  * the lid of the box and the dialogs.
@@ -18,7 +18,7 @@
 :root {
   --ink: #22202b;
   --soft: #625d66;
-  --rule: #d8cdb9;
+  --rule: #ded4c1;
   --paper: #fffdf6;
   --cream: #f6ecd6;
   --mustard: #f2b632;
@@ -27,20 +27,11 @@
   --teal: #1a6169;
   --teal-deep: #12474e;
   --teal-ink: #0c3338;
-  --mint: #d3e8df;
   --font: 'Jost', 'Futura', 'Century Gothic', 'Trebuchet MS', system-ui, sans-serif;
-  /* The rule round a card. */
-  --line: 1.5px solid var(--ink);
-  --dots: 1.5px dotted var(--soft);
-  /* A ticket's torn ends, as a mask. */
-  --torn: radial-gradient(3px at 0 50%, #0000 96%, #000) 0 0 / 51% 9px no-repeat round,
-    radial-gradient(3px at 100% 50%, #0000 96%, #000) 100% 0 / 51% 9px no-repeat round;
-  /* A row of teeth along the bottom of whatever has it, 12px by 6px each. */
-  --teeth: conic-gradient(from 135deg at 50% 0, var(--ink) 90deg, #0000 0);
-  /* An engraver's lines, for a band of colour. */
-  --hatch: repeating-linear-gradient(115deg, #22202b26 0 1px, #0000 1px 5px);
-  /* Card lying on a table. */
-  --lift: 2px 3px 0 #0c333866;
+  /* Between one thing and the next. */
+  --line: 1px solid var(--rule);
+  /* Something lying on the island. */
+  --lift: 0 2px 0 #0c333859;
   color-scheme: light;
   /* What a phone's notch and home bar take off each edge. Nothing you'd want to press goes there. */
   --cut-top: env(safe-area-inset-top, 0px);
@@ -91,7 +82,7 @@ button {
 }
 
 button:disabled {
-  opacity: 0.45;
+  opacity: 0.4;
   cursor: default;
 }
 
@@ -113,7 +104,7 @@ h2,
 h3,
 h4 {
   margin: 0;
-  line-height: 1.1;
+  line-height: 1.15;
   font-weight: 700;
 }
 
@@ -127,9 +118,12 @@ p {
 
 small {
   display: block;
+  font-size: 0.88rem;
 }
 
-ul {
+ul,
+dl,
+dd {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -162,7 +156,6 @@ ul {
   position: absolute;
 }
 
-/* A texture over the whole of a box, behind whatever is printed on it. The box needs `isolation: isolate`. */
 .badge,
 .icon {
   flex: none;
@@ -186,15 +179,12 @@ ul {
 }
 
 .amount {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.amount {
   display: inline-flex;
   align-items: center;
   gap: 2px;
   font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .amount .coin {
@@ -215,18 +205,13 @@ ul {
   text-underline-offset: 3px;
 }
 
-/* A head and shoulders, in front of a sunburst. */
+/* A head and shoulders. */
 .bust {
   position: relative;
   display: inline-block;
   flex: none;
   overflow: hidden;
-  border: var(--line);
-  background: repeating-conic-gradient(
-    from 6deg at 50% 62%,
-    var(--c, var(--mustard)) 0 12deg,
-    color-mix(in srgb, var(--c, var(--mustard)) 48%, var(--paper)) 0 24deg
-  );
+  background: color-mix(in srgb, var(--c, var(--mustard)) 62%, var(--paper));
 }
 
 .bust img {
@@ -234,67 +219,47 @@ ul {
   max-width: none;
 }
 
-/* A track with a rule round it. */
+/* How much of something there is. Whatever it's beside says so in figures. */
 .meter {
   display: block;
-  height: 11px;
+  height: 6px;
   min-width: 30px;
-  padding: 1.5px;
-  border: var(--line);
-  background: var(--paper);
+  background: var(--rule);
 }
 
 .meter-fill {
   display: block;
   height: 100%;
-  background: repeating-linear-gradient(115deg, #fff4 0 1px, #0000 1px 5px) var(--teal);
+  background: var(--teal);
 }
 
 .meter.low .meter-fill {
-  background: repeating-linear-gradient(65deg, #fff6 0 2px, #0000 2px 5px) var(--tomato);
+  background: var(--tomato);
 }
 
 /* ---------------------------------------------------------------- things to press */
 
-/* A plain button, with a rule printed inside its edge. */
 .btn {
+  min-height: 42px;
+  padding: 9px 18px 10px;
   border: 0;
-  padding: 10px 18px 11px;
   background: var(--face);
-  box-shadow:
-    inset 0 0 0 3px var(--face),
-    inset 0 0 0 4px var(--rim, #0000);
   font-weight: 650;
+  line-height: 1.2;
 }
 
 .btn-plain {
   --face: var(--cream);
-  --rim: #22202b66;
 }
 
-.btn-plain:hover:enabled {
-  --face: var(--rule);
-}
-
-.btn-gold {
+/* What the screen is for. There's never more than one. */
+.btn-main {
   --face: var(--tomato);
-  --rim: #ffffff80;
   color: #fff;
 }
 
-.btn-gold:hover:enabled,
 .btn-danger {
   --face: var(--tomato-deep);
-  --rim: #ffffff80;
-  color: #fff;
-}
-
-.btn-danger:hover:enabled {
-  --face: #7d1e0e;
-}
-
-.btn:active:enabled {
-  --face: var(--ink);
   color: #fff;
 }
 
@@ -310,198 +275,229 @@ ul {
   border: 0;
   background: none;
   font-weight: 650;
+  text-align: left;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.link:hover {
-  color: var(--tomato-deep);
-}
-
-.round {
-  width: 40px;
-  height: 40px;
+/* Something that's only a picture. */
+.quiet {
   display: grid;
   place-items: center;
   flex: none;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: var(--ink);
-  color: #fff;
-  box-shadow:
-    inset 0 0 0 2.5px var(--ink),
-    inset 0 0 0 3.5px var(--mustard);
+  background: none;
 }
 
-.round:hover {
-  background: var(--tomato);
-}
-
-/* Anything you pay for is a ticket: torn at the ends, with a line of stitching. */
-.ticket {
-  position: relative;
-  isolation: isolate;
+/* What it does, and what that comes to. Soft type means not yet: press it, and it says why. */
+.press {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px 14px;
+  width: 100%;
+  margin-top: 12px;
+}
+
+.btn-cannot {
+  --face: var(--cream);
+  color: var(--soft);
+}
+
+/* A price in a list of them, which is also how you buy it. */
+.price {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   min-width: 92px;
-  padding: 8px 12px 9px;
+  max-width: 146px;
+  min-height: 46px;
+  padding: 5px 10px;
   border: 0;
   background: none;
   color: var(--soft);
-  --face: var(--cream);
 }
 
-.ticket::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  background: var(--face);
-  mask: var(--torn);
-}
-
-.ticket::after {
-  content: '';
-  position: absolute;
-  inset: 4px 7px;
-  z-index: -1;
-  border: 1.5px dashed;
-  opacity: 0.45;
-}
-
-.ticket .goods {
+.price .goods {
   justify-content: center;
 }
 
-.ticket.can {
-  --face: var(--tomato);
-  color: #fff;
-}
-
-.ticket.can:hover {
-  --face: var(--tomato-deep);
-}
-
-.ticket.can:active {
-  --face: var(--ink);
+.price.can {
+  background: var(--cream);
+  color: var(--ink);
 }
 
 /* A row of choices, one of them made. */
-.seg,
-.stepper {
-  display: inline-flex;
-  border: var(--line);
-  background: var(--paper);
-}
-
 .seg {
   display: flex;
+  gap: 4px;
 }
 
 .seg button {
   position: relative;
-  flex: 1;
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  min-height: 36px;
-  padding: 5px 12px 6px;
+  min-height: 42px;
+  padding: 6px 12px 4px;
   border: 0;
+  border-bottom: 3px solid transparent;
   background: none;
+  color: var(--soft);
   font-weight: 600;
   white-space: nowrap;
 }
 
-.seg button + button {
-  border-left: var(--line);
-}
-
-.seg button:hover {
-  background: var(--cream);
-}
-
 .seg button.on {
-  background: var(--ink);
-  color: #fff;
+  border-color: var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.seg-small {
+  gap: 0;
 }
 
 .seg-small button {
-  min-height: 32px;
-  padding: 3px 9px 4px;
-  font-size: 0.92rem;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 38px;
+  padding-inline: 10px;
+  font-size: 0.95rem;
 }
 
 /* Less, how much, more. */
 .stepper {
+  display: inline-flex;
   align-items: stretch;
   font-variant-numeric: tabular-nums;
 }
 
 .stepper button {
-  width: 32px;
-  height: 32px;
-  padding: 0;
+  width: 38px;
+  height: 38px;
+  padding: 0 0 2px;
   border: 0;
   background: var(--cream);
-  font-size: 1.2rem;
-  font-weight: 700;
+  font-size: 1.3rem;
+  font-weight: 600;
   line-height: 1;
-}
-
-.stepper button:hover:enabled {
-  background: var(--ink);
-  color: #fff;
 }
 
 .stepper output {
   display: grid;
   place-items: center;
-  min-width: 52px;
-  padding: 0 7px;
-  border-inline: var(--line);
+  min-width: 40px;
+  padding: 0 6px;
   font-weight: 650;
   white-space: nowrap;
 }
 
-/* On or off, with a flag. */
-.chip {
-  display: inline-flex;
+/* On or off, with a tick to say so. */
+.tick {
+  display: flex;
   align-items: center;
-  gap: 5px;
-  min-height: 32px;
-  padding: 2px 10px 3px 8px;
-  border: var(--line);
-  background: var(--paper);
-  color: var(--soft);
-  font-size: 0.88rem;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
   font-weight: 600;
-  white-space: nowrap;
 }
 
-.chip:hover {
+select {
+  min-height: 42px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 0;
   background: var(--cream);
+  font-weight: 600;
 }
 
-.chip.on {
-  background: var(--mustard);
-  color: var(--ink);
+/* Under the pointer, if there is one. A touch screen would leave whatever was pressed last looking as if there were. */
+@media (hover: hover) {
+  .btn-plain:hover:enabled {
+    --face: var(--rule);
+  }
+
+  .btn-main:hover:enabled {
+    --face: var(--tomato-deep);
+  }
+
+  .btn-danger:hover:enabled {
+    --face: #7d1e0e;
+  }
+
+  .link:hover {
+    color: var(--tomato-deep);
+  }
+
+  .quiet:hover {
+    background: #22202b1a;
+  }
+
+  .price.can:hover {
+    background: var(--mustard);
+  }
+
+  .seg button:hover {
+    color: var(--ink);
+  }
+
+  .stepper button:hover:enabled {
+    background: var(--rule);
+  }
+}
+
+/* Held down. */
+.btn:active:enabled {
+  --face: var(--ink);
+  color: #fff;
+}
+
+.stepper button:active:enabled {
+  background: var(--ink);
+  color: #fff;
+}
+
+/* Something for whoever wants it, folded away. */
+.away {
+  border-top: var(--line);
+}
+
+.away summary {
+  padding: 13px 0;
+  color: var(--soft);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Under a chart it's more of the same. */
+.part > .away {
+  border-top: 0;
+}
+
+.part > .away summary {
+  padding: 7px 0;
 }
 
 /* Something in there wants looking at. */
 .dot {
   position: absolute;
   top: 6px;
-  left: calc(50% + 13px);
+  right: calc(50% - 22px);
   width: 9px;
   height: 9px;
+  border-radius: 50%;
   background: var(--tomato);
-  box-shadow: 0 0 0 2px var(--paper);
-  transform: rotate(45deg);
+}
+
+.seg .dot {
+  top: 9px;
+  right: 1px;
 }
 
 /* ---------------------------------------------------------------- figures and where they came from */
@@ -510,38 +506,57 @@ ul {
   cursor: help;
 }
 
-.tip-text {
-  text-decoration: underline dotted 1.5px #22202b77;
-  text-underline-offset: 3px;
-}
-
-/* A figure with a word under it. */
+/* A figure, and a word for what it is. */
 .stat {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+  gap: 5px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .stat b {
   display: block;
-  font-size: 1.22rem;
-  font-weight: 750;
-  line-height: 1.05;
-}
-
-.stat b i {
-  color: var(--soft);
-  font-size: 0.8em;
-  font-style: normal;
-  font-weight: 600;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.1;
 }
 
 .stat small {
   color: var(--soft);
-  font-size: 0.8rem;
-  line-height: 1.1;
+  font-size: 0.84rem;
+  line-height: 1.15;
+}
+
+/* A list of figures: what each one is, then how much. */
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0 24px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0 6px;
+}
+
+.fact dt {
+  flex: none;
+  color: var(--soft);
+}
+
+.fact dd {
+  font-weight: 600;
+  text-align: right;
+}
+
+.fact.long {
+  grid-column: 1 / -1;
 }
 
 /* The one bubble there is. */
@@ -552,14 +567,11 @@ ul {
   left: 0;
   width: max-content;
   max-width: min(340px, calc(100vw - 16px));
-  padding: 9px 13px 10px;
+  padding: 10px 14px 11px;
+  border: 1.5px solid var(--ink);
   background: var(--paper);
-  box-shadow:
-    inset 0 0 0 3px var(--paper),
-    inset 0 0 0 4.5px var(--ink),
-    3px 4px 0 #0c333888;
   font-size: 0.93rem;
-  line-height: 1.28;
+  line-height: 1.3;
   pointer-events: none;
 }
 
@@ -599,84 +611,6 @@ ul {
 
 .sum .sum-total > * {
   padding-top: 3px;
-  border-top: var(--line);
+  border-top: 1px solid var(--ink);
   font-weight: 700;
-}
-
-/* ---------------------------------------------------------------- cards */
-
-/* A paper card with a rule printed just inside its edge, and a band of colour across the top. */
-.card,
-.deed,
-.file {
-  position: relative;
-  display: flow-root;
-  background: var(--paper);
-}
-
-.card::after,
-.deed::after,
-.file::after {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border: var(--line);
-  pointer-events: none;
-}
-
-.card-head,
-.deed > header,
-.file-head {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 8px 8px 0;
-  padding: 3px 7px 4px;
-  background: var(--hatch) var(--c, #f3cf7d);
-}
-
-/* A second, thinner rule under the band. */
-.card-head::after,
-.deed > header::after,
-.file-head::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -3px;
-  border-bottom: var(--line);
-}
-
-/* The band's lines stop short of the type. */
-.card-head h3,
-.card-aside,
-.deed > header h3,
-.have {
-  padding: 1px 6px 2px;
-  background: var(--c, #f3cf7d);
-}
-
-.card-head h3,
-.deed > header h3 {
-  margin-right: auto;
-  font-size: 1.16rem;
-  font-weight: 750;
-}
-
-.card-aside,
-.have {
-  font-size: 0.88rem;
-  font-weight: 600;
-}
-
-.card-body {
-  padding: 11px 15px 14px;
-}
-
-.card-body > :first-child {
-  margin-top: 0;
-}
-
-.card-body > :last-child {
-  margin-bottom: 0;
 }

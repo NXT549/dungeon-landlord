@@ -7,7 +7,7 @@ import { configureMusic, setMood } from '../audio/music';
 import { configureSound, play } from '../audio/sfx';
 import { BUILDINGS, CHARTERS, EVENTS, LENDERS, PATRONS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
 import type { BadgeName } from '../render/art/Badge';
-import { alerts, lower, num, plural, seasonOf, the, type Action, type Result, type SimEvent } from '../sim';
+import { alerts, lower, num, seasonOf, the, yearOf, type Action, type Result, type SimEvent } from '../sim';
 import { bundle } from './say';
 import { TABS } from './tabs';
 
@@ -24,8 +24,19 @@ export function act(a: Action): Result {
   return r;
 }
 
-export function setSpeed(speed: Speed): void {
+function setSpeed(speed: Speed): void {
   game.setSpeed(speed);
+  play('click');
+}
+
+export function togglePause(): void {
+  game.togglePause();
+  play('click');
+}
+
+/** Faster, or after the fastest, back to the slowest. */
+export function shift(): void {
+  game.shift();
   play('click');
 }
 
@@ -55,7 +66,7 @@ function onKey(e: KeyboardEvent): void {
     // Space presses whatever the keyboard is on, if it's on anything.
     if (target?.closest('button, a')) return;
     e.preventDefault();
-    if (!e.repeat) game.togglePause();
+    if (!e.repeat) togglePause();
     return;
   }
   if (e.repeat) return;
@@ -87,22 +98,25 @@ export const eventBadge = (id: string): BadgeName => EVENT_BADGE[id] ?? 'letter'
 export const eventText = (text: string, e: { town?: keyof typeof TOWNS; what?: keyof typeof BUILDINGS }): string =>
   text.replace('{town}', e.town ? TOWNS[e.town].name : 'A town').replace('{building}', e.what ? lower(BUILDINGS[e.what].name) : 'kitchen');
 
+/** How many people everybody knows the names of. */
+const VILLAGE = 20;
+
+/** News that you'd want to act on, or that changes things, goes up as a notice. Anything you did yourself only makes a noise. */
 function tell(e: SimEvent): void {
   const sim = game.sim;
   if (!sim) return;
   switch (e.t) {
     case 'placed':
       return play('place');
-    case 'built': {
-      const { name, text } = BUILDINGS[e.what];
-      notice('good', 'house', e.level === 1 ? `${name} open` : `${name} improved`, e.level === 1 ? text : 'It gets through more than it did.', 5, 'build');
+    case 'built':
+      notice('good', 'house', `${BUILDINGS[e.what].name} ${e.level === 1 ? 'open' : 'improved'}`, '', 4, 'build');
       return play('built');
-    }
     case 'mended':
-      notice('good', 'tools', `${BUILDINGS[e.what].name} mended`, 'It’s open again, and smells of smoke.', 4, 'build');
+      notice('good', 'tools', `${BUILDINGS[e.what].name} open again`, '', 4, 'build');
       return play('built');
     case 'joined':
-      notice('good', 'people', e.n === 1 ? `${e.name} has moved in` : `${e.n} settlers have moved in`, e.n === 1 ? '' : `${e.name} and ${plural(e.n - 1, 'other')}.`, 4, 'people');
+      // It's news in a village. After that, it's a sound.
+      if (sim.s.settlers.length <= VILLAGE) notice('good', 'people', e.n === 1 ? `${e.name} has moved in` : `${e.n} settlers have moved in`, '', 4, 'people');
       return play('arrive');
     case 'left':
       notice('bad', 'people', `${e.name} has left`, `Reason given: ${e.why}.`, 7, 'people');
@@ -122,7 +136,6 @@ function tell(e: SimEvent): void {
     case 'visitorLeft':
       return;
     case 'sent':
-      notice('news', 'wagon', `Off to ${TOWNS[e.town].name}`, `It’s ${plural(TOWNS[e.town].days, 'day')} each way, mule permitting.`, 4, 'trade');
       return play('caravan');
     case 'back': {
       const took = `It took ${num(Math.round(e.took))} marks${e.spent > 0 ? ` and spent ${num(Math.round(e.spent))}` : ''}.`;
@@ -148,9 +161,8 @@ function tell(e: SimEvent): void {
       return play(def.tone === 'good' ? 'arrive' : 'alarm');
     }
     case 'eventOver':
-      return notice('news', eventBadge(e.id), `Over: ${lower(EVENTS[e.id].name)}`, 'Things are as usual, whatever that was.', 5);
+      return notice('news', eventBadge(e.id), `Over: ${lower(EVENTS[e.id].name)}`, '', 5);
     case 'borrowed':
-      notice('news', 'coin', `${num(Math.round(e.amount))} marks from ${the(LENDERS[e.lender].name)}`, 'It’s in the treasury. It isn’t yours.', 5, 'accounts');
       return play('coin');
     case 'repaid':
       notice('good', 'coin', 'Loan paid off', `${LENDERS[e.lender].name} wish you well, and would lend again.`, 6, 'accounts');
@@ -171,8 +183,9 @@ function tell(e: SimEvent): void {
       notice('good', 'goal', `Done: ${e.title}`, e.reward > 0 ? `The Crown has sent ${num(e.reward)} marks, to encourage you.` : '', 6);
       return play('goal');
     case 'season': {
+      // Nobody needs telling twice what a winter is.
       const n = seasonOf(sim.s.tick);
-      return notice('news', SEASON_BADGE[n]!, SEASONS[n], SEASON_TEXT[n], 8);
+      return yearOf(sim.s.tick) === 1 ? notice('news', SEASON_BADGE[n]!, SEASONS[n], SEASON_TEXT[n], 8) : undefined;
     }
     case 'won':
       setUi({ modal: 'won' });

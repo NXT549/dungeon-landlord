@@ -73,12 +73,12 @@ export const Bunting = ({ x, y, w, dip = 9 }: { x: number; y: number; w: number;
 // The lid of the box
 // ---------------------------------------------------------------------------------------------
 
-/** Drawn round the middle of the yard, which is always along the bottom of the lid however tall that is. */
-const LID = '-240 -960 480 1000';
+/** Drawn round the middle of the yard, which is always along the bottom of the lid however tall that is. It's tall enough for a tablet. */
+const LID = '-240 -1460 480 1500';
 const FRAME = { class: 'lid-art', viewBox: LID, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': true } as const;
-/** The part of it that's left off a short one. A phone's is drawn smaller, and shows what's past the edges. */
+/** The part of it that's left off a short one. */
 const Scene = ({ name, children }: { name: string; children: ComponentChildren }) => (
-  <Print name={name} class="lid-art lid-scene" viewBox={LID} fill={[0.5, 1]} over={50}>
+  <Print name={name} class="lid-art lid-scene" viewBox={LID} fill={[0.5, 1]}>
     {children}
   </Print>
 );
@@ -133,7 +133,7 @@ export const Lid = still(() => (
   <>
     <svg {...FRAME}>
       <path d="M-500-1500H500V40H-500z" fill="#c93a22" />
-      <path d={beams(0, SUN, 20, 1000)} fill="#d64c33" />
+      <path d={beams(0, SUN, 20, 1350)} fill="#d64c33" />
     </svg>
     <Scene name="lid">
       <circle cy={SUN} r="139" fill={C.yellow} />

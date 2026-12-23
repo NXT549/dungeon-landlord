@@ -37,8 +37,7 @@ export const SIDE_AT: readonly P[] = CORNERS.map(([x, y], i) => {
 });
 
 const f = (n: number): string => String(Math.round(n * 10) / 10);
-const thread = (points: readonly P[]): string => `M${points.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}`;
-const line = (points: readonly P[]): string => `${thread(points)}z`;
+const line = (points: readonly P[]): string => `M${points.map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}z`;
 
 /** A hex round 0,0, `inset` smaller all round. */
 export const tile = (inset = 0): string => line(CORNERS.map(([x, y]): P => [x * (1 - inset / 34), y * (1 - inset / 34)]));
@@ -100,29 +99,6 @@ function edges(inside: (at: number) => boolean): P[][] {
 
 /** The same, as one line. */
 export const outline = (inside: (at: number) => boolean): string => edges(inside).map(line).join('');
-
-/**
- * The same, in running stitch: one round each corner, and the rest spaced out evenly in between. A dashed line would do it, but let
- * that out anywhere and every dash after it moves along. These stay where they are.
- */
-export function stitches(inside: (at: number) => boolean, long: number, gap: number): string {
-  const half = long / (long + gap) / 2;
-  let d = '';
-  for (const loop of edges(inside)) {
-    // How many there are to each side, and where you are after so many of them.
-    const sides = loop.map((a, i) => {
-      const b = loop[(i + 1) % loop.length]!;
-      const many = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / (long + gap));
-      return { many, at: (n: number): P => [a[0] + ((b[0] - a[0]) * n) / many, a[1] + ((b[1] - a[1]) * n) / many] };
-    });
-    sides.forEach(({ many, at }, i) => {
-      const last = sides.at(i - 1)!;
-      d += thread([last.at(last.many - half), at(0), at(half)]);
-      for (let n = 1; n < many; n++) d += thread([at(n - half), at(n + half)]);
-    });
-  }
-  return d;
-}
 
 /** Which water is the sea: whatever joins up with the edge of the board. The rest is a mere. */
 export function seaOf(land: readonly Tile[]): boolean[] {

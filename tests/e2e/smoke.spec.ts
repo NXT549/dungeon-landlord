@@ -16,6 +16,14 @@ for (const [width, height] of [[1280, 800], [375, 812], [320, 568]] as const) {
     await expect(page.locator('.lid image')).toHaveCount(5);
     expect(await overflow(page), 'wider than the screen').toBeLessThanOrEqual(0);
     await shoot(page, `title-${width}`);
+    // The lease is only got out when it's asked for, and there's no hunting for where to sign.
+    await expect(page.getByRole('textbox', { name: 'Colony' })).toHaveCount(0);
+    await page.getByRole('button', { name: 'New game' }).click();
+    await expect(page.getByRole('button', { name: 'Start' })).toBeInViewport({ ratio: 1 });
+    expect(await overflow(page), 'the lease is wider than the screen').toBeLessThanOrEqual(0);
+    await shoot(page, `lease-${width}`);
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
     expect(errors, 'console errors').toEqual([]);
   });
 }

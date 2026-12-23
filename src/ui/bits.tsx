@@ -1,5 +1,6 @@
-/** Small shared pieces: money, goods, portraits, meters, steppers and prices. */
+/** Small shared pieces: money, goods, portraits, meters, steppers, and the lines that pages are made of. */
 import type { ComponentChildren } from 'preact';
+import { useState } from 'preact/hooks';
 import { GOODS, type BuildingId, type Bundle, type GoodId } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { Good } from '../render/art/goods';
@@ -7,40 +8,24 @@ import { portraitUrl } from '../render/art';
 import type { PersonArt } from '../render/art/people';
 import { still } from '../render/still';
 import { DUST, clears, entries, lower, num, open, type Building, type Line, type Price, type Sim } from '../sim';
+import { Icon } from './Icon';
 import { signed, whole } from './say';
 import { Sum, Tip } from './Tip';
 
-/** What a workplace leaves you with each day once everybody’s been paid, and the sum behind it. Nothing for anything else. */
-export function Clears({ sim, it, big = false }: { sim: Sim; it: Building | BuildingId; big?: boolean }) {
-  const n = typeof it === 'string' || open(it) ? clears(sim, it) : null;
-  if (n === null) return null;
-  const word = Math.round(n) < 0 ? 'loses' : 'clears';
-  const tip = () => {
-    const lines: Line[] = [];
-    clears(sim, it, lines);
-    return (
-      <Sum
-        title={`What it ${word} in a day`}
-        lines={lines}
-        total={signed(n, (v) => Math.round(v * 10) / 10)}
-        note="At your own market’s prices today, if nothing runs out or fills up. Sell a lot of anything and it’s worth less."
-      />
-    );
-  };
-  return big ? (
-    <Tip class="stat" tip={tip}>
-      <Badge name="coin" size={30} />
-      <span>
-        <b>{signed(n)}</b>
-        <small>{word === 'loses' ? 'lost' : 'cleared'} a day</small>
-      </span>
-    </Tip>
-  ) : (
-    <Tip tip={tip}>
-      {word} {whole(Math.abs(Math.round(n)))} a day
-    </Tip>
-  );
-}
+type Draw = (() => ComponentChildren) | string;
+
+// ---------------------------------------------------------------------------------------------
+// Money and goods
+// ---------------------------------------------------------------------------------------------
+
+/** Marks, with a coin to say so. */
+export const Marks = ({ children, short = false }: { children: ComponentChildren; short?: boolean }) => (
+  <span class={`amount ${short ? 'short' : ''}`}>
+    <i class="coin" aria-hidden="true" />
+    {children}
+    <span class="sr"> marks{short && ', which you haven’t got'}</span>
+  </span>
+);
 
 /** So much of a good, with its picture. The name is there for anybody who can't see it. */
 export const Amount = still<{ good: GoodId; n: string; size?: number; short?: boolean }>(({ good, n, size = 20, short = false }) => (
@@ -63,28 +48,49 @@ export const Goods = ({ bundle, of = num, size }: { bundle: Bundle; of?: (n: num
   </span>
 );
 
-/** What something costs, with whatever you're short of marked. */
-export function Cost({ sim, price: { marks, goods } }: { sim: Sim; price: Price }) {
+/** What something costs, with whatever you're short of marked. In brief, that's the marks, and nothing else unless you're short of it. */
+export const Cost = ({ sim, price: { marks, goods }, brief = false }: { sim: Sim; price: Price; brief?: boolean }) => (
+  <span class="goods cost">
+    {marks > 0 && <Marks short={sim.s.coin < marks}>{num(marks)}</Marks>}
+    {entries(goods).map(([g, n]) => {
+      const short = sim.s.stock[g] + DUST < n;
+      return (short || !brief) && <Amount key={g} good={g} n={num(n)} short={short} />;
+    })}
+  </span>
+);
+
+/** What a workplace leaves you with each day once everybody’s been paid, and the sum behind it. Nothing for anything else. */
+export function Clears({ sim, it }: { sim: Sim; it: Building | BuildingId }) {
+  const n = typeof it === 'string' || open(it) ? clears(sim, it) : null;
+  if (n === null) return null;
+  const word = Math.round(n) < 0 ? 'loses' : 'clears';
+  const tip = () => {
+    const lines: Line[] = [];
+    clears(sim, it, lines);
+    return (
+      <Sum
+        title={`What it ${word} in a day`}
+        lines={lines}
+        total={signed(n, (v) => Math.round(v * 10) / 10)}
+        note="At your own market’s prices today, if nothing runs out or fills up. Sell a lot of anything and it’s worth less."
+      />
+    );
+  };
   return (
-    <span class="goods cost">
-      {marks > 0 && (
-        <span class={`amount ${sim.s.coin < marks ? 'short' : ''}`}>
-          <i class="coin" aria-hidden="true" />
-          {num(marks)}
-          <span class="sr"> marks{sim.s.coin < marks && ', which you haven’t got'}</span>
-        </span>
-      )}
-      {entries(goods).map(([g, n]) => (
-        <Amount key={g} good={g} n={num(n)} short={sim.s.stock[g] + DUST < n} />
-      ))}
-    </span>
+    <Fact name={word === 'loses' ? 'Loses' : 'Clears'} tip={tip}>
+      {whole(Math.abs(Math.round(n)))} a day
+    </Fact>
   );
 }
 
+// ---------------------------------------------------------------------------------------------
+// People
+// ---------------------------------------------------------------------------------------------
+
 /** The face and shoulders, out of a full-length portrait: 40 units square, from 12 across and 4 down. */
 const [FX, FY, ACROSS] = [12, 4, 40];
-export const Bust = still<{ art: PersonArt; size?: number; tint?: string }>(({ art, size = 46, tint }) => (
-  <span class="bust" style={{ width: `${size}px`, height: `${size}px`, ...(tint ? { '--c': tint } : {}) }} aria-hidden="true">
+export const Bust = still<{ art: PersonArt; size?: number }>(({ art, size = 46 }) => (
+  <span class="bust" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true">
     <img
       src={portraitUrl(art)}
       alt=""
@@ -94,6 +100,91 @@ export const Bust = still<{ art: PersonArt; size?: number; tint?: string }>(({ a
   </span>
 ));
 
+// ---------------------------------------------------------------------------------------------
+// What pages are made of
+// ---------------------------------------------------------------------------------------------
+
+/** A part of a page, under its name. */
+export const Part = ({ title, aside, children, class: name = '' }: { title: ComponentChildren; aside?: ComponentChildren; children: ComponentChildren; class?: string }) => (
+  <section class={`part ${name}`}>
+    <header class="part-head">
+      <h3>{title}</h3>
+      {aside && <span>{aside}</span>}
+    </header>
+    {children}
+  </section>
+);
+
+interface FoldProps {
+  open: boolean;
+  flip: () => void;
+  picture: ComponentChildren;
+  name: ComponentChildren;
+  /** A few words under the name. */
+  under?: ComponentChildren;
+  /** The one thing that matters, at the far end. If nothing does, there's an arrow to say that it opens. */
+  end?: ComponentChildren;
+  class?: string;
+  /** Everything else, which waits until it's asked for. */
+  children: ComponentChildren;
+}
+
+/** One line of a list, which opens. */
+export const Fold = ({ open: on, flip, picture, name, under, end, class: kind = '', children }: FoldProps) => (
+  <li class={`fold ${kind} ${on ? 'on' : ''}`}>
+    <button type="button" class="row" aria-expanded={on} onClick={flip}>
+      {picture}
+      <span>
+        <b>{name}</b>
+        {under && <small>{under}</small>}
+      </span>
+      {end ?? <Icon name="go" size={14} />}
+    </button>
+    {on && <div class="more">{children}</div>}
+  </li>
+);
+
+/** Something for whoever wants it, folded away. None of it's drawn until it's opened. */
+export function Away({ name, children }: { name: ComponentChildren; children: () => ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details class="away" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{name}</summary>
+      {open && children()}
+    </details>
+  );
+}
+
+/** One figure in a list of them: what it is, how much, and where that came from. */
+export const Fact = ({ name, tip, long = false, children }: { name: ComponentChildren; tip?: Draw; long?: boolean; children: ComponentChildren }) => (
+  <div class={`fact ${long ? 'long' : ''}`}>
+    <dt>{name}</dt>
+    <dd>{tip ? <Tip tip={tip}>{children}</Tip> : children}</dd>
+  </div>
+);
+
+/** Something you decide: what it is, what it comes to, and the way to change it. */
+export const Term = ({ name, note, tip, children }: { name: string; note: ComponentChildren; tip: Draw; children: ComponentChildren }) => (
+  <li class="term">
+    <Tip tip={tip}>
+      <b>{name}</b>
+      <small>{note}</small>
+    </Tip>
+    {children}
+  </li>
+);
+
+/** A figure with a picture and a word beside it, for the bar along the top. */
+export const Stat = ({ badge, name, tip, children, low }: { badge: BadgeName; name: string; tip: Draw; children: ComponentChildren; low: boolean }) => (
+  <Tip tip={tip} class={`stat ${low ? 'low' : ''}`}>
+    <Badge name={badge} size={26} />
+    <span>
+      <b>{children}</b>
+      <small>{name}</small>
+    </span>
+  </Tip>
+);
+
 export function Meter({ value, max = 100, label, tone = '' }: { value: number; max?: number; label: string; tone?: 'low' | '' }) {
   const share = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
   return (
@@ -102,6 +193,39 @@ export function Meter({ value, max = 100, label, tone = '' }: { value: number; m
     </span>
   );
 }
+
+// ---------------------------------------------------------------------------------------------
+// Things to press
+// ---------------------------------------------------------------------------------------------
+
+interface PressProps {
+  /** Whether it can be done now. It can be pressed either way: that's how you find out why not. */
+  can: boolean;
+  go: () => void;
+  /** What it costs, or brings in. */
+  sum?: ComponentChildren;
+  /** The one thing the screen is for. */
+  main?: boolean;
+  /** For something that stays down. */
+  on?: boolean;
+  children: ComponentChildren;
+}
+
+/** What it does, and what it comes to. */
+export const Press = ({ can, go, sum, main = false, on, children }: PressProps) => (
+  <button type="button" class={`btn press ${!can ? 'btn-cannot' : main ? 'btn-main' : 'btn-plain'}`} aria-pressed={on} onClick={go}>
+    <span>{children}</span>
+    {sum}
+  </button>
+);
+
+/** On or off, with a tick to say so. */
+export const Tick = ({ on, set, children }: { on: boolean; set: (on: boolean) => void; children: ComponentChildren }) => (
+  <button type="button" class={`tick ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set(!on)}>
+    <Icon name={on ? 'check' : 'box'} size={16} />
+    {children}
+  </button>
+);
 
 interface StepperProps {
   label: string;
@@ -140,32 +264,5 @@ export function Seg<T extends string>({ label, options, value, set, small = fals
         </button>
       ))}
     </div>
-  );
-}
-
-/** A figure with a word under it, and where it came from. */
-export function Stat({ badge, name, tip, children, tone = '' }: { badge?: BadgeName; name: string; tip: (() => ComponentChildren) | string; children: ComponentChildren; tone?: string }) {
-  return (
-    <Tip tip={tip} class={`stat ${tone}`}>
-      {badge && <Badge name={badge} size={30} />}
-      <span>
-        <b>{children}</b>
-        <small>{name}</small>
-      </span>
-    </Tip>
-  );
-}
-
-/** A paper card with a coloured band across the top. */
-export function Card({ title, badge, band, aside, children, class: name = '' }: { title: ComponentChildren; badge?: BadgeName; band?: string; aside?: ComponentChildren; children: ComponentChildren; class?: string }) {
-  return (
-    <section class={`card ${name}`} style={band ? { '--c': band } : undefined}>
-      <header class="card-head">
-        {badge && <Badge name={badge} size={26} />}
-        <h3>{title}</h3>
-        {aside && <span class="card-aside">{aside}</span>}
-      </header>
-      <div class="card-body">{children}</div>
-    </section>
   );
 }

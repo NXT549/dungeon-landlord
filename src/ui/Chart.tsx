@@ -251,21 +251,3 @@ function ColumnsPlot({ label, list, show, height = 132 }: ColumnsProps) {
   );
 }
 export const Columns = still<ColumnsProps>(ColumnsPlot, 'stamp');
-
-const [SW, SH] = [84, 28];
-
-/** A price in brief: where it has been lately, against the usual. Whatever it's in says so in figures. */
-export const Spark = still<{ past: readonly number[]; now: number; usual: number; days?: number; stamp: string }>(({ past, now, usual, days = 24 }) => {
-  const list = [...past.slice(-days), now];
-  const [lo, hi] = [Math.min(...list, usual), Math.max(...list, usual)];
-  const span = Math.max(hi - lo, usual * 0.2);
-  const y = (n: number): number => SH - 4 - ((n - lo) / span) * (SH - 8);
-  const x = (i: number): number => 1 + (i / Math.max(1, list.length - 1)) * (SW - 7);
-  return (
-    <svg class="spark" width={SW} height={SH} viewBox={`0 0 ${SW} ${SH}`} aria-hidden="true">
-      <path d={`M0 ${y(usual).toFixed(1)}H${SW}`} class="chart-mark" />
-      <path d={list.map((n, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join('')} class="chart-line line-0" />
-      <circle cx={x(list.length - 1)} cy={y(now)} r="3.5" class="chart-dot dot-0" />
-    </svg>
-  );
-}, 'stamp');

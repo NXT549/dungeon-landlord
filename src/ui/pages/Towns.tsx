@@ -2,7 +2,6 @@
 import type { ComponentChildren } from 'preact';
 import { goTo, notice, setUi, ui } from '../../app/store';
 import { B, BUILDINGS, CHARTERS, GOODS, GOOD_LIST, TOWNS, TOWN_LIST, type Bundle, type GoodId, type TownId } from '../../data';
-import { Badge } from '../../render/art/Badge';
 import { Good } from '../../render/art/goods';
 import { Carts, Road, TownPicture } from '../../render/towns';
 import {
@@ -10,7 +9,7 @@ import {
   suggest, usualPrice,
   type Building, type Caravan, type Line, type Sim, type TripPlan,
 } from '../../sim';
-import { Card, Goods, Meter, Seg, Stat, Stepper } from '../bits';
+import { Away, Fact, Goods, Marks, Press, Seg, Stepper, Term, Tick } from '../bits';
 import { act } from '../control';
 import { Icon } from '../Icon';
 import { a, bundle, cents, dime, marks, signed } from '../say';
@@ -32,20 +31,16 @@ function worth(sim: Sim, town: TownId, g: GoodId): 'take' | 'bring' | null {
 
 function Prices({ sim }: { sim: Sim }) {
   return (
-    <Card title="Prices up the road" badge="map">
+    <>
       <table class="prices">
         <thead>
           <tr>
             <th scope="col">
               <span class="sr">Good</span>
             </th>
-            <th scope="col">
-              <Badge name="trade" size={32} />
-              Here
-            </th>
+            <th scope="col">Here</th>
             {TOWN_LIST.map((t) => (
               <th key={t.id} scope="col">
-                <TownPicture id={t.id} />
                 {/* Merrowport won't fit on one line, and nobody there will hear of a shorter name. */}
                 {t.name.replace('wp', 'w\u00adp')}
                 {shut(sim, t.id) && <small class="wont">Shut</small>}
@@ -107,7 +102,7 @@ function Prices({ sim }: { sim: Sim }) {
           <Icon name="down" size={10} /> worth bringing back
         </span>
       </p>
-    </Card>
+    </>
   );
 }
 
@@ -141,10 +136,10 @@ function Trip({ sim, c, yard }: { sim: Sim; c: Caravan; yard: Building | undefin
             <Tip tip={c.home ? 'What’s left of what they took, after what they bought.' : 'What you sent along for buying things with.'}>{marks(Math.floor(c.coin))}</Tip>
           </>
         )}
-        . {c.guards ? 'It has guards.' : ''}
+        .{c.guards && ' It has guards.'}
       </p>
       {yard?.plan?.repeat && (
-        <p class="small">
+        <p>
           It’ll go again when it’s back.{' '}
           <button type="button" class="link" onClick={() => act({ t: 'stay', yard: c.yard })}>
             Keep it at home
@@ -164,64 +159,62 @@ const Places = ({ sim, town, set }: { sim: Sim; town: TownId; set: (id: TownId) 
     {TOWN_LIST.map((t) => (
       <button key={t.id} type="button" class={t.id === town ? 'on' : ''} aria-pressed={t.id === town} onClick={() => set(t.id)}>
         <TownPicture id={t.id} />
-        <b>{t.name}</b>
-        <small class={shut(sim, t.id) ? 'wont' : ''}>{shut(sim, t.id) ? 'Gates shut' : `${days(roadDays(sim, t.id))} away`}</small>
+        {t.name}
+        {shut(sim, t.id) && <small class="wont">Gates shut</small>}
       </button>
     ))}
   </div>
 );
 
-/** What goes, what comes back, and what each is worth at either end. */
-function Manifest({ sim, yard, plan, set }: { sim: Sim; yard: Building; plan: TripPlan; set: (patch: Partial<TripPlan>) => void }) {
+/** What goes, or what comes back. It lists what's worth it, and anything else can be asked for. */
+function Load({ sim, yard, plan, side, set }: { sim: Sim; yard: Building; plan: TripPlan; side: 'load' | 'buy'; set: (patch: Partial<TripPlan>) => void }) {
   const room = cartRoom(yard);
   const { town } = plan;
-  const lists = { load: room - loadsOf(plan.load), buy: room - loadsOf(plan.buy) };
-  const Qty = ({ side, g, most, label }: { side: 'load' | 'buy'; g: GoodId; most: number; label: string }) => {
-    const n = plan[side][g] ?? 0;
-    const max = Math.max(n, Math.floor(Math.min(most, n + lists[side] / GOODS[g].loads)));
-    if (max === 0) return <span class="soft none">–</span>;
-    const put = (to: number): void => {
-      const next: Bundle = { ...plan[side], [g]: Math.floor(to) };
-      if (to < 1) delete next[g];
-      set({ [side]: next });
-    };
-    return <Stepper label={label} value={n} min={0} max={max} step={step(g)} set={put} />;
+  const out = side === 'load';
+  const on = plan[side];
+  const left = room - loadsOf(on);
+  const could = GOOD_LIST.map((g) => g.id).filter((g) => on[g] || !out || sim.s.stock[g] >= 1);
+  const list = could.filter((g) => on[g] || worth(sim, town, g) === (out ? 'take' : 'bring'));
+  const put = (g: GoodId, to: number): void => {
+    const next: Bundle = { ...on, [g]: Math.floor(to) };
+    if (to < 1) delete next[g];
+    set({ [side]: next });
   };
+  /** As many as there's room for, and to be had. */
+  const most = (g: GoodId): number => Math.max(on[g] ?? 0, Math.floor(Math.min(out ? sim.s.stock[g] : Infinity, (on[g] ?? 0) + left / GOODS[g].loads)));
+  const there = (g: GoodId): string => `${dime(priceOf(sim, 'home', g))} here, ${dime(priceOf(sim, town, g))} there`;
   return (
-    <div class="manifest">
-      <div class="manifest-head" aria-hidden="true">
-        <span />
-        <b>Take</b>
-        <b>Bring back</b>
-      </div>
-      <ul>
-        {GOOD_LIST.map(({ id: g, name }) => {
-          const way = worth(sim, town, g);
-          return (
-            <li key={g} class={way ?? ''}>
-              <Good id={g} size={28} />
-              <span>
-                <b>{name}</b>
-                <Tip tip={`${cents(priceOf(sim, 'home', g))} here, and ${cents(priceOf(sim, town, g))} in ${TOWNS[town].name}, where it’s usually ${cents(usualPrice(town, g))}. Both move as you trade.`}>
-                  <small>
-                    {way && <Icon name={way === 'take' ? 'up' : 'down'} size={9} />}
-                    {dime(priceOf(sim, 'home', g))}&nbsp;here, {dime(priceOf(sim, town, g))}&nbsp;there
-                  </small>
-                </Tip>
-              </span>
-              <Qty side="load" g={g} most={sim.s.stock[g]} label={`${name} to take`} />
-              <Qty side="buy" g={g} most={Infinity} label={`${name} to bring back`} />
-            </li>
-          );
-        })}
-      </ul>
-      <div class="carts">
+    <section class="cargo" aria-label={out ? 'Take' : 'Bring back'}>
+      <h4>
+        {out ? 'Take' : 'Bring back'}
         <Tip tip={`The carts hold ${room} loads each way. Timber and ore take two for each, and stone takes three.`}>
-          {num(loadsOf(plan.load))} of {room} loads out, {num(loadsOf(plan.buy))} back
+          {num(loadsOf(on))} of {room} loads
         </Tip>
-        <Meter value={loadsOf(plan.load)} max={room} label="How full the carts are going out" />
-      </div>
-    </div>
+      </h4>
+      <ul class="list">
+        {list.map((g) => (
+          <li key={g}>
+            <Good id={g} size={28} />
+            <Tip tip={`${cents(priceOf(sim, 'home', g))} here, and ${cents(priceOf(sim, town, g))} in ${TOWNS[town].name}, where it’s usually ${cents(usualPrice(town, g))}. Both move as you trade.`}>
+              <b>{GOODS[g].name}</b>
+              <small>{there(g)}</small>
+            </Tip>
+            <Stepper label={`${GOODS[g].name} to ${out ? 'take' : 'bring back'}`} value={on[g] ?? 0} min={0} max={most(g)} step={step(g)} set={(n) => put(g, n)} />
+          </li>
+        ))}
+      </ul>
+      {list.length === 0 && <p class="soft">{out ? 'Nothing you have fetches enough more there to be worth the trip.' : 'Nothing’s cheap enough there to be worth the trip.'}</p>}
+      <select aria-label={out ? 'Take something else' : 'Bring back something else'} value="" onChange={(e) => put(e.currentTarget.value as GoodId, Math.min(step(e.currentTarget.value as GoodId), most(e.currentTarget.value as GoodId)))}>
+        <option value="">Something else…</option>
+        {could
+          .filter((g) => !list.includes(g))
+          .map((g) => (
+            <option key={g} value={g} disabled={most(g) < 1}>
+              {GOODS[g].name}: {there(g)}
+            </option>
+          ))}
+      </select>
+    </section>
   );
 }
 
@@ -239,13 +232,12 @@ function Reckoning({ sim, plan }: { sim: Sim; plan: TripPlan }) {
   const back = Object.fromEntries(q.purchases.filter((x) => x.qty > 0).map((x) => [x.good, x.qty]));
   const here = q.profit - q.coin;
   return (
-    <div class="figures reckoning">
-      <Stat name="into the treasury" tip={() => <Sum title="At today’s prices" lines={lines} total={signed(q.coin)} note="The road takes days, and prices don’t wait. This is a guess." />}>
+    <dl class="facts reckoning">
+      <Fact name="Into the treasury" tip={() => <Sum title="At today’s prices" lines={lines} total={signed(q.coin)} note="The road takes days, and prices don’t wait. This is a guess." />}>
         {signed(q.coin)}
-      </Stat>
-      <Stat
-        name={q.profit < 0 ? 'worse off' : 'better off'}
-        tone={q.profit < 0 ? 'worse' : ''}
+      </Fact>
+      <Fact
+        name={q.profit < 0 ? 'Worse off by' : 'Better off by'}
         tip={() => (
           <Sum
             title="Against staying at home"
@@ -255,12 +247,9 @@ function Reckoning({ sim, plan }: { sim: Sim; plan: TripPlan }) {
           />
         )}
       >
-        {num(Math.round(Math.abs(q.profit)))}
-      </Stat>
-      <Stat name="there and back" tip={`${TOWNS[plan.town].name} is ${days(TOWNS[plan.town].days)} away on a good road. Winter makes everywhere further.`}>
-        {days(q.days)}
-      </Stat>
-    </div>
+        <span class={q.profit < 0 ? 'wont' : ''}>{num(Math.round(Math.abs(q.profit)))}</span>
+      </Fact>
+    </dl>
   );
 }
 
@@ -279,14 +268,15 @@ function Planner({ sim, yard }: { sim: Sim; yard: Building }) {
   return (
     <>
       <Places sim={sim} town={plan.town} set={(town) => set({ town })} />
-      <p class="soft">
-        {TOWNS[plan.town].text} They take{' '}
+      <p>
+        {TOWNS[plan.town].text} It’s{' '}
+        <Tip tip={`${TOWNS[plan.town].name} is ${days(TOWNS[plan.town].days)} away on a good road. Winter makes everywhere further.`}>{days(roadDays(sim, plan.town))}</Tip> each way, and they take{' '}
         <Tip tip={`${percent(B.DUTY)} for strangers. It falls as they get to know you, a point for every ${B.GOODWILL_MARKS} marks of trade. You have ${num(Math.floor(sim.s.goodwill[plan.town]))} points there, out of 100.`}>
           {percent(duty(sim, plan.town))} duty
         </Tip>{' '}
         on what you sell.
       </p>
-      <div class="loading">
+      <div class="buttons">
         <button type="button" class="btn btn-plain" onClick={load}>
           Load it for me
         </button>
@@ -296,52 +286,46 @@ function Planner({ sim, yard }: { sim: Sim; yard: Building }) {
           </button>
         )}
       </div>
-      <Manifest sim={sim} yard={yard} plan={plan} set={set} />
-      <div class="terms trip-terms">
-        <Tip tip="Money for buying things with, on top of whatever the load fetches. They bring back what they don’t spend.">Purse</Tip>
-        <Stepper label="Marks to send along" value={plan.purse} min={0} max={Math.max(plan.purse, Math.floor(Math.max(0, sim.s.coin) / 25) * 25)} step={25} show={marks(plan.purse)} set={(purse) => set({ purse })} />
-        <span class="standing-does">
-          <Tip plain tip={`${B.GUARDS} marks. Without them there’s a ${percent(danger(sim))} chance of losing ${percent(B.ROBBED)} of everything on the way.`}>
-            <button type="button" class={`chip ${plan.guards ? 'on' : ''}`} aria-pressed={plan.guards} onClick={() => set({ guards: !plan.guards })}>
-              <Icon name={plan.guards ? 'check' : 'box'} size={13} /> Guards
-            </button>
-          </Tip>
-          <Tip plain tip={`Goes again as soon as it’s home, once there’s ${percent(B.REPEAT_LOAD)} of the load in the stores, until you say otherwise.`}>
-            <button type="button" class={`chip ${plan.repeat ? 'on' : ''}`} aria-pressed={plan.repeat} onClick={() => set({ repeat: !plan.repeat })}>
-              <Icon name={plan.repeat ? 'check' : 'box'} size={13} /> Keep going
-            </button>
-          </Tip>
-        </span>
-      </div>
+      <Load sim={sim} yard={yard} plan={plan} side="load" set={set} />
+      <Load sim={sim} yard={yard} plan={plan} side="buy" set={set} />
+      <ul class="list terms">
+        <Term name="Purse" note="For buying things there" tip="On top of whatever the load fetches. They bring back what they don’t spend.">
+          <Stepper label="Marks to send along" value={plan.purse} min={0} max={Math.max(plan.purse, Math.floor(Math.max(0, sim.s.coin) / 25) * 25)} step={25} show={marks(plan.purse)} set={(purse) => set({ purse })} />
+        </Term>
+      </ul>
+      <Tip plain tip={`${B.GUARDS} marks. Without them there’s a ${percent(danger(sim))} chance of losing ${percent(B.ROBBED)} of everything on the way.`}>
+        <Tick on={plan.guards} set={(guards) => set({ guards })}>
+          Guards, for {marks(B.GUARDS)}
+        </Tick>
+      </Tip>
+      <Tip plain tip={`Goes again as soon as it’s home, once there’s ${percent(B.REPEAT_LOAD)} of the load in the stores, until you say otherwise.`}>
+        <Tick on={plan.repeat} set={(repeat) => set({ repeat })}>
+          Keep going, trip after trip
+        </Tick>
+      </Tip>
       {!empty && <Reckoning sim={sim} plan={plan} />}
-      <div class="pay">
-        <button
-          type="button"
-          class={`ticket ${can.ok ? 'can' : ''}`}
-          onClick={() => {
-            if (act({ t: 'send', yard: yard.id, plan }).ok) setUi({ trip: null });
-          }}
-        >
-          <span class="amount">
-            <i class="coin" aria-hidden="true" />
-            {num(front)}
-            <span class="sr"> marks up front</span>
-          </span>
-          <b>Send them off</b>
-        </button>
-        <small class={can.ok ? '' : 'wont'}>{can.ok ? `Up front, for ${listed(['the road', ...(plan.guards ? ['the guards'] : []), ...(plan.purse > 0 ? ['the purse'] : [])])}. The goods leave the stores now.` : can.why}</small>
-      </div>
+      <Press
+        main
+        can={can.ok}
+        sum={<Marks>{num(front)}</Marks>}
+        go={() => {
+          if (act({ t: 'send', yard: yard.id, plan }).ok) setUi({ trip: null });
+        }}
+      >
+        Send them off
+      </Press>
+      <p class="soft">{can.ok ? `Up front, for ${listed(['the road', ...(plan.guards ? ['the guards'] : []), ...(plan.purse > 0 ? ['the purse'] : [])])}. The goods leave the stores now.` : can.why}</p>
     </>
   );
 }
 
 const Without = ({ children }: { children: ComponentChildren }) => (
-  <Card title="Caravans" badge="wagon">
-    <p>{children}</p>
-    <button type="button" class="btn btn-plain" onClick={() => goTo('build', { group: 'trade' })}>
+  <>
+    <p class="said">{children}</p>
+    <button type="button" class="btn btn-plain" onClick={() => goTo('build', { group: 'trade', deed: 'yard' })}>
       Look at the plans
     </button>
-  </Card>
+  </>
 );
 
 function Caravans({ sim }: { sim: Sim }) {
@@ -352,7 +336,7 @@ function Caravans({ sim }: { sim: Sim }) {
     if (coming) return <Without>The caravan yard isn’t ready. The mule has been told.</Without>;
     return (
       <Without>
-        What’s cheap here is dear somewhere, and {a('yard')} would take it there. {sim.s.rank < rank ? `It takes a ${lower(CHARTERS[rank]!.name)} to build one.` : ''}
+        What’s cheap here is dear somewhere, and {a('yard')} would take it there.{sim.s.rank < rank && ` It takes a ${lower(CHARTERS[rank]!.name)} to build one.`}
       </Without>
     );
   }
@@ -360,7 +344,7 @@ function Caravans({ sim }: { sim: Sim }) {
   const out = outFrom(sim, yard.id);
   const waiting = yard.plan?.repeat && !out;
   return (
-    <Card title="Caravans" badge="wagon" aside={`${num(sim.s.caravans.length)} of ${num(yards.length)} out`}>
+    <>
       {yards.length > 1 && (
         <Seg
           small
@@ -382,7 +366,7 @@ function Caravans({ sim }: { sim: Sim }) {
         </p>
       )}
       {out ? <Trip sim={sim} c={out} yard={yard} /> : <Planner sim={sim} yard={yard} />}
-    </Card>
+    </>
   );
 }
 
@@ -390,7 +374,7 @@ export function Towns({ sim }: { sim: Sim }) {
   return (
     <>
       <Caravans sim={sim} />
-      <Prices sim={sim} />
+      <Away name="What everything fetches in each town">{() => <Prices sim={sim} />}</Away>
     </>
   );
 }

@@ -80,7 +80,7 @@ interface Hold {
   screen: [number, number];
 }
 
-export function Board({ hidden = false }: { hidden?: boolean }) {
+export function Board() {
   const sim = game.sim!;
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -97,7 +97,9 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
 
   const whole = Math.min(w / BOARD.w, h / BOARD.h);
   // On a tall screen the island is as high as the window, and wider than it: swipe along.
-  const scale = clamp(zoom ?? (w > h ? whole : h / BOARD.h), whole, CLOSEST);
+  const usual = w > h ? whole : Math.min(h / BOARD.h, CLOSEST);
+  const scale = clamp(zoom ?? usual, whole, CLOSEST);
+  const far = scale <= whole + 0.001;
   // Whole pixels, so that the last of the island's tiles is a whole number of them too.
   const [sw, sh] = [Math.ceil(Math.max(w, BOARD.w * scale)), Math.ceil(Math.max(h, BOARD.h * scale))];
   const [ox, oy] = [(sw - BOARD.w * scale) / 2, (sh - BOARD.h * scale) / 2];
@@ -273,7 +275,7 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
 
   const view = viewOf(sim);
   const moving = !reducedMotion(game.settings);
-  const { placing, picked } = ui;
+  const { placing } = ui;
   const at = hover >= 0 ? hover : cursor;
   const seen = view.works + view.own + view.letters;
   useEffect(() => {
@@ -311,7 +313,7 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
   const marks = placing ? <Placing sim={sim} what={placing} at={at} seen={seen} letters={view.letters} /> : shown(sim, at, keys && hover < 0, view.letters);
   const text = at >= 0 ? describe(sim, at, view.letters) : '';
   return (
-    <div class={`map ${placing ? 'placing' : ''}`} hidden={hidden}>
+    <div class={`map ${placing ? 'placing' : ''}`}>
       <div
         ref={frame}
         class="map-scroll"
@@ -345,24 +347,16 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
         </div>
       </div>
       {text !== '' && !placing && (
-        <p class={`plaque ${picked ? 'plaque-aside' : ''}`} aria-hidden="true">
+        <p class="plaque" aria-hidden="true">
           {text}
         </p>
       )}
       <p class="sr" aria-live="polite">
         {keys && text !== '' && text}
       </p>
-      <div class="zoom">
-        <button type="button" onClick={() => zoomTo(scale * 1.35)} disabled={scale >= CLOSEST - 0.01} aria-label="Closer">
-          <Icon name="more" size={18} />
-        </button>
-        <button type="button" onClick={() => zoomTo(scale / 1.35)} disabled={scale <= whole + 0.001} aria-label="Further off">
-          <Icon name="less" size={18} />
-        </button>
-        <button type="button" onClick={() => zoomTo(whole)} disabled={scale <= whole + 0.001} aria-label="The whole island">
-          <Icon name="whole" size={18} />
-        </button>
-      </div>
+      <button type="button" class="zoom" onClick={() => zoomTo(!far ? whole : usual > whole * 1.2 ? usual : whole * 2)} aria-label={far ? 'Closer' : 'The whole island'}>
+        <Icon name={far ? 'more' : 'whole'} size={20} />
+      </button>
       {placing && <BuildBar bar={bar} sim={sim} what={placing} at={at} build={() => place(at, false)} />}
     </div>
   );

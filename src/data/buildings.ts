@@ -130,16 +130,19 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   market: {
     id: 'market', name: 'Market square', group: 'trade', rank: 0, marks: 90, goods: { timber: 12 }, crew: 3, upkeep: 1, hands: 0,
     terrain: OPEN, single: true,
+    does: 'More trade, and callers from other towns',
     text: 'More than doubles what your market gets through, brings other towns’ caravans, and has stalls to let to the guilds.',
   },
   yard: {
     id: 'yard', name: 'Caravan yard', group: 'trade', rank: 1, marks: 190, goods: { timber: 20 }, crew: 4, upkeep: 1.5, hands: 2,
     terrain: OPEN, improves: true,
+    does: 'A caravan of your own',
     text: 'One caravan, two drivers, and a mule who has opinions about Merrowport.',
   },
   counting: {
     id: 'counting', name: 'Counting house', group: 'trade', rank: 2, marks: 480, goods: { timber: 16, stone: 30, tools: 4 }, crew: 8, upkeep: 2.5, hands: 2,
     terrain: OPEN, single: true,
+    does: 'Cheaper loans and dearer stalls',
     text: 'While it’s staffed: interest is a quarter lower, stalls pay half as much again, and the Goldsmiths will see you.',
   },
 };

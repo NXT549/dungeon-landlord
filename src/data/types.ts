@@ -115,6 +115,8 @@ export interface BuildingDef {
   improves?: boolean;
   /** One is all you'll ever need. */
   single?: boolean;
+  /** What it's for in a few words, if none of its figures says so. */
+  does?: string;
   text: string;
 }
 
