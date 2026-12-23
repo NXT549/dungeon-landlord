@@ -30,6 +30,16 @@ test('builds, staffs, passes a season, saves and comes back', async ({ page }) =
   await page.keyboard.press('Space');
   await expect(page.getByText('Paused')).toBeVisible();
 
+  // The speeds look pressed when they are, with the pointer still on them.
+  const speeds = page.getByRole('group', { name: 'Speed' });
+  for (const name of ['Triple speed', 'Pause']) {
+    const speed = speeds.getByRole('button', { name });
+    await speed.click();
+    await expect(speed).toHaveAttribute('aria-pressed', 'true');
+    await expect(speed).toHaveCSS('background-color', 'rgb(34, 32, 43)');
+  }
+  await expect(page.getByText('Paused')).toBeVisible();
+
   // It opens, and settlers with nothing to do go and work in it.
   await skip(page, 4);
   await expect(file).toContainText('Working, 2 of 2 hands');
@@ -119,6 +129,10 @@ test('plays from the keyboard', async ({ page }) => {
   await page.keyboard.press('Escape');
   await page.keyboard.press('p');
   await expect(page.getByRole('heading', { name: 'People' })).toBeVisible();
+  // Whatever has the focus gets a white ring as well as a dark one, though it may have a shadow of its own.
+  const strip = page.locator('.goal-strip');
+  await strip.focus();
+  await expect(strip).toHaveCSS('box-shadow', 'rgb(255, 255, 255) 0px 0px 0px 2px');
   await page.keyboard.press('?');
   const dialog = page.getByRole('dialog', { name: 'How it works' });
   await expect(dialog).toBeVisible();

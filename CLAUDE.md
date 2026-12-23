@@ -17,7 +17,7 @@ unit and browser tests) passes. The same checks run on every other branch and on
 |---|---|
 | `npm run dev` | Vite dev server on http://localhost:5173. Add `?debug=1` for the game on `window.freehold` |
 | `npm run build` | Static build into `dist/`, all paths relative |
-| `npm test` | Vitest (`tests/unit`): the rules, saves, and whole games checked every day. About 10 s |
+| `npm test` | Vitest (`tests/unit`): the rules, saves, the clock, and whole games checked every day. About 10 s |
 | `npm run test:e2e` | Playwright (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, plays it, and writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` or `chromium` to change). A server already on port 4173 is reused, and then nothing is built |
 | `npm run sim -- 12 9 fair bot` | Plays 12 games of 9 years on the fair lease and prints how they went. `3,` plays seed 3 alone, season by season; `-v` adds events. Instead of `bot`, who can play, there's `steward`, who only does what the game's own list says, and `nobody` |
 | `npm run docs` | Writes the tables in DESIGN.md from `src/data`. A unit test fails until you do |

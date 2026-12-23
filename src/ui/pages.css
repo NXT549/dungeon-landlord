@@ -50,6 +50,11 @@
   text-align: center;
 }
 
+/* Anything outside a torn edge is torn off with it. */
+.goal-reward:focus-visible {
+  outline-offset: -5px;
+}
+
 .goal-reward small {
   font-size: 0.8rem;
   font-weight: 500;
@@ -111,6 +116,10 @@
   margin: 0 4px;
   color: #cfe2de;
   font-size: 0.92rem;
+}
+
+.footnote .link:hover {
+  color: var(--mustard);
 }
 
 /* ---------------------------------------------------------------- deeds */

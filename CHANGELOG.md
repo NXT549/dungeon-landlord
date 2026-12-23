@@ -32,6 +32,8 @@ A new game, Freehold, takes the place of Dungeon Landlord. Entries for it come f
 - `npm run sim`, a bot that plays whole games and prints how they went, and soak tests that check every number in years
   of play, idle and active. (2026-12-22)
 - Tests that press anything at random for two years, and that send every action every number it shouldn't get. (2026-12-23)
+- Tests of the clock: what each speed is worth, and the same life lived however fast the browser draws. A ring that shows on
+  any ground round whatever the keyboard has hold of, and buttons that look pressed with the pointer still on them. (2026-12-23)
 - `npm run docs` writes the tables in DESIGN.md from `src/data`, and a unit test fails when they're out of date.
   (2026-12-22)
 

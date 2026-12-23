@@ -101,10 +101,11 @@ input[type='range'] {
   accent-color: var(--tomato);
 }
 
+/* A dark ring round a white one, which shows on any ground. It has to win over whatever shadow the thing had already. */
 :focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px #fff;
+  box-shadow: 0 0 0 2px #fff !important;
 }
 
 h1,
