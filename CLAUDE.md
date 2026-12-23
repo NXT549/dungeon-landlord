@@ -52,6 +52,11 @@ each hex, how far to the stores) and rebuilt by `refresh`; and `sim.out`, news f
 opens a saved one, `step(sim, hours)` moves it on, and `dispatch(sim, action)` answers `{ ok: true }` or
 `{ ok: false, why }`, in words a player can read. `canPlace`, `canBorrow` and the like give the same answer without doing it.
 
+**A screen shows one main thing,** with one figure or two to a row, and keeps the rest a press away (DESIGN.md, decision 24, says why).
+`bits.tsx` has the pieces that do it: `Seg` for the parts of a page, `Fold` for a row that opens (one at a time; `store.ts` knows
+which), `Fact` for a figure inside it, `Away` for whatever only some people want, and `Press` for a button with a sum on it, of which
+one is `main`.
+
 **The interface** is drawn again ten times a second by `useRefresh`, straight from `game.sim`. That's cheap because anything
 big is wrapped in `still()`, which skips it until a prop changes: hand it strings and numbers, not new objects. Don't leave `''` or
 `0` among the children, as `{text && …}` does: Preact writes those to the page again at every redraw.
@@ -86,7 +91,8 @@ the board's size (`@container map`). `--cut-top` and its three sisters are what 
 - A new action goes in two more places: `idea` in `monkey.test.ts`, which presses anything at random in the middle of a good
   game, and, if it takes a number, `asks` in `odd.test.ts`, which tries it with every number that nobody should send.
 - `tests/e2e/helpers.ts` has `begin(page)`, for a new game, and `village()` with `resume(page, sim)`, for one made in Node and
-  opened as a save. Time in a browser test is `skip(page, days)`, never waiting. `drawn(page)` waits for the pictures, and
+  opened as a save. `turnTo` turns to a page and `partOf` to a part of it, and `PAGES` lists them all. Time in a browser test is
+  `skip(page, days)`, never waiting. `drawn(page)` waits for the pictures, and
   `shoot(page, name)` takes one of the screen.
 - If you touch balance, run all three players on all three leases and compare them with "Balance" in DESIGN.md.
 - If the only Chromium isn't the one Playwright expects, as in some cloud containers, use a config outside the repository that
@@ -124,11 +130,14 @@ the same tests under it, given a display and a stand-in for `SetHandleInformatio
 6. A rule that produces a number takes an optional `lines: Line[]` and writes its working there. Tooltips show that,
    never a second version of the sum.
 7. Before committing: `npm run typecheck`, `npm run lint`, `npm test` all pass.
-8. Player-facing text is deadpan property-management prose. Every number needs a tooltip.
+8. Player-facing text is deadpan property-management prose. Every number needs a tooltip, if not where it's shown then in what opens
+   when it's pressed.
 9. Colour never carries meaning alone: pair it with a word, icon or shape.
 10. Drawings are detailed: flat colour, square corners, no outlines, light from the left, the right side a darker plane, a hard
     shadow up and to the right. Match their neighbours, and look at them full size, on a desktop and a phone.
-11. Add notable changes to CHANGELOG.md under "Unreleased", and keep ROADMAP.md true. What's under "Planned" there is
+11. Before adding anything to a screen, look at the whole of it at a phone's size. If it's crowded, take something else off, or put the
+    new thing a press away. Don't say anything twice, and keep patterns, frames and shadows for the drawings.
+12. Add notable changes to CHANGELOG.md under "Unreleased", and keep ROADMAP.md true. What's under "Planned" there is
     approved, except where it waits on the owner. Ask before starting anything else.
 
 ## Conventions

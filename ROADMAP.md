@@ -19,11 +19,12 @@ No feature is half-built, and there are no `TODO`s in the code. It replaced the 
 | Saves | Done: format version 1, a backup, damaged saves put aside, save codes |
 | Sound effects and music | Done, each with its own switch and volume. The music turns minor in lean times |
 | Board-game look | Done: every building at every size, in four seasons |
+| A calm interface | Done: one main thing to a screen, and the rest a press away |
 | Layouts for a desktop, a tablet and a phone, either way up | Done: tested at 1280, 834, 375 and 320 px wide, and at 800 by 360 |
 | Web version | Done: every push to `main` publishes it, once the checks pass |
 | Windows program | Not built since the rebuild, because that needs Windows. The launcher compiles with Mono, and passes the browser tests there |
 
-On the date above, typecheck, lint, all 244 unit tests and all 23 browser tests passed, and the balance players matched "Balance"
+On the date above, typecheck, lint, all 244 unit tests and all 24 browser tests passed, and the balance players matched "Balance"
 in DESIGN.md.
 
 ## Planned

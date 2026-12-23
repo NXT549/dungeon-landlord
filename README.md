@@ -25,16 +25,19 @@ is below zero for 12 days in a row, or if everybody leaves.
 
 ## Playing
 
-A new game starts paused, with eight settlers, food for twelve days and, on the usual terms, 600 marks. Your steward's
-suggestion, at the top of every page, says what to do next and pays a little for doing it. Do that and nothing else and
-you'll get there in the end, though not quickly.
+A new game starts paused, with eight settlers, food for twelve days and, on the usual terms, 600 marks. The message on the map
+says what matters most: something that's gone wrong, or your steward's idea of what to do next, which pays a little when it's
+done. Press it and it takes you there. Do that and nothing else and you'll get to the freehold in the end, though not quickly.
+
+There are no enemies to fight. Nobody attacks the island, the other towns only buy and sell, and the Crown only wants money. The
+worst you'll meet is bandits, who may rob a caravan that went without guards. And winter.
 
 Everything works with a mouse, a finger or a keyboard, on a desktop, a tablet or a phone, either way up.
 
 | | Mouse | Finger |
 |---|---|---|
 | Look about | Drag, and the wheel to zoom | Swipe, and two fingers to zoom |
-| See somebody's or something's file | Click it | Tap it |
+| Open somebody's or something's file, or a line in a list | Click it | Tap it |
 | Build | Pick a building, then click a hex. Hold Shift to build more than one | Tap a hex to see it there, then *Build here* |
 | See where a figure comes from | Point at it | Press it |
 
