@@ -6,8 +6,8 @@ only when somebody decides to call something a release, but the web version upda
 
 ## Unreleased
 
-A new game, Freehold, takes the place of Dungeon Landlord. Entries for it come first. It goes live when it's merged into
-`main`, and saves from the old game are left alone but don't carry over.
+A new game, Freehold, took the place of Dungeon Landlord on 2026-12-23. Entries for it come first. Saves from the old game are
+left alone but don't carry over.
 
 ### Added
 - The whole simulation, without a screen yet: an island from a seed, settlers with purses and moods, 21 buildings, 12

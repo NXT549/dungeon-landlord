@@ -104,7 +104,7 @@ the same tests under it, given a display and a stand-in for `SetHandleInformatio
    code, add a general mechanism (an effect stat, a condition type), not a special case. Then run `npm run docs`.
 3. The UI only reads state and dispatches actions. It never changes state directly.
 4. Saves are versioned (`SAVE_VERSION` in `src/sim/create.ts`). Any change to the shape of `GameState` needs a line in
-   `save/check.ts` (it won't compile without one), a migration in `save/index.ts` once the game is live, and a test.
+   `save/check.ts` (it won't compile without one), a migration in `save/index.ts`, because players have saves now, and a test.
 5. Every mark in or out goes through `pay(sim, heading, n)`, so the books balance. The soak tests check that daily.
 6. A rule that produces a number takes an optional `lines: Line[]` and writes its working there. Tooltips show that,
    never a second version of the sum.

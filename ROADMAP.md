@@ -5,9 +5,9 @@ Where the game stands, what's limited, and what might come next. Last checked ag
 
 ## Current state
 
-**Freehold is complete, and isn't live yet.** It plays from eight settlers and a Hall to buying the island from the Crown.
-No feature is half-built, and there are no `TODO`s in the code. It's on the branch `claude/laughing-brown-70vr1j`, in pull request
-[#1](https://github.com/NXT549/dungeon-landlord/pull/1), and replaces the idle game Dungeon Landlord when that's merged.
+**Freehold is complete, and live since 2026-12-23.** It plays from eight settlers and a Hall to buying the island from the Crown.
+No feature is half-built, and there are no `TODO`s in the code. It replaced the idle game Dungeon Landlord in pull request
+[#1](https://github.com/NXT549/dungeon-landlord/pull/1).
 
 | Area | State |
 |---|---|
@@ -20,7 +20,7 @@ No feature is half-built, and there are no `TODO`s in the code. It's on the bran
 | Sound effects and music | Done, each with its own switch and volume. The music turns minor in lean times |
 | Board-game look | Done: every building at every size, in four seasons |
 | Layouts for a desktop, a tablet and a phone, either way up | Done: tested at 1280, 834, 375 and 320 px wide, and at 800 by 360 |
-| Web version | **Waiting for the owner to merge** |
+| Web version | Done: every push to `main` publishes it, once the checks pass |
 | Windows program | Not built since the rebuild, because that needs Windows. The launcher compiles with Mono, and passes the browser tests there |
 
 On the date above, typecheck, lint, all 240 unit tests and all 18 browser tests passed, and the balance players matched "Balance"

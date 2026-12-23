@@ -2,8 +2,8 @@
 
 > A medieval colony, run at a profit.
 
-**[Play it in your browser](https://nxt549.github.io/dungeon-landlord/)**. That address has whatever is on `main`: until
-Freehold is merged there, it's still the old idle game, Dungeon Landlord.
+**[Play it in your browser](https://nxt549.github.io/dungeon-landlord/)**. The address still has the name of the idle game that
+Freehold replaced, Dungeon Landlord.
 
 You hold an island by lease from the Crown. Settle it, feed it, sell what it makes, and buy the place outright. That
 takes five to ten in-game years: an hour or so, with pauses to think.
