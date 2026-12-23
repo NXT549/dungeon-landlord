@@ -24,7 +24,7 @@ No feature is half-built, and there are no `TODO`s in the code. It replaced the 
 | Web version | Done: every push to `main` publishes it, once the checks pass |
 | Windows program | Not built since the rebuild, because that needs Windows. The launcher compiles with Mono, and passes the browser tests there |
 
-On the date above, typecheck, lint, all 244 unit tests and all 24 browser tests passed, and the balance players matched "Balance"
+On the date above, typecheck, lint, all 244 unit tests and all 25 browser tests passed, and the balance players matched "Balance"
 in DESIGN.md.
 
 ## Planned

@@ -27,3 +27,27 @@ for (const [width, height] of [[1280, 800], [375, 812], [320, 568]] as const) {
     expect(errors, 'console errors').toEqual([]);
   });
 }
+
+test('starts in a frame that isn’t allowed to send a form or keep a save', async ({ page }) => {
+  // That's how other sites put a game on their own pages. This is as strict as it gets, and the files need a word to be let in.
+  await page.goto('./');
+  await page.route('**/*', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), 'access-control-allow-origin': '*' } });
+  });
+  await page.setContent('<iframe sandbox="allow-scripts" src="./?debug=1" style="width: 100%; height: 680px"></iframe>');
+  const frame = page.frameLocator('iframe');
+  await frame.getByRole('button', { name: 'New game' }).click();
+  await frame.getByRole('button', { name: 'Start' }).click();
+  await expect(frame.getByTestId('coin')).toHaveText('600');
+
+  // Enter does as well as the button, and it's the island that was typed.
+  await frame.getByRole('button', { name: 'Settings and help' }).click();
+  await frame.getByRole('button', { name: 'Save and quit' }).click();
+  await frame.getByRole('button', { name: 'New game' }).click();
+  const island = frame.getByRole('spinbutton', { name: 'Island' });
+  await island.fill('7');
+  await island.press('Enter');
+  await expect(frame.getByTestId('coin')).toHaveText('600');
+  expect(await frame.locator('body').evaluate(() => window.freehold.game.sim!.s.seed)).toBe(7);
+});

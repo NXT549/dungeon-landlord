@@ -22,6 +22,8 @@ import { dateText } from './say';
 /** The biggest number an island can have, for the sake of the box it's typed in. */
 const ISLANDS = 999_999;
 const anyIsland = (): number => 1 + Math.floor(Math.random() * ISLANDS);
+/** The island somebody means, whatever they've typed. */
+const islandFrom = (text: string): number => Math.min(ISLANDS, Math.max(1, Math.floor(Number(text)) || 1));
 const anyName = (but = ''): string => {
   const list = COLONY_NAMES.filter((n) => n !== but);
   return list[Math.floor(Math.random() * list.length)]!;
@@ -63,6 +65,12 @@ const CAST = [PATRON_ART.exchequer, PATRON_ART.abbess, STEWARD, PATRON_ART.baron
 export function Title() {
   const [{ loaded, from, faults }] = useState(() => game.saved());
   const [seed, setSeed] = useState(anyIsland);
+  /** What's in the box. The island behind the lid catches up once whoever's typing has finished. */
+  const [number, setNumber] = useState(String(seed));
+  const choose = (n: number): void => {
+    setSeed(n);
+    setNumber(String(n));
+  };
   const [name, setName] = useState(() => anyName());
   const [lease, setLease] = useState<LeaseId>('fair');
   const [error, setError] = useState('');
@@ -82,7 +90,19 @@ export function Title() {
       setError(e instanceof Error ? e.message : 'That save wouldn’t open.');
     }
   };
-  const fresh = (): void => go(() => game.newGame({ seed, lease, name: name.trim() || anyName() }));
+  const fresh = (): void => go(() => game.newGame({ seed: islandFrom(number), lease, name: name.trim() || anyName() }));
+  const start = (): void => {
+    if (!loaded || over) return fresh();
+    setUi({
+      confirm: {
+        title: 'Start a new colony?',
+        text: `It takes the place of ${loaded.state.name}, which becomes the backup.`,
+        yes: 'Start again',
+        danger: true,
+        run: fresh,
+      },
+    });
+  };
   // Debug only: ?debug=1&play=1 skips the title, so a reload lands straight back in the game.
   useEffect(() => {
     if (game.debug && loaded && new URLSearchParams(location.search).has('play')) go(() => game.continueGame());
@@ -112,23 +132,7 @@ export function Title() {
           )}
           {error !== '' && <p class="error">{error}</p>}
           {asking ? (
-            <form
-              class="terms-card"
-              aria-label="A new colony"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!loaded || over) return fresh();
-                setUi({
-                  confirm: {
-                    title: 'Start a new colony?',
-                    text: `It takes the place of ${loaded.state.name}, which becomes the backup.`,
-                    yes: 'Start again',
-                    danger: true,
-                    run: fresh,
-                  },
-                });
-              }}
-            >
+            <form class="terms-card" aria-label="A new colony">
               <div class="lid-field">
                 <label for="colony">Colony</label>
                 <input id="colony" type="text" class="text" maxLength={24} value={name} onInput={(e) => setName(e.currentTarget.value)} />
@@ -144,10 +148,11 @@ export function Title() {
                   class="text"
                   min={1}
                   max={ISLANDS}
-                  value={seed}
-                  onChange={(e) => setSeed(Math.min(ISLANDS, Math.max(1, Math.floor(Number(e.currentTarget.value)) || 1)))}
+                  value={number}
+                  onInput={(e) => setNumber(e.currentTarget.value)}
+                  onChange={(e) => choose(islandFrom(e.currentTarget.value))}
                 />
-                <button type="button" class="quiet" aria-label="Another island" title="Another island" onClick={() => setSeed(anyIsland())}>
+                <button type="button" class="quiet" aria-label="Another island" title="Another island" onClick={() => choose(anyIsland())}>
                   <Icon name="again" size={20} />
                 </button>
               </div>
@@ -155,7 +160,15 @@ export function Title() {
               <p>
                 {LEASES[lease].text} You start with {LEASES[lease].marks} marks.
               </p>
-              <button type="submit" class="btn btn-main big">
+              {/* The form's own button, so that Enter presses it too. Nothing's ever sent, which a page in a frame may not be allowed to do. */}
+              <button
+                type="submit"
+                class="btn btn-main big"
+                onClick={(e) => {
+                  e.preventDefault();
+                  start();
+                }}
+              >
                 Start
               </button>
               <button type="button" class="link" onClick={() => ask(false)}>
