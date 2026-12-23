@@ -5,9 +5,9 @@
  */
 import { B, BUILDABLE, BUILDINGS, CHARTERS, GOODS, GOOD_LIST, TOWN_LIST, type BuildingId, type Bundle, type GoodId, type LenderId } from '../../src/data';
 import {
-  allowed, atWork, beds, canBorrow, canBuyDeed, canImprove, canPetition, canPlace, canSend, cartRoom, charterFee, clamp, daysLeft, deedPrice, dispatch, entries, fits, foodDays,
+  allowed, atWork, beds, canBorrow, canBuyDeed, canImprove, canPetition, canPlace, canSend, charterFee, clamp, daysLeft, deedPrice, dispatch, entries, fits, foodDays,
   freeBeds, going, hasSquare, haul, homeSize, idle, NEXT, now, offer, offers, open, outFrom, places, priceOf, priceToBuild, quote, recipeOf, signed, siting, steps,
-  usualPrice, vacancies, visitPays, warTax, within,
+  suggest, usualPrice, vacancies, visitPays, warTax, within,
 } from '../../src/sim';
 import type { Building, Policy, Sim, TripPlan } from '../../src/sim';
 
@@ -194,21 +194,8 @@ function caravans(sim: Sim): void {
     if (yard.what !== 'yard' || !open(yard) || outFrom(sim, yard.id) || atWork(sim, yard.id).length < BUILDINGS.yard.hands) continue;
     let best: { plan: TripPlan; profit: number } | null = null;
     for (const town of TOWN_LIST) {
-      const load: Bundle = {};
-      let room = cartRoom(yard);
-      const value = (g: GoodId): number => (priceOf(sim, town.id, g) - priceOf(sim, 'home', g)) / GOODS[g].loads;
-      for (const g of GOOD_LIST.map((x) => x.id).sort((a, b) => value(b) - value(a))) {
-        const qty = Math.floor(Math.min(room / GOODS[g].loads, sim.s.stock[g] - keeps(sim, g) * 0.6));
-        if (value(g) <= 0.4 || qty < 2) continue;
-        load[g] = qty;
-        room -= qty * GOODS[g].loads;
-      }
-      const want = GOOD_LIST.map((x) => x.id)
-        .filter((g) => priceOf(sim, 'home', g) > priceOf(sim, town.id, g) * 1.25)
-        .sort((a, b) => (priceOf(sim, 'home', b) - priceOf(sim, town.id, b)) / GOODS[b].loads - (priceOf(sim, 'home', a) - priceOf(sim, town.id, a)) / GOODS[a].loads)[0];
-      const buy: Bundle = want ? { [want]: Math.min(20, Math.floor(cartRoom(yard) / GOODS[want].loads / 2)) } : {};
-      const guards = going(sim, 'bandits');
-      const plan: TripPlan = { town: town.id, load, buy, purse: 0, guards, repeat: false };
+      const { load, buy } = suggest(sim, yard, town.id, 0, (g) => keeps(sim, g) * 0.6);
+      const plan: TripPlan = { town: town.id, load, buy, purse: 0, guards: going(sim, 'bandits'), repeat: false };
       if (!entries(load).length || !canSend(sim, yard, plan).ok) continue;
       const q = quote(sim, plan);
       const profit = q.profit / q.days;

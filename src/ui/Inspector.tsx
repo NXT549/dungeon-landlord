@@ -14,7 +14,7 @@ import { act, pick } from './control';
 import { Icon } from './Icon';
 import { Plot, bandOf } from './pages/Build';
 import { doing } from './pages/People';
-import { bundle, marks, prospect, status, tenth } from './say';
+import { a, bundle, marks, prospect, status, tenth } from './say';
 import { Sum, Tip } from './Tip';
 
 const close = (): void => setUi({ picked: null });
@@ -418,7 +418,7 @@ function HexFile({ sim, at }: { sim: Sim; at: number }) {
                       <small>{worth.text}</small>
                     )}
                   </div>
-                  <button type="button" class={`ticket ${afford(sim, price.marks, price.goods).ok ? 'can' : ''}`} onClick={() => act({ t: 'place', what: d.id, at })} aria-label={`Build a ${lower(d.name)} here`}>
+                  <button type="button" class={`ticket ${afford(sim, price.marks, price.goods).ok ? 'can' : ''}`} onClick={() => act({ t: 'place', what: d.id, at })} aria-label={`Build ${a(d.id)} here`}>
                     <Cost sim={sim} price={price} />
                   </button>
                 </li>

@@ -1,7 +1,7 @@
 /** Figures and phrases for the interface. The rules bring their own words; these are for everything round them. */
 import { BUILDINGS, GOODS, SEASONS, TERRAINS, type BuildingId, type Bundle } from '../data';
 import {
-  beds, comfort, crewOf, dateOf, deedPrice, entries, forecast, living, lower, num, plural, seasonOf, siting, snag, staffed, steps, wanted, yearOf,
+  an, beds, comfort, crewOf, dateOf, deedPrice, entries, forecast, listed, living, lower, num, plural, seasonOf, siting, snag, staffed, steps, wanted, yearOf,
   type Building, type Line, type Sim, type Snag,
 } from '../sim';
 
@@ -9,6 +9,10 @@ import {
 export const whole = (n: number): string => num(Math.floor(n + 1e-6)).replace('-', '−');
 /** One decimal place, and none if it doesn't need it. */
 export const tenth = (n: number): string => num(Math.round(n * 10) / 10).replace('-', '−');
+/** A price, to the penny. */
+export const cents = (n: number): string => n.toFixed(2);
+/** A price where there's a list of them, so that they line up. */
+export const dime = (n: number): string => n.toFixed(1);
 /** "1 mark", "2.4 marks". */
 export const marks = (n: number): string => `${tenth(n)} ${tenth(n) === '1' ? 'mark' : 'marks'}`;
 /** With its sign, and a proper minus. */
@@ -19,15 +23,14 @@ export const signed = (n: number, round = Math.round): string => {
 
 /** "6 timber and 2 tools". */
 export function bundle(b: Bundle, of: (n: number) => string = num): string {
-  const list = entries(b).map(([g, n]) => `${of(n)} ${lower(GOODS[g].name)}`);
-  return list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : (list[0] ?? 'nothing');
+  return listed(entries(b).map(([g, n]) => `${of(n)} ${lower(GOODS[g].name)}`)) || 'nothing';
 }
 
 export const dateText = (tick: number): string => `${SEASONS[seasonOf(tick)]} ${dateOf(tick)}, year ${yearOf(tick)}`;
 export const clockText = (tick: number): string => `${String(tick % 24).padStart(2, '0')}:00`;
 
-const without = (what: BuildingId): string => (/^[aeiou]/i.test(BUILDINGS[what].name) ? 'an' : 'a');
-export const a = (what: BuildingId): string => `${without(what)} ${lower(BUILDINGS[what].name)}`;
+/** "a cottage", "an iron mine". */
+export const a = (what: BuildingId): string => an(lower(BUILDINGS[what].name));
 
 // ---------------------------------------------------------------------------------------------
 // Workplaces

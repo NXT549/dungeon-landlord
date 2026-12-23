@@ -9,7 +9,6 @@ import { STEWARD } from '../render/art/cast';
 import { Bust, Meter } from './bits';
 import { pick } from './control';
 import { Icon } from './Icon';
-import { hasTab } from './tabs';
 import { Tip } from './Tip';
 
 const MARKS: [starts: string, badge: BadgeName][] = [
@@ -39,31 +38,19 @@ export function Alerts({ sim, few }: { sim: Sim; few: number }) {
   if (list.length === 0) return null;
   return (
     <ul class="alerts" aria-label="Things that need seeing to">
-      {shown.map((a) => {
-        const words = (
-          <>
+      {shown.map((a) => (
+        <li key={a.id} class={`alert alert-${a.how}`}>
+          <button type="button" onClick={() => follow(a)}>
             <Badge name={MARKS.find(([starts]) => a.id.startsWith(starts))?.[1] ?? 'trouble'} size={24} />
             <span>
               <span class="sr">{HOW[a.how]}: </span>
               {a.text}
             </span>
             {a.how === 3 && <b aria-hidden="true">!</b>}
-          </>
-        );
-        const goes = a.building !== undefined || kind(a) === 'question' || hasTab(a.page);
-        return (
-          <li key={a.id} class={`alert alert-${a.how}`}>
-            {goes ? (
-              <button type="button" onClick={() => follow(a)}>
-                {words}
-                <Icon name="go" size={13} />
-              </button>
-            ) : (
-              <span class="alert-flat">{words}</span>
-            )}
-          </li>
-        );
-      })}
+            <Icon name="go" size={13} />
+          </button>
+        </li>
+      ))}
       {(more > 0 || all) && list.length > few && (
         <li class="alert-more">
           <button type="button" aria-expanded={all} onClick={() => setAll(!all)}>
@@ -87,7 +74,7 @@ export function Notices() {
           class={`notice notice-${n.kind}`}
           onClick={() => {
             dropNotice(n.id);
-            if (n.page && game.sim && hasTab(n.page)) goTo(n.page);
+            if (n.page && game.sim) goTo(n.page);
           }}
         >
           <Badge name={n.badge as BadgeName} size={30} />
@@ -156,7 +143,7 @@ export function GoalStrip({ sim }: { sim: Sim }) {
   const g = GOALS[sim.s.goal];
   if (!g) return null;
   return (
-    <button type="button" class="goal-strip" onClick={() => goTo(hasTab(g.page) ? g.page : 'build')}>
+    <button type="button" class="goal-strip" onClick={() => goTo(g.page)}>
       <Badge name="goal" size={20} />
       <span>{g.title}</span>
       <Icon name="go" size={12} />

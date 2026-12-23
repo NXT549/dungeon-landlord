@@ -8,18 +8,18 @@ import { C } from './art/palette';
 import type { PersonArt } from './art/people';
 import { flecks, scallop, strew } from './art/strokes';
 import { Works } from './board/buildings';
-import { Pawn } from './board/parts';
+import { Fence, Pawn, Sheep } from './board/parts';
 import { Piece } from './board/pieces';
 import { Mule, Wagon } from './board/trades';
 import { still } from './still';
 
-const at = (x: number, y: number, k = 1): string => `translate(${x} ${y}) scale(${k})`;
+export const at = (x: number, y: number, k = 1): string => `translate(${x} ${y}) scale(${k})`;
 
 const AUTUMN = '--l:#fbd97e;--m:#e9a93a;--d:#c27f17';
 const RUST = '--l:#f4a07c;--m:#d8603a;--d:#a5401f';
 
 /** Sunbeams, or whatever it is posters have. */
-const beams = (cx: number, cy: number, n: number, r: number): string =>
+export const beams = (cx: number, cy: number, n: number, r: number): string =>
   Array.from({ length: n }, (_, i) => {
     const end = (k: number): string => {
       const a = (k / n) * Math.PI * 2;
@@ -28,14 +28,14 @@ const beams = (cx: number, cy: number, n: number, r: number): string =>
     return `M${cx} ${cy}L${end(i)}L${end(i + 0.5)}z`;
   }).join('');
 
-const Cloud = ({ x, y, k = 1, c = C.paper, ink = C.ink }: { x: number; y: number; k?: number; c?: string; ink?: string }) => (
+export const Cloud = ({ x, y, k = 1, c = C.paper, ink = C.ink }: { x: number; y: number; k?: number; c?: string; ink?: string }) => (
   <g transform={at(x, y, k)}>
     <path d={`${scallop(-9, 0, 8, 4, 7)}${scallop(1, -4, 10, 6.5, 8)}${scallop(12, 0, 8, 4, 7)}M-15 0h34v4.5h-34z`} fill={c} />
     <Line d="M-3-6q1.5-3 4.5-2.5M8-3q2-1.5 4 0M-12 1q1.5-1.5 3.5-.5" c={ink} w={0.6} o={0.3} />
   </g>
 );
 
-const Birds = ({ x, y, c = C.ink, w = 1, k = 1 }: { x: number; y: number; c?: string; w?: number; k?: number }) => (
+export const Birds = ({ x, y, c = C.ink, w = 1, k = 1 }: { x: number; y: number; c?: string; w?: number; k?: number }) => (
   <g transform={at(x, y, k)}>
     <Line d="M0 0q2.5-3 5 0 2.5-3 5 0M14 6q2-2.5 4 0 2-2.5 4 0M17-5q1.5-2 3 0 1.5-2 3 0" c={c} w={w} />
   </g>
@@ -55,7 +55,7 @@ const Coins = ({ x, y, n, k = 1 }: { x: number; y: number; n: number; k?: number
 );
 
 /** Bunting, so it looks like an occasion. */
-const Bunting = ({ x, y, w, dip = 9 }: { x: number; y: number; w: number; dip?: number }) => {
+export const Bunting = ({ x, y, w, dip = 9 }: { x: number; y: number; w: number; dip?: number }) => {
   const n = Math.round(w / 9);
   return (
     <>
@@ -335,31 +335,42 @@ const Street = ({ looks }: { looks: string }) => (
 /** Trade: the square on a good day. */
 const Fair = () => (
   <Country>
-    <Cloud x={246} y={18} k={0.9} />
-    <Cloud x={384} y={14} k={0.7} />
-    <Birds x={300} y={16} />
+    <Cloud x={262} y={30} k={0.8} />
+    <Cloud x={398} y={24} k={0.7} />
+    <Birds x={318} y={24} />
     <Piece id="hill" x={196} y={84} size={0.9} />
-    <Piece id="poplar" x={252} y={89} size={0.9} />
-    <Piece id="oak" x={322} y={90} size={0.9} />
+    <Piece id="poplar" x={246} y={89} size={0.9} />
+    <Piece id="fir" x={128} y={90} size={0.9} />
+    <Piece id="oak" x={290} y={90} size={0.9} />
     <Piece id="poplar" x={376} y={90} size={0.95} />
-    <g transform={at(290, 95, 1.15)}>
+    <Piece id="apple" x={391} y={91} size={0.8} />
+    <Fence x={146} y={95} n={9} dx={9} h={5} />
+    <Sheep x={160} y={99} s={1.2} />
+    <Sheep x={184} y={101} s={1.25} flip />
+    <Sheep x={210} y={99.5} s={1.2} />
+    <g transform={at(330, 95, 1.15)}>
       <Works what="storehouse" level={2} />
     </g>
-    <g transform={at(430, 98, 1.5)}>
+    <g transform={at(434, 98, 1.5)}>
       <Works what="market" level={1} />
     </g>
-    <g transform="translate(0 107)">
-      <Wagon x={236} y={0} s={1.15} stripe={C.pinkDark} />
-      <Mule x={262} y={0.5} s={1.15} />
-      <Worker x={284} y={0.5} c={C.green} hat="hood" />
-      <Worker x={352} y={1} c={C.red} flip />
-      <Worker x={371} y={0} c={C.lilac} hat="hood" />
+    <g transform="translate(0 107.5)">
+      <Worker x={236} y={0} c={C.teal} hat="straw" />
+      <Worker x={318} y={-1} c={C.red}>
+        <path d="M-4-14.6h8v4h-8z" fill={C.woodLight} />
+        <path d="M1.6-14.6H4v4H1.6z" fill={C.woodDark} />
+      </Worker>
+      <Wagon x={344} y={0} s={1.2} stripe={C.pinkDark} />
+      <Mule x={371} y={0.5} s={1.2} />
+      <Worker x={391} y={0.5} c={C.green} hat="hood" />
+      <Worker x={404} y={1} c={C.lilac} flip />
+      <Worker x={469} y={0} c={C.red} hat="hood" flip />
     </g>
-    <Coins x={327} y={106} n={2} k={0.7} />
+    <Coins x={298} y={107} n={2} k={0.7} />
   </Country>
 );
 
-const Tower = ({ x, y = 0, w, h, roof, flag }: { x: number; y?: number; w: number; h: number; roof: string; flag?: string }) => (
+export const Tower = ({ x, y = 0, w, h, roof, flag }: { x: number; y?: number; w: number; h: number; roof: string; flag?: string }) => (
   <g transform={`translate(${x} ${y})`}>
     <path d={`M${-w} 0v${-h}H${w}V0z`} fill={C.stoneLight} />
     <path d={`M${w * 0.35} 0v${-h}H${w}V0z`} fill={C.stone} />
@@ -369,8 +380,8 @@ const Tower = ({ x, y = 0, w, h, roof, flag }: { x: number; y?: number; w: numbe
     <path d={`M${-w - 3} ${-h - 4}L0 ${-h - 7 - w * 1.9}L${w + 3} ${-h - 4}z`} fill={roof} />
     <path d={`M${w * 0.3} ${-h - 4}L0 ${-h - 7 - w * 1.9}L${w + 3} ${-h - 4}z`} fill={C.ink} fill-opacity="0.25" />
     <path d={`M${-w - 3} ${-h - 4}L0 ${-h - 7 - w * 1.9}L${w + 3} ${-h - 4}z`} fill="url(#t-tiles)" />
-    <path d={`M-1.6 ${-h + 5}h3.2v7h-3.2z`} fill={C.ink} />
-    <path d={`M-1.6 ${-h + 5}h1.4v7h-1.4z`} fill={C.yellow} />
+    <path d={`M-1.6 ${-h + 5}h3.2v${Math.min(7, h - 6)}h-3.2z`} fill={C.ink} />
+    <path d={`M-1.6 ${-h + 5}h1.4v${Math.min(7, h - 6)}h-1.4z`} fill={C.yellow} />
     {flag && (
       <>
         <Line d={`M0 ${-h - 7 - w * 1.9}v-11`} w={0.9} />

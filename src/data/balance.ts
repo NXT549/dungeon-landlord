@@ -154,6 +154,10 @@ export const B = {
   CARAVAN_DAY: 4,
   /** A yard on standing instructions waits until it has this much of the load. */
   REPEAT_LOAD: 0.6,
+  /** Loading for you: days of what's being used to leave behind, loads at a time, and marks a load that make it worth the lifting. */
+  RESERVE: 6,
+  ARMFUL: 5,
+  WORTH_IT: 0.3,
   WINTER_ROAD: 1.4,
   DUTY: 0.12,
   GOODWILL_DUTY: 0.001,

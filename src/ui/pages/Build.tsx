@@ -8,7 +8,7 @@ import { FOOT } from '../../render/board/geometry';
 import { Tile } from '../../render/board/Ground';
 import { Works } from '../../render/board/buildings';
 import { still } from '../../render/still';
-import { allowed, afford, entries, forecast, lower, num, plural, priceToBuild, short, type Sim } from '../../sim';
+import { allowed, afford, entries, forecast, listed, lower, num, plural, priceToBuild, short, type Sim } from '../../sim';
 import { Amount, Cost } from '../bits';
 import { Icon } from '../Icon';
 import { a, bundle, tenth } from '../say';
@@ -147,7 +147,7 @@ function Deed({ sim, d }: { sim: Sim; d: BuildingDef }) {
 
 const ground = (d: BuildingDef): string => {
   const on = d.terrain.map((t) => lower(TERRAINS[t].name));
-  return `Goes on ${on.length > 1 ? `${on.slice(0, -1).join(', ')} or ${on.at(-1)}` : on[0]}${d.beside ? `, beside ${lower(TERRAINS[d.beside].name)}` : ''}`;
+  return `Goes on ${listed(on, 'or')}${d.beside ? `, beside ${lower(TERRAINS[d.beside].name)}` : ''}`;
 };
 
 /** The page a goal is on, if it's about building something. */

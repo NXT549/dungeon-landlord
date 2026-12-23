@@ -1,6 +1,7 @@
 /** Caravans: yours going out, and other people's coming in. */
 import { B, BUILDINGS, GOODS, GOOD_LIST, TOWNS, TOWN_IDS, type Bundle, type GoodId, type TownId } from '../data';
 import { EMPTY, OK, clamp, entries, going, hours, no, now, open, pay, plus, put, space, take, tally, times } from './core';
+import { signed } from './crown';
 import { lower, num } from './format';
 import { bring, buyCost, buyable, canGive, canTake, carry, hasSquare, priceOf, saleValue } from './market';
 import { between, chance, pick } from './rng';
@@ -59,6 +60,56 @@ export function quote(sim: Sim, plan: Pick<TripPlan, 'town' | 'load' | 'buy' | '
   const here = purchases.reduce((n, x) => n + saleValue(sim, 'home', x.good, x.qty), 0);
   const forgone = sales.reduce((n, x) => n + saleValue(sim, 'home', x.good, x.qty), 0);
   return { sales, duty: owed, purchases, road, guards, coin, profit: coin + here - forgone, days: roadDays(sim, town) * 2 };
+}
+
+/** What the stores shouldn't go below: what you've told the storekeeper, or a few days of whatever is being used, and what you've promised. */
+export function reserve(sim: Sim, g: GoodId): number {
+  const { orders, pace } = sim.s;
+  const promised = signed(sim).reduce((n, c) => (c.good === g ? n + c.qty - c.done : n), 0);
+  return Math.ceil((orders[g]?.keep ?? pace[g].used * B.RESERVE) + promised);
+}
+
+/**
+ * What to put on the carts and what to come back with, a few loads at a time: whatever gains most by the journey over
+ * the last lot, at prices that move as it goes, until nothing gains enough to be worth the lifting.
+ */
+export function suggest(sim: Sim, yard: Building, town: TownId, purse: number, keep = (g: GoodId): number => reserve(sim, g)): { load: Bundle; buy: Bundle } {
+  const room = cartRoom(yard);
+  const share = 1 - duty(sim, town);
+  const fill = (most: (g: GoodId) => number, worth: (g: GoodId, n: number) => number): Bundle => {
+    const list: Bundle = {};
+    for (let left = room; left >= 1; ) {
+      let best: { g: GoodId; n: number; gain: number } | null = null;
+      for (const { id: g, loads } of GOOD_LIST) {
+        const has = list[g] ?? 0;
+        const n = Math.floor(Math.min(Math.max(1, B.ARMFUL / loads), left / loads, most(g) - has));
+        if (n < 1) continue;
+        const gain = (worth(g, has + n) - worth(g, has)) / (n * loads);
+        if (gain > B.WORTH_IT && (!best || gain > best.gain)) best = { g, n, gain };
+      }
+      if (!best) break;
+      list[best.g] = (list[best.g] ?? 0) + best.n;
+      left -= best.n * GOODS[best.g].loads;
+    }
+    return list;
+  };
+  const load = fill(
+    (g) => Math.min(sim.s.stock[g] - keep(g), canTake(sim, town, g)),
+    (g, n) => saleValue(sim, town, g, n) * share - saleValue(sim, 'home', g, n),
+  );
+  // They can only spend what they take, and it's as well to allow for a bad day.
+  let money = (purse + entries(load).reduce((n, [g, qty]) => n + saleValue(sim, town, g, qty) * share, 0)) * 0.9;
+  const buy = fill(
+    (g) => (load[g] ? 0 : Math.min(space(sim, g), canGive(sim, town, g))),
+    (g, n) => saleValue(sim, 'home', g, n) - buyCost(sim, town, g, n),
+  );
+  for (const [g, n] of entries(buy)) {
+    const qty = Math.min(n, Math.floor(buyable(sim, town, g, money)));
+    money -= buyCost(sim, town, g, qty);
+    if (qty >= 1) buy[g] = qty;
+    else delete buy[g];
+  }
+  return { load, buy };
 }
 
 /** Whole units, nothing silly, nothing that isn't a good. */

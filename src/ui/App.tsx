@@ -18,15 +18,20 @@ import { Dialogs } from './Dialogs';
 import { useMedia, useRefresh } from './hooks';
 import { Inspector, filed } from './Inspector';
 import { Alerts, Goal, GoalStrip, Notices, Stopped } from './Overlays';
+import { Accounts, news as accountsNews } from './pages/Accounts';
 import { Build } from './pages/Build';
+import { Crown, news as crownNews } from './pages/Crown';
 import { People } from './pages/People';
-import { TABS, hasTab } from './tabs';
+import { Trade, news as tradeNews } from './pages/Trade';
+import { TABS } from './tabs';
 import { TipLayer } from './Tip';
 import { Title } from './Title';
 import { TopBar } from './TopBar';
 import './style.css';
 import './table.css';
 import './pages.css';
+import './trade.css';
+import './office.css';
 import './title.css';
 
 /** One broken half shouldn't take the rest of the interface with it. */
@@ -52,7 +57,7 @@ interface PageDef {
   Body: FunctionComponent<{ sim: Sim }>;
 }
 
-const PAGES: Partial<Record<Page, PageDef>> = {
+const PAGES: Record<Page, PageDef> = {
   build: {
     title: 'Build',
     say: ({ s }) => {
@@ -66,6 +71,9 @@ const PAGES: Partial<Record<Page, PageDef>> = {
     say: (sim) => `${plural(sim.s.settlers.length, 'settler')}, ${plural(beds(sim), 'bed')}, ${lower(spirits(mood(sim)))}`,
     Body: People,
   },
+  trade: { title: 'Trade', say: tradeNews, Body: Trade },
+  crown: { title: 'The Crown', say: crownNews, Body: Crown },
+  accounts: { title: 'Accounts', say: accountsNews, Body: Accounts },
 };
 
 /** Faces for the picture: the first few people to come, who feel it's their road. */
@@ -73,8 +81,8 @@ const looksOf = (sim: Sim): string => sim.s.settlers.slice(0, 5).map((p) => p.lo
 
 /** The page on show: its picture, the steward's advice, and whatever's on it. */
 function Side({ sim }: { sim: Sim }) {
-  const page = hasTab(ui.page) ? ui.page : 'build';
-  const { title, say, Body } = PAGES[page]!;
+  const { page } = ui;
+  const { title, say, Body } = PAGES[page];
   return (
     <div class="side-body" key={page}>
       <header class="page-head">

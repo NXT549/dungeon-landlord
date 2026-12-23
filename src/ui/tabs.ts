@@ -11,6 +11,7 @@ export interface Tab {
 export const TABS: readonly Tab[] = [
   { id: 'build', name: 'Build', badge: 'build' },
   { id: 'people', name: 'People', badge: 'people' },
+  { id: 'trade', name: 'Trade', badge: 'trade' },
+  { id: 'crown', name: 'Crown', badge: 'crown' },
+  { id: 'accounts', name: 'Accounts', badge: 'accounts' },
 ];
-
-export const hasTab = (page: Page): boolean => TABS.some((t) => t.id === page);

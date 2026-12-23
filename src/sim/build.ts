@@ -1,7 +1,7 @@
 /** Putting things up, making them better, mending them, pulling them down, and buying the ground they stand on. */
 import { B, BUILDINGS, CHARTERS, TERRAINS, type BuildingId, type Bundle } from '../data';
 import { DUST, OK, afford, entries, no, pay, put, refresh, take, tally } from './core';
-import { lower } from './format';
+import { an, listed, lower, upper } from './format';
 import { NEXT } from './hex';
 import { house } from './homes';
 import type { Building, Result, Sim } from './types';
@@ -58,9 +58,9 @@ export function fits(sim: Sim, what: BuildingId, at: number): Result {
   if (!def.terrain.includes(tile.t)) {
     if (tile.t === 'forest') return no('There’s a forest in the way. You could clear it.');
     const on = def.terrain.map((t) => lower(TERRAINS[t].name));
-    return no(`A ${lower(def.name)} goes on ${on.length > 1 ? `${on.slice(0, -1).join(', ')} or ${on.at(-1)}` : on[0]}.`);
+    return no(`${upper(an(lower(def.name)))} goes on ${listed(on, 'or')}.`);
   }
-  if (def.beside && !NEXT[at]!.some((n) => sim.s.land[n]!.t === def.beside)) return no(`A ${lower(def.name)} has to be beside ${lower(TERRAINS[def.beside].name)}.`);
+  if (def.beside && !NEXT[at]!.some((n) => sim.s.land[n]!.t === def.beside)) return no(`${upper(an(lower(def.name)))} has to be beside ${lower(TERRAINS[def.beside].name)}.`);
   return OK;
 }
 

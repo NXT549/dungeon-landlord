@@ -1,0 +1,817 @@
+/* The market, the towns up the road, and the charts, wherever they turn up. */
+
+/* ---------------------------------------------------------------- charts */
+
+/* Two inks that stay apart for everybody: the first line, and whatever it's being compared with. */
+:root {
+  --one: #00809c;
+  --two: #c93a22;
+}
+
+.chart {
+  margin: 8px 0 10px;
+}
+
+/* The figures, which double as the key. */
+.chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+}
+
+.chart-key {
+  white-space: nowrap;
+}
+
+.chart-key::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  margin-right: 6px;
+  border-top: 3px solid var(--two);
+  vertical-align: 0.24em;
+}
+
+.chart-key.key-0::before {
+  border-color: var(--one);
+}
+
+.chart-key.key-mark::before {
+  border-top: 1.5px dashed var(--soft);
+}
+
+.chart-when {
+  color: var(--soft);
+  white-space: nowrap;
+}
+
+.chart-plot {
+  position: relative;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+
+.chart-plot svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart-plot text {
+  fill: var(--soft);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tick {
+  text-anchor: end;
+}
+
+.chart-season {
+  text-anchor: middle;
+}
+
+.chart-grid,
+.chart-zero,
+.chart-mark,
+.chart-line,
+.chart-cross {
+  fill: none;
+  stroke: var(--rule);
+}
+
+.chart-zero,
+.chart-cross {
+  stroke: var(--ink);
+}
+
+.chart-mark {
+  stroke: var(--soft);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+
+.chart-winter {
+  fill: #22202b0d;
+}
+
+.chart-line {
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.line-0 {
+  stroke: var(--one);
+}
+
+.line-1 {
+  stroke: var(--two);
+}
+
+.chart-fill {
+  fill: var(--one);
+  fill-opacity: 0.1;
+}
+
+.chart-dot {
+  stroke: var(--paper);
+  stroke-width: 2;
+}
+
+.dot-0,
+.col-in path {
+  fill: var(--one);
+}
+
+.dot-1,
+.col-out path {
+  fill: var(--two);
+}
+
+.chart-column.on path {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.chart-column.on text {
+  fill: var(--ink);
+  font-weight: 700;
+}
+
+.spark {
+  display: block;
+}
+
+/* ---------------------------------------------------------------- the market */
+
+.seg .dot {
+  top: 6px;
+  left: auto;
+  right: 10px;
+}
+
+.lots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin: 2px 0 11px;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+/* Straight on the tablecloth, with no card under it. */
+.lots.bare {
+  margin: 0 0 0 4px;
+  color: #fff;
+}
+
+.lots.bare .seg {
+  color: var(--ink);
+}
+
+.guild + .guild {
+  margin-top: 13px;
+}
+
+.guild > header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: var(--line);
+  background: var(--hatch) var(--c);
+}
+
+.guild > header .bust {
+  margin: -1.5px 0 -1.5px -1.5px;
+}
+
+.guild > header h4,
+.guild > header .tip,
+.guild > header small {
+  padding: 1px 6px 2px;
+  background: var(--c);
+}
+
+.guild > header h4 {
+  margin-right: auto;
+}
+
+.guild > header .tip,
+.guild > header small {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.guild > header .stepper {
+  margin-right: 5px;
+}
+
+.guild > header .stepper output {
+  min-width: 34px;
+}
+
+.ware + .ware {
+  border-top: var(--dots);
+}
+
+.ware.on {
+  margin-inline: -7px;
+  padding-inline: 7px;
+  background: var(--cream);
+}
+
+.ware-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px 46px 84px 64px;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 3px 0;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.ware-line:hover b {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ware-line .tip:hover b,
+.ware-line .tip b {
+  text-decoration: none;
+}
+
+.ware-line b {
+  line-height: 1.1;
+}
+
+.ware-line small {
+  color: var(--soft);
+  font-size: 0.8rem;
+  line-height: 1.15;
+}
+
+.ware-line small.wont {
+  color: var(--tomato-deep);
+}
+
+.ware-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.ware-open small {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* How many, over how full that is, and how long it lasts beside it. */
+.ware-stock {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 6px;
+}
+
+.ware-stock .meter {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  height: 9px;
+}
+
+.ware-stock small,
+.ware-pace,
+.ware-price {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ware-pace,
+.ware-price {
+  display: block;
+}
+
+.papers {
+  padding: 2px 0 13px;
+}
+
+.papers > p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.deal {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 10px 0 12px;
+}
+
+.deal .ticket,
+.bargains .ticket {
+  width: 100%;
+}
+
+.deal .ticket {
+  --face: #e6d8bb;
+}
+
+.deal .ticket.can {
+  --face: var(--tomato);
+}
+
+.deal .ticket.can:hover {
+  --face: var(--tomato-deep);
+}
+
+.standing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 10px;
+}
+
+.standing h4,
+.standing > small {
+  width: 100%;
+}
+
+.standing > small {
+  font-size: 0.9rem;
+  line-height: 1.25;
+}
+
+.standing .stepper output {
+  min-width: 78px;
+}
+
+.standing-does {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------------------------------------------------------------- whoever's in the square */
+
+.caller-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  margin-bottom: 10px;
+}
+
+.caller-top p {
+  margin: 0;
+}
+
+.bargains {
+  margin: 2px 0 12px;
+}
+
+.bargains li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 112px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.bargains li + li {
+  border-top: var(--dots);
+}
+
+.bargains small {
+  color: var(--soft);
+  font-size: 0.9rem;
+  line-height: 1.22;
+}
+
+.bargains small b {
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- the towns */
+
+.vignette,
+.road {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.places {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.places button {
+  position: relative;
+  display: grid;
+  padding: 0 0 5px;
+  border: var(--line);
+  background: var(--paper);
+  line-height: 1.15;
+  text-align: center;
+}
+
+.places button:hover {
+  background: var(--cream);
+}
+
+.places .vignette {
+  height: auto;
+  margin-bottom: 4px;
+  aspect-ratio: 120 / 72;
+  border-bottom: var(--line);
+}
+
+.places small {
+  color: var(--soft);
+  font-size: 0.84rem;
+}
+
+.places small.wont {
+  color: var(--tomato-deep);
+}
+
+.places button.on {
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 0 0 2.5px var(--ink);
+}
+
+.places button.on small {
+  color: #f0e6d2;
+}
+
+/* The town you've picked has a flag in it, and not only a darker label. */
+.places button.on::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 6px;
+  width: 15px;
+  height: 21px;
+  background: var(--tomato);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+}
+
+.loading {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.manifest {
+  border-block: var(--line);
+}
+
+.manifest-head,
+.manifest li {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 106px 106px;
+  align-items: center;
+  gap: 8px;
+}
+
+.manifest-head {
+  padding: 4px 0 3px;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.manifest-head :first-child {
+  grid-column: span 2;
+}
+
+.manifest li {
+  min-height: 42px;
+  padding: 3px 0;
+  border-top: var(--dots);
+}
+
+.manifest li b {
+  display: block;
+  line-height: 1.1;
+}
+
+.manifest li small {
+  color: var(--soft);
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.manifest .none {
+  text-align: center;
+}
+
+.manifest .stepper {
+  justify-self: center;
+}
+
+.manifest .stepper button {
+  width: 30px;
+}
+
+.manifest .stepper output {
+  min-width: 42px;
+  padding: 0 4px;
+}
+
+/* An arrow says which way it's worth sending. The colour only backs it up. */
+.take .icon {
+  color: var(--teal);
+}
+
+.bring .icon {
+  color: #8a5a00;
+}
+
+.manifest small .icon {
+  margin-right: 4px;
+}
+
+.carts {
+  display: grid;
+  gap: 4px;
+  padding: 7px 0 9px;
+  border-top: var(--dots);
+  font-size: 0.93rem;
+}
+
+.trip-terms {
+  margin: 11px 0;
+}
+
+@media (max-width: 480px) {
+  .trip-terms > .standing-does {
+    grid-column: 1 / -1;
+  }
+}
+
+.trip-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 108px;
+  height: 66px;
+  border: var(--line);
+}
+
+.trip-road {
+  position: relative;
+  overflow: hidden;
+  border-right: var(--line);
+}
+
+.trip-carts {
+  position: absolute;
+  bottom: 3px;
+  transform: translateX(-50%);
+}
+
+.trip-carts svg {
+  display: block;
+}
+
+.trip h4 {
+  margin-top: 9px;
+}
+
+.trip .goods {
+  vertical-align: middle;
+}
+
+.trip p {
+  margin: 4px 0;
+}
+
+/* ---------------------------------------------------------------- what things fetch there */
+
+.prices {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-variant-numeric: tabular-nums;
+}
+
+.prices thead th {
+  padding: 0 2px 5px;
+  font-size: 0.8rem;
+  line-height: 1.1;
+  text-align: center;
+  vertical-align: top;
+}
+
+.prices thead th:first-child {
+  width: 28%;
+}
+
+.prices thead .vignette,
+.prices thead .badge {
+  display: block;
+  height: 36px;
+  margin: 0 auto 4px;
+}
+
+.prices thead .vignette {
+  border: var(--line);
+}
+
+.prices td {
+  padding: 3px 6px;
+  white-space: nowrap;
+  border-top: var(--dots);
+  border-left: 1.5px solid var(--rule);
+  text-align: right;
+  font-weight: 550;
+}
+
+.prices tbody th {
+  padding: 3px 0;
+  border-top: var(--dots);
+  font-weight: 600;
+  text-align: left;
+}
+
+.prices tbody .tip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-decoration: none;
+}
+
+.prices td .icon {
+  margin-right: 2px;
+}
+
+.prices td.take {
+  background: #dcebe0;
+}
+
+.prices td.bring {
+  background: #fbe6b4;
+}
+
+.price-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: 0.9rem;
+}
+
+.price-key span {
+  padding: 0 6px 1px;
+}
+
+.price-key .take {
+  background: #dcebe0;
+}
+
+.price-key .bring {
+  background: #fbe6b4;
+}
+
+/* ---------------------------------------------------------------- narrower */
+
+@media (min-width: 821px) and (max-width: 1080px), (max-width: 480px) {
+  .ware-line {
+    grid-template-columns: minmax(0, 1fr) 88px 46px 62px;
+  }
+
+  .ware-line .spark {
+    display: none;
+  }
+
+  .bargains li {
+    grid-template-columns: 28px minmax(0, 1fr) 100px;
+    gap: 8px;
+  }
+
+  .manifest-head,
+  .manifest li {
+    grid-template-columns: 26px minmax(0, 1fr) 94px 94px;
+    gap: 6px;
+  }
+
+  .manifest .stepper button {
+    width: 27px;
+  }
+
+  .manifest .stepper output {
+    min-width: 36px;
+    padding: 0 2px;
+  }
+}
+
+@media (min-width: 821px) and (max-width: 960px), (max-width: 480px) {
+  .prices thead th {
+    font-size: 0.7rem;
+  }
+
+  .prices thead :is(.vignette, .badge) {
+    height: 28px;
+  }
+
+  .prices tbody {
+    font-size: 0.9rem;
+  }
+
+  .prices tbody .tip {
+    gap: 4px;
+  }
+
+  .prices td {
+    padding-inline: 3px;
+  }
+
+  .places {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .trip-view {
+    grid-template-columns: minmax(0, 1fr) 90px;
+    height: 55px;
+  }
+}
+
+@media (max-width: 340px) {
+  .prices thead th {
+    font-size: 0.62rem;
+  }
+
+  .prices tbody {
+    font-size: 0.8rem;
+  }
+
+  .prices tbody .good {
+    width: 18px;
+    height: 18px;
+  }
+
+  .prices td {
+    padding-inline: 2px;
+  }
+
+  .prices td .icon {
+    width: 8px;
+    margin-right: 1px;
+  }
+
+  .guild > header {
+    gap: 3px;
+  }
+
+  .guild > header .bust {
+    zoom: 0.86;
+  }
+
+  .guild > header :is(h4, .tip) {
+    padding-inline: 4px;
+  }
+
+  .guild > header .stepper button {
+    width: 27px;
+  }
+
+  .guild > header .stepper output {
+    min-width: 26px;
+    padding: 0 4px;
+  }
+
+  .ware-line {
+    grid-template-columns: minmax(0, 1fr) 74px 42px 50px;
+    gap: 6px;
+    font-size: 0.93rem;
+  }
+
+  .manifest li {
+    grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .manifest li > span:nth-child(2) {
+    grid-column: 2 / -1;
+  }
+
+  .manifest li > :nth-child(3) {
+    grid-column: 2;
+  }
+}

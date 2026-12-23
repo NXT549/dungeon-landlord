@@ -72,6 +72,8 @@ export function Title() {
   const [name, setName] = useState(() => anyName());
   const [lease, setLease] = useState<LeaseId>('fair');
   const [error, setError] = useState('');
+  /** One that's been lost can be looked back at, but nobody minds if it's cleared away. */
+  const over = loaded?.state.over ?? null;
   const soon = useSoon(true);
 
   const go = (run: () => string | null | void): void => {
@@ -109,15 +111,15 @@ export function Title() {
           <p class="lid-ribbon">Lease an island. Buy it off the King.</p>
           {loaded && (
             <button type="button" class="btn btn-lid big" onClick={() => go(() => game.continueGame())}>
-              Continue
+              {over ? 'Look back' : 'Continue'}
               <small>
-                {loaded.state.name}, {lower(dateText(loaded.state.tick))}, {plural(loaded.state.settlers.length, 'settler')}
+                {loaded.state.name}, {lower(dateText(loaded.state.tick))}, {over === 'broke' ? 'taken back by the Crown' : over ? 'deserted' : plural(loaded.state.settlers.length, 'settler')}
               </small>
             </button>
           )}
           {faults.length > 0 && (
             <p class="error">
-              {faults[0]} {loaded && from > 0 && 'There’s an older copy, which Continue will open.'}
+              {faults[0]} {loaded && from > 0 && 'There’s an older copy, and that one opens.'}
             </p>
           )}
           {error && <p class="error">{error}</p>}
@@ -157,9 +159,9 @@ export function Title() {
             </fieldset>
             <button
               type="button"
-              class={`btn ${loaded ? 'btn-plain' : 'btn-gold'} big`}
+              class={`btn ${loaded && !over ? 'btn-plain' : 'btn-gold'} big`}
               onClick={() =>
-                loaded
+                loaded && !over
                   ? setUi({
                       confirm: {
                         title: 'Start a new colony?',

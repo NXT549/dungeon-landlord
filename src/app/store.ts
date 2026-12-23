@@ -2,8 +2,8 @@
  * What the player is looking at and in the middle of: page, picked building, building in hand, dialogs and notices.
  * None of it is saved, and none of it is game state.
  */
-import type { BuildGroup, BuildingId, GoodId } from '../data';
-import type { Page } from '../sim';
+import type { BuildGroup, BuildingId, GoodId, TownId } from '../data';
+import type { Page, TripPlan } from '../sim';
 
 export type ModalId = 'settings' | 'help' | 'question' | 'charter' | 'won' | 'over' | null;
 
@@ -41,8 +41,16 @@ export const ui = {
   trade: 'market' as 'market' | 'towns',
   crown: 'contracts' as 'contracts' | 'charters',
   accounts: 'books' as 'books' | 'charts' | 'loans',
+  /** How the profit and loss is cut up, how many days the charts go back, and whose prices are on them. */
+  books: 'seasons' as 'days' | 'seasons',
+  span: '48' as '24' | '48' | '96',
+  quote: { good: 'bread', town: 'merrowport' } as { good: GoodId; town: TownId },
   /** The good whose papers are out on the Trade page. */
   good: null as GoodId | null,
+  /** How many to buy or sell at a time. */
+  lot: '10' as '1' | '10' | '50' | 'most',
+  /** The caravan being planned, and the yard it would go from. */
+  trip: null as { yard: number; plan: TripPlan } | null,
   /** The building being placed. */
   placing: null as BuildingId | null,
   picked: null as Picked | null,
@@ -89,5 +97,5 @@ export const dropNotice = (id: number): void => setUi({ notices: ui.notices.filt
 export const tidyUi = (): void =>
   setUi({
     page: 'build', map: true, group: 'food', people: 'work', trade: 'market', crown: 'contracts', accounts: 'books',
-    good: null, placing: null, picked: null, modal: null, confirm: null, notices: [],
+    good: null, trip: null, placing: null, picked: null, modal: null, confirm: null, notices: [],
   });

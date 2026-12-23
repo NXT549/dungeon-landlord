@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 import type { game } from '../../src/app/game';
 import type * as store from '../../src/app/store';
+import { join, pay, write, type GameState, type Sim } from '../../src/sim';
+import { pack } from '../../src/sim/save';
+import { built, days, game as fresh, stock } from '../unit/helpers';
 
 declare global {
   interface Window {
@@ -19,11 +22,16 @@ export function watchConsole(page: Page): string[] {
 }
 
 /**
- * How far the page sticks out past the screen. A phone browser widens its layout to fit anything that
- * sticks out, so innerWidth grows with it; the visual viewport stays the size of the screen.
+ * How far the page sticks out past the screen, or anything in it past what it scrolls in. A phone browser widens its
+ * layout to fit anything that sticks out, so innerWidth grows with it; the visual viewport stays the size of the screen.
  */
 export const overflow = (page: Page): Promise<number> =>
-  page.evaluate(() => document.documentElement.scrollWidth - (window.visualViewport?.width ?? window.innerWidth));
+  page.evaluate(() =>
+    Math.max(
+      document.documentElement.scrollWidth - (window.visualViewport?.width ?? window.innerWidth),
+      ...[...document.querySelectorAll('.side-body, .modal-body')].map((el) => el.scrollWidth - el.clientWidth),
+    ),
+  );
 
 /** Fills in the lid of the box and starts. Everybody who tests gets the same island. */
 export async function begin(page: Page, name = 'Testwater'): Promise<void> {
@@ -34,6 +42,37 @@ export async function begin(page: Page, name = 'Testwater'): Promise<void> {
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(page.getByTestId('coin')).toHaveText('600');
 }
+
+/**
+ * Somewhere that's been going for two weeks: sixteen people, a square, a caravan yard, goods in the stores, marks in the
+ * treasury and a letter on the mat. It's made here rather than played for, so it doesn't matter to a test how long that
+ * would take.
+ */
+export function village(): Sim {
+  const sim = fresh();
+  for (const what of ['cottage', 'cottage', 'fishery', 'market', 'yard'] as const) built(sim, what).first = true;
+  join(sim, 16 - sim.s.settlers.length, 0);
+  stock(sim, { bread: 100, fish: 100, firewood: 100 });
+  sim.s.coming = null;
+  days(sim, 14);
+  // Whatever has happened since, this is what there is now.
+  Object.assign(sim.s, { events: [], coming: null, question: null, visit: null, contracts: [{ ...write(sim, true), good: 'timber', qty: 45 }] });
+  stock(sim, { bread: 60, fish: 40, timber: 40, firewood: 60, cloth: 40, wool: 30 });
+  pay(sim, 'market', 2000 - sim.s.coin);
+  sim.out.length = 0;
+  return sim;
+}
+
+/** Opens a game that was saved somewhere else, the way anybody coming back to one would. */
+export async function resume(page: Page, sim: Sim): Promise<void> {
+  await page.goto('./');
+  await page.evaluate((text) => localStorage.setItem('freehold.save', text), pack(sim.s, Date.now()));
+  await page.goto('./?debug=1');
+  await page.getByRole('button', { name: /Continue/ }).click();
+  await expect(page.getByTestId('coin')).toBeVisible();
+}
+
+export const turnTo = (page: Page, name: string): Promise<void> => page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name }).click();
 
 /** Lives through some days all at once. */
 export const skip = (page: Page, days: number): Promise<void> => page.evaluate((n) => window.freehold.game.skip(n), days);
@@ -46,3 +85,6 @@ export async function spot(page: Page, n = 0): Promise<[x: number, y: number]> {
   const box = (await page.locator('.marks [data-at]').nth(n).boundingBox())!;
   return [box.x + box.width / 2, box.y + box.height / 2];
 }
+
+/** The whole colony, to look things up in. */
+export const state = async (page: Page): Promise<GameState> => JSON.parse(await colony(page)) as GameState;

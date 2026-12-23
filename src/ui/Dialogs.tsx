@@ -8,12 +8,12 @@ import { unlockAudio } from '../audio/context';
 import { B, CHARTERS, EVENTS, LEASES } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { STEWARD } from '../render/art/cast';
+import { CharterPicture } from '../render/charters';
 import { charterFee, dayOf, inDays, lower, netWorth, num, plural, warTax, yearOf, type Sim } from '../sim';
 import { importCode } from '../sim/save';
 import { Bust } from './bits';
 import { act, eventBadge, eventText } from './control';
 import { Icon } from './Icon';
-import { Plot } from './pages/Build';
 import { dateText, whole } from './say';
 import { TABS } from './tabs';
 
@@ -159,10 +159,8 @@ function CharterDialog({ sim }: { sim: Sim }) {
   const next = CHARTERS[rank + 1];
   return (
     <Modal title={c.name} badge="crown" onClose={shut}>
-      <div class="asked">
-        <span class="hall-pic">
-          <Plot what="hall" on="meadow" level={Math.min(3, rank + 1)} />
-        </span>
+      <div class="asked pictured">
+        <CharterPicture rank={rank} />
         <div>
           <p class="big-said">{c.text}</p>
           <p>{name} can now have:</p>
@@ -192,10 +190,11 @@ function CharterDialog({ sim }: { sim: Sim }) {
 
 const Score = ({ sim }: { sim: Sim }) => {
   const { s } = sim;
+  const [years, days] = [yearOf(s.tick) - 1, dayOf(s.tick) % (B.DAYS * 4)];
   const made = Object.entries(s.count).reduce((n, [k, v]) => (k.startsWith('made.') ? n + v : n), 0);
   const rows: [string, string][] = [
     ['Lease', LEASES[s.lease].name],
-    ['Time taken', `${plural(yearOf(s.tick) - 1, 'year')} and ${plural(dayOf(s.tick) % (B.DAYS * 4), 'day')}`],
+    ['Time taken', [years && plural(years, 'year'), days && plural(days, 'day')].filter(Boolean).join(' and ') || 'No time at all'],
     ['Settlers', num(s.settlers.length)],
     ['Buildings', num(s.buildings.filter((b) => b.level > 0).length)],
     ['What it’s all worth', `${whole(netWorth(sim))} marks`],
@@ -227,10 +226,8 @@ function WonDialog({ sim }: { sim: Sim }) {
   const prince = sim.s.won?.how === 'prince';
   return (
     <Modal title={prince ? 'A Merchant Prince' : 'The freehold is yours'} badge={prince ? 'ring' : 'key'} onClose={shut} wide>
-      <div class="asked">
-        <span class="hall-pic">
-          <Plot what="hall" on="meadow" level={3} />
-        </span>
+      <div class="asked pictured">
+        <CharterPicture rank={CHARTERS.length - 1} />
         <p class="big-said">
           {prince
             ? `${sim.s.name} is worth more than the Crown is, which the Crown has noticed. You’re to be called a Merchant Prince. There’s a hat.`

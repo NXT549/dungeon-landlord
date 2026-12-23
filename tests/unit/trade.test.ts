@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { B, GOODS, TOWNS, type Bundle, type TownId } from '../../src/data';
+import { B, GOODS, TOWNS, TOWN_IDS, type Bundle, type TownId } from '../../src/data';
 import {
-  buyCost, canGive, canSend, cartRoom, danger, dispatch, duty, hours, loadsOf, priceOf, quote, roadCost, roadDays, saleValue, send, shareOut, step, visitAsks, visitPays,
+  buyCost, canGive, canSend, cartRoom, danger, dispatch, duty, entries, hours, loadsOf, priceOf, quote, reserve, roadCost, roadDays, saleValue, send, shareOut, step,
+  suggest, visitAsks, visitPays, write,
   type Building, type Sim, type TripPlan,
 } from '../../src/sim';
 import { built, days, game, ok, stock, until, why } from './helpers';
@@ -173,6 +174,43 @@ describe('a caravan', () => {
     expect(duty(sim, 'ashby')).toBeCloseTo(B.DUTY - B.GOODWILL_START * B.GOODWILL_DUTY);
     sim.s.goodwill.ashby = 100;
     expect(duty(sim, 'ashby')).toBeCloseTo(0.02);
+  });
+});
+
+describe('having the carts loaded for you', () => {
+  it('takes what gains by the journey, and no more than there’s room and money for', () => {
+    const { sim, y } = yard();
+    stock(sim, { cloth: 40, bread: 90, stone: 50, fish: 60, wool: 30, tools: 12 });
+    for (const town of TOWN_IDS) {
+      const { load, buy } = suggest(sim, y, town, 100);
+      const plan = trip(town, load, { buy, purse: 100, guards: false });
+      expect(why(canSend(sim, y, plan)), town).toBe('');
+      expect(entries(load).length, town).toBeGreaterThan(0);
+      for (const [g, n] of [...entries(load), ...entries(buy)]) expect(Number.isInteger(n) && n > 0, `${n} ${g}`).toBe(true);
+      // Nobody carries something there to carry the same thing back.
+      for (const [g] of entries(load)) expect(buy[g], `${g}, both ways, at ${town}`).toBeUndefined();
+      const q = quote(sim, plan);
+      for (const x of q.purchases) expect(x.qty, `${x.good} at ${town}`).toBe(buy[x.good]);
+      expect(q.profit + q.road, town).toBeGreaterThan(0);
+    }
+  });
+
+  it('leaves behind what you’ve told the storekeeper to keep, and what you’ve promised', () => {
+    const { sim, y } = yard();
+    sim.s.orders = {};
+    stock(sim, { cloth: 40 });
+    expect(suggest(sim, y, 'merrowport', 0).load.cloth).toBeGreaterThan(15);
+    ok(sim, { t: 'order', good: 'cloth', order: { keep: 20, sell: true, buy: false } });
+    expect(reserve(sim, 'cloth')).toBe(20);
+    sim.s.contracts = [{ ...write(sim), good: 'cloth', qty: 25, done: 13, signed: true }];
+    expect(reserve(sim, 'cloth')).toBe(32);
+    expect(suggest(sim, y, 'merrowport', 0).load.cloth).toBeLessThanOrEqual(8);
+  });
+
+  it('sends nobody anywhere for nothing', () => {
+    const { sim, y } = yard();
+    for (const g of entries(sim.s.stock)) stock(sim, { [g[0]]: 0 });
+    expect(suggest(sim, y, 'ashby', 0)).toEqual({ load: {}, buy: {} });
   });
 });
 

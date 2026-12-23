@@ -15,7 +15,11 @@ A new game, Freehold, is replacing Dungeon Landlord on a branch. Entries for it 
 - An island to play on: a board of 120 hexes that turns with the seasons, a drawing for each building at each size,
   settlers walking to work, and pencil marks that say what a building would make on every hex it could go on. Pages for
   building and for people, files on everything you can press, and a lid for the box. (2026-12-22)
-- Browser tests that play the core loop with a mouse, a finger and a keyboard, and open a damaged save. (2026-12-22)
+- The market, the towns, the Crown and the accounts: prices with their histories, standing orders, stalls and tolls,
+  caravans that can be loaded for you, letters to sign, charters to petition for, books by day and by season, a balance
+  sheet, charts and three lenders. A picture for every town and every charter. (2026-12-23)
+- Browser tests that play the core loop with a mouse, a finger and a keyboard, trade, borrow, keep a contract, win, lose
+  and open a damaged save. (2026-12-23)
 - `npm run sim`, a bot that plays whole games and prints how they went, and soak tests that check every number in years
   of play, idle and active. (2026-12-22)
 - `npm run docs` writes the tables in DESIGN.md from `src/data`, and a unit test fails when they're out of date.

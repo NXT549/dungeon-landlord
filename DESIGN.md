@@ -12,7 +12,7 @@ date. The formulas are kept by hand, so where they and `src/sim` disagree, the c
 - [x] 1. Scaffold and legacy cleanup: old game out, an empty shell boots, every check is clean
 - [x] 2. Headless simulation: clock, chains, markets, treasury, loans, caravans, contracts, events, saves, soak tests
 - [x] 3. Playable world: board, placement, construction, jobs, needs
-- [ ] 4. Interface: market, trade, contracts, loans, ledger, charts, alerts
+- [x] 4. Interface: market, trade, contracts, loans, ledger, charts, alerts
 - [ ] 5. Balance, cleanup, docs
 
 ## Pillars
@@ -401,6 +401,31 @@ workplaces, full stores, homeless settlers, people who can't pay for supper, dea
 opens the page that fixes it. Every number with parts has a tooltip built from the same lines the rule used, so the two
 can't disagree.
 
+## Interface
+
+The clock, the treasury and four figures (food, fuel, beds, mood) run along the top. The board fills the left, with
+alerts in its corner. The ledger is on the right, five pages of it, or a file on whatever was last pressed. At 820 px
+and under, the board is a sixth tab and files come up from the bottom.
+
+| Page | What's on it |
+|---|---|
+| Build | Every building, in groups: what it costs, what it needs, and why not if it can't be had |
+| People | Hands at each workplace, who goes first, wages, rent and provisions; everybody's file and job |
+| Trade | The market: stock, pace, price and a month of its history for each good, buying, selling, standing orders, stalls, tolls. Towns: prices up the road, loading a caravan, where it's got to |
+| Crown | Letters and contracts, standing, dues, gifts, the next charter and the other way to win |
+| Accounts | Profit and loss by day or season, seasons side by side, the balance sheet, five charts, three lenders |
+
+- **Building.** Pick a building and the board is pencilled with what it would make on every hex it could go on. A click
+  puts it there; a tap shows it first and a button confirms.
+- **Files.** Press a building, a hex or a settler for everything about them, and everything you can do to them.
+- **Tickets.** Anything that costs or pays marks is a ticket with the sum on it. It's tomato red when it can be had now,
+  and otherwise says why not when it's pressed.
+- **Charts** are drawn from the histories in the save. One axis each, never more than two lines, told apart by a key as
+  well as a colour (`#00809c` and `#c93a22`, checked for colour blindness). A finger, a mouse or the arrow keys read any
+  day, and the same figures are in a table underneath.
+- **Keys.** Space pauses; 1, 2 and 3 set the speed; B, P, T, C and A turn to a page; ? explains; Escape puts away.
+  On the board the arrows move a cursor, Enter presses, and + − 0 zoom.
+
 ## Saves
 
 Browser storage under `freehold.`: `save`, `save.backup` (every five minutes) and `settings`. A save is an envelope
@@ -435,5 +460,12 @@ neither read nor deleted.
 12. **Tables in this file are generated,** because the balance pass was going to change half of them.
 13. **Work stays on `claude/laughing-brown-70vr1j`,** the branch this session was given, instead of a new
     `feat/` one. It isn't `main`, which publishes to players on every push.
+
+14. **The steward can load a caravan,** a few loads at a time, by whatever gains most over staying at home. The interface
+    and the balance bot use the same rule, so the button is as good as the bot, and a player who thinks ahead can
+    still beat it: it only knows today's prices.
+15. **Charts share two inks.** More lines on one plot would need a legend to be readable, so a good is compared with
+    one town at a time.
+16. **A lost colony can be looked back at,** and its backup opened, but it doesn't stand in the way of a new one.
 
 **Sub-agents consulted:** none so far, of at most four.

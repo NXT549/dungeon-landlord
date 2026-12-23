@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { B, GOOD_IDS, LENDERS } from '../../src/data';
 import {
-  HEADING_IDS, canBorrow, closeDay, collect, creditLimit, debt, dispatch, interest, netWorth, offer, pay, priceOf, profit, step, total, upkeepOf,
+  HEADING_IDS, canBorrow, closeDay, collect, creditLimit, debt, dispatch, grown, interest, netWorth, offer, pay, priceOf, profit, step, total, upkeepOf,
   type Book, type Sim,
 } from '../../src/sim';
 import { built, days, game, ok, stock, why } from './helpers';
@@ -89,6 +89,16 @@ describe('a loan', () => {
     expect(profit(sim.s.ledger.today)).toBeCloseTo(400 - debt(sim), 6);
   });
 
+  it('can be told what it will come to, and comes to it', () => {
+    const sim = quiet();
+    const { rate, term } = LENDERS.abbey;
+    ok(sim, { t: 'borrow', lender: 'abbey', amount: 300 });
+    const end = grown(sim, rate, 300, term * B.DAYS);
+    expect(end).toBeCloseTo(300 * (1 + rate) ** term, 6);
+    for (let d = 0; d < term * B.DAYS; d++) interest(sim);
+    expect(debt(sim)).toBeCloseTo(end, 6);
+  });
+
   it('is cheaper with clerks to argue about it', () => {
     const sim = game();
     ok(sim, { t: 'borrow', lender: 'abbey', amount: 300 });
@@ -104,12 +114,12 @@ describe('a loan', () => {
     sim.s.rank = 1;
     const say = (amount: number, id: 'abbey' | 'bardolf' | 'goldsmiths' = 'abbey'): string => why(canBorrow(sim, id, amount));
     expect(say(5000)).toMatch(/go up to 400/);
-    expect(say(100, 'goldsmiths')).toMatch(/only lend to|counting house/);
+    expect(say(100, 'goldsmiths')).toMatch(/only lend to places with a market charter/);
     expect(say(NaN)).toMatch(/parchment/);
     expect(say(-50)).toMatch(/parchment/);
     expect(creditLimit(sim)).toBeCloseTo(Math.max(B.CREDIT_MIN, netWorth(sim) / 2));
     ok(sim, { t: 'borrow', lender: 'abbey', amount: offer(sim, 'abbey') });
-    expect(say(50)).toMatch(/still owe The Abbey/);
+    expect(say(50)).toMatch(/still owe the Abbey/);
     expect(offer(sim, 'bardolf')).toBeLessThanOrEqual(creditLimit(sim) - debt(sim));
     expect(why(dispatch(sim, { t: 'borrow', lender: 'bardolf', amount: Math.ceil(creditLimit(sim) - debt(sim)) + 10 }))).toMatch(/more than half/);
   });

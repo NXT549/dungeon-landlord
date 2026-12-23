@@ -2,6 +2,7 @@
 import { B, GOOD_LIST, TERRAINS, type GoodId } from '../data';
 import { entries } from './core';
 import { spentOn } from './build';
+import { percent } from './format';
 import { priceOf } from './market';
 import { mood } from './people';
 import type { Book, Flow, Heading, Line, Sim } from './types';
@@ -46,13 +47,13 @@ export function netWorth(sim: Sim, lines?: Line[]): number {
     if (Math.abs(n) >= 0.5) lines?.push({ text, add: n });
   };
   const worth = (g: GoodId, n: number): number => n * priceOf(sim, 'home', g);
-  add('Treasury', s.coin);
-  add('Goods in the stores', GOOD_LIST.reduce((n, g) => n + worth(g.id, s.stock[g.id]), 0));
-  add('Caravans', s.caravans.reduce((n, c) => n + c.coin + entries(c.load).reduce((m, [g, q]) => m + worth(g, q), 0), 0));
-  add('Buildings', s.buildings.reduce((n, b) => n + spentOn(b), 0) * B.BUILDING_WORTH);
+  add(s.coin < 0 ? 'The overdraft' : 'Treasury', s.coin);
+  add('Goods in the stores, at today’s prices', GOOD_LIST.reduce((n, g) => n + worth(g.id, s.stock[g.id]), 0));
+  add('Caravans, and what’s on them', s.caravans.reduce((n, c) => n + c.coin + entries(c.load).reduce((m, [g, q]) => m + worth(g, q), 0), 0));
+  add(`Buildings, at ${percent(B.BUILDING_WORTH)} of cost`, s.buildings.reduce((n, b) => n + spentOn(b), 0) * B.BUILDING_WORTH);
   const deeds = s.land.reduce((n, tile) => n + (tile.own ? B.DEED * TERRAINS[tile.t].deed : 0), 0);
-  add('Deeds', deeds * B.LAND_WORTH);
-  add('Loans', -s.loans.reduce((n, l) => n + l.owed, 0));
+  add(`Deeds, at ${percent(B.LAND_WORTH)} of cost`, deeds * B.LAND_WORTH);
+  add('Loans, with the interest so far', -s.loans.reduce((n, l) => n + l.owed, 0));
   return sum;
 }
 

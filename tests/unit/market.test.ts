@@ -69,6 +69,15 @@ describe('a trade', () => {
     expect(priceOf(sim, 'home', 'timber')).toBeCloseTo(before, 6);
   });
 
+  it('can say what the next one will fetch before the first is sold', () => {
+    const sim = game();
+    stock(sim, { timber: 60 });
+    const [after, before] = [priceOf(sim, 'home', 'timber', 30), priceOf(sim, 'home', 'timber')];
+    ok(sim, { t: 'sell', good: 'timber', qty: 30 });
+    expect(priceOf(sim, 'home', 'timber')).toBeCloseTo(after, 9);
+    expect(priceOf(sim, 'home', 'timber', -30)).toBeCloseTo(before, 9);
+  });
+
   it('always loses money there and back again', () => {
     const sim = game();
     const coin = sim.s.coin;

@@ -1,8 +1,8 @@
 /** Other people's money. */
-import { B, GOOD_LIST, LENDERS, type LenderId } from '../data';
+import { B, CHARTERS, GOOD_LIST, LENDERS, type LenderId } from '../data';
 import { OK, file, hours, no, pay, take } from './core';
 import { standing } from './crown';
-import { num } from './format';
+import { lower, num, the } from './format';
 import { netWorth } from './ledger';
 import { bring, canTake, hasClerks, priceOf } from './market';
 import type { Loan, Result, Sim } from './types';
@@ -11,7 +11,10 @@ export const debt = (sim: Sim): number => sim.s.loans.reduce((n, l) => n + l.owe
 /** The most anybody will let you owe, all told. */
 export const creditLimit = (sim: Sim): number => Math.max(B.CREDIT_MIN, netWorth(sim) * B.CREDIT);
 /** A season's interest from a lender. Clerks get you a better one. */
-export const rateFrom = (sim: Sim, id: LenderId): number => LENDERS[id].rate * (hasClerks(sim) ? B.COUNTING_RATE : 1);
+export const rateFrom = (sim: Sim, id: LenderId): number => rateOn(sim, LENDERS[id].rate);
+const rateOn = (sim: Sim, rate: number): number => rate * (hasClerks(sim) ? B.COUNTING_RATE : 1);
+/** What a debt grows to in so many days if nobody touches it. It's added to every midnight, interest and all. */
+export const grown = (sim: Sim, rate: number, owed: number, days: number): number => owed * (1 + rateOn(sim, rate)) ** (days / B.DAYS);
 
 /** The most this lender would give you today. */
 export function offer(sim: Sim, id: LenderId): number {
@@ -23,9 +26,9 @@ export function canBorrow(sim: Sim, id: LenderId, amount: number): Result {
   const { s } = sim;
   const lender = LENDERS[id];
   if (s.tick < s.blacklist) return no('You’ve defaulted. Nobody will lend to you for a while.');
-  if (lender.rank > s.rank) return no(`${lender.name} only lend to villages.`);
+  if (lender.rank > s.rank) return no(`${lender.name} only lend to places with a ${lower(CHARTERS[lender.rank]!.name)}.`);
   if (lender.needs === 'counting' && !hasClerks(sim)) return no(`${lender.name} want to see a counting house with somebody in it.`);
-  if (s.loans.some((l) => l.lender === id)) return no(`You still owe ${lender.name} for the last one.`);
+  if (s.loans.some((l) => l.lender === id)) return no(`You still owe ${the(lender.name)} for the last one.`);
   if (!(amount >= 10)) return no('It isn’t worth the parchment.');
   if (amount > lender.upTo) return no(`${lender.name} go up to ${num(lender.upTo)} marks.`);
   if (debt(sim) + amount > creditLimit(sim)) return no('That’s more than half of what the colony is worth.');
@@ -64,9 +67,8 @@ function settle(sim: Sim, l: Loan): void {
 /** Midnight: a day's interest on what you owe, and on being overdrawn. */
 export function interest(sim: Sim): void {
   const { s } = sim;
-  const better = hasClerks(sim) ? B.COUNTING_RATE : 1;
   for (const l of s.loans) {
-    const more = l.owed * ((1 + l.rate * better) ** (1 / B.DAYS) - 1);
+    const more = grown(sim, l.rate, l.owed, 1) - l.owed;
     l.owed += more;
     // You owe it, but you haven't paid it yet.
     file(sim, 'interest', -more);

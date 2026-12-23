@@ -7,7 +7,7 @@ import { configureMusic, setMood } from '../audio/music';
 import { configureSound, play } from '../audio/sfx';
 import { BUILDINGS, CHARTERS, EVENTS, GOODS, LENDERS, PATRONS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
 import type { BadgeName } from '../render/art/Badge';
-import { alerts, lower, num, plural, seasonOf, type Action, type Result, type SimEvent } from '../sim';
+import { alerts, lower, num, plural, seasonOf, the, type Action, type Result, type SimEvent } from '../sim';
 import { bundle } from './say';
 import { TABS } from './tabs';
 
@@ -132,7 +132,7 @@ function tell(e: SimEvent): void {
       return play(e.robbed ? 'alarm' : 'coin');
     }
     case 'offer':
-      notice('news', 'letter', `A letter from ${lower(PATRONS[e.patron].name)}`, 'There’s a contract in it.', 7, 'crown');
+      notice('news', 'letter', `A letter from ${the(PATRONS[e.patron].name)}`, 'There’s a contract in it.', 7, 'crown');
       return play('arrive');
     case 'kept':
       notice('good', 'medal', 'Contract filled', `${PATRONS[e.patron].name} paid ${num(Math.round(e.reward))} marks, and you’ve gained ${e.standing} standing.`, 7, 'crown');
@@ -150,7 +150,7 @@ function tell(e: SimEvent): void {
     case 'eventOver':
       return notice('news', eventBadge(e.id), `Over: ${lower(EVENTS[e.id].name)}`, 'Things are as usual, whatever that was.', 5);
     case 'borrowed':
-      notice('news', 'coin', `${num(Math.round(e.amount))} marks from ${lower(LENDERS[e.lender].name)}`, 'It’s in the treasury. It isn’t yours.', 5, 'accounts');
+      notice('news', 'coin', `${num(Math.round(e.amount))} marks from ${the(LENDERS[e.lender].name)}`, 'It’s in the treasury. It isn’t yours.', 5, 'accounts');
       return play('coin');
     case 'repaid':
       notice('good', 'coin', 'Loan paid off', `${LENDERS[e.lender].name} wish you well, and would lend again.`, 6, 'accounts');

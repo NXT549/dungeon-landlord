@@ -43,10 +43,10 @@ const trade = (sim: Sim, m: MarketId, g: GoodId): Trade => sim.s.markets[m][g];
 /** What a good costs there when the market is neither short nor full. */
 export const usualPrice = (m: MarketId, g: GoodId): number => GOODS[g].price * (m === 'home' ? 1 : (TOWNS[m].bias[g] ?? 1));
 
-/** The going rate, between what merchants pay and what they ask. */
-export function priceOf(sim: Sim, m: MarketId, g: GoodId): number {
+/** The going rate, between what merchants pay and what they ask, or what it would be with `more` in hand. */
+export function priceOf(sim: Sim, m: MarketId, g: GoodId, more = 0): number {
   const t = trade(sim, m, g);
-  return usualPrice(m, g) * dearness(t.s, usualStock(t), GOODS[g].elasticity);
+  return usualPrice(m, g) * dearness(t.s + more, usualStock(t), GOODS[g].elasticity);
 }
 
 /** The most they'll take, and the most they'll part with. */
