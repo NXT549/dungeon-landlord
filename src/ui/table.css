@@ -293,6 +293,15 @@
   box-shadow: none;
 }
 
+/* So that whatever the bar is over can be brought out from under it. */
+.placing .map-scroll {
+  padding-bottom: 116px;
+}
+
+.phone .placing .map-scroll {
+  padding-bottom: 230px;
+}
+
 /* The board, which is drawn once, and over it whatever is moving about. */
 .map-stage {
   position: relative;

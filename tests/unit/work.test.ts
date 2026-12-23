@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { B, BUILDINGS, GOODS, type BuildingId } from '../../src/data';
 import {
-  NEXT, atWork, buildHour, canBuyDeed, canImprove, count, dispatch, forecast, haul, idle, output, paceOf, places, rate, raise, refresh, shareOut, siting, snag,
-  vacancies, wearOut, workHour, type Building, type Sim,
+  NEXT, atWork, buildHour, canBuyDeed, canImprove, count, dispatch, fits, forecast, haul, idle, output, paceOf, places, rate, raise, refresh, shareOut, siting, snag,
+  toward, vacancies, wearOut, workHour, type Building, type Sim,
 } from '../../src/sim';
 import { built, days, game, ok, stock, why } from './helpers';
 
@@ -267,7 +267,8 @@ describe('a building site', () => {
     const find = (t: string, own = true): number => sim.s.land.findIndex((x, i) => x.t === t && x.own === own && !sim.plan.at[i]);
     const say = (what: BuildingId, at: number): string => why(dispatch(sim, { t: 'place', what, at }));
     expect(say('cottage', find('water', false))).toMatch(/water/);
-    expect(say('cottage', find('meadow', false))).toMatch(/Buy the deed/);
+    expect(say('cottage', find('meadow', false))).toMatch(/isn’t in your lease/);
+    expect(say('quarry', find('meadow', false))).toMatch(/goes on hills/);
     expect(say('cottage', find('forest'))).toMatch(/clear it/);
     expect(say('quarry', find('meadow'))).toMatch(/goes on hills/);
     expect(say('cottage', sim.s.buildings[0]!.at)).toMatch(/already there/);
@@ -305,6 +306,24 @@ describe('land', () => {
     expect(first).toBe(B.DEED);
     expect(buy()).toBeGreaterThan(first);
     expect(sim.plan.parcels).toBe(B.LEASED + 2);
+  });
+
+  it('that would do can be a deed or two away, and the way there is the shortest', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      const sim = game(seed);
+      sim.s.coin = 1e6;
+      const room = (): boolean => sim.s.land.some((_, at) => fits(sim, 'mine', at).ok);
+      for (let left = toward(sim, 'mine')!.deeds; left > 0; left--) {
+        const next = toward(sim, 'mine')!;
+        expect(next.deeds).toBe(left);
+        expect(room()).toBe(false);
+        ok(sim, { t: 'deed', at: next.at });
+      }
+      expect(room()).toBe(true);
+    }
+    const flat = game();
+    for (const tile of flat.s.land) if (tile.t === 'mountain') tile.t = 'hills';
+    expect(toward(flat, 'mine')).toBeNull();
   });
 
   it('can be cleared, once', () => {

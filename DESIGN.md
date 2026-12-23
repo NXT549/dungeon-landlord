@@ -417,14 +417,15 @@ and under, the board is a sixth tab and files come up from the bottom.
 
 | Page | What's on it |
 |---|---|
-| Build | Every building, in groups: what it costs, what it needs, and why not if it can't be had |
-| People | Hands at each workplace, who goes first, wages, rent and provisions; everybody's file and job |
+| Build | Every building, in groups: what it costs, what it clears in a day, what it needs, and why not if it can't be had |
+| People | Hands at each workplace, what each one clears, who goes first, wages, rent and provisions; everybody's file and job |
 | Trade | The market: stock, pace, price and a month of its history for each good, buying, selling, standing orders, stalls, tolls. Towns: prices up the road, loading a caravan, where it's got to |
 | Crown | Letters and contracts, standing, dues, gifts, the next charter and the other way to win |
 | Accounts | Profit and loss by day or season, seasons side by side, the balance sheet, five charts, three lenders |
 
 - **Building.** Pick a building and the board is pencilled with what it would make on every hex it could go on. A click
-  puts it there; a tap shows it first and a button confirms.
+  puts it there; a tap shows it first and a button confirms. If nothing in the lease will take one, the board shows the
+  ground that would, what each deed costs, and which to buy first to get there.
 - **Files.** Press a building, a hex or a settler for everything about them, and everything you can do to them.
 - **Tickets.** Anything that costs or pays marks is a ticket with the sum on it. It's tomato red when it can be had now,
   and otherwise says why not when it's pressed.
@@ -442,7 +443,7 @@ how many games, how many years, which lease, and who plays.
 | Who | Peppercorn | Fair | Hard |
 |---|---|---|---|
 | `bot`, somebody who can play: 12 games of 9 years | All 12 buy the freehold, in year 4 to 7 | All 12, in year 5 to 7 | All 12, in year 6 to 9 |
-| `steward`, somebody who only does what the list says: 12 games of 8 years | All 12 reach a borough and 10 buy the freehold | All 12, and 8 | All 12, and none yet |
+| `steward`, somebody who only does what the list says: 12 games of 8 years | All 12 buy the freehold, in year 6 or 7 | 10 do, in year 6 to 8, and the other 2 have a borough | All 12 have a borough, and none the freehold yet |
 | `nobody`: 8 games of 6 years | Deserted in year 2 or 3 | Deserted in year 1 to 3 | Deserted, or broke, in year 1 or 2 |
 
 - **The opening.** There's food for 12 days, and nobody leaves before the 14th even if nothing is done. Somebody following

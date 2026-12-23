@@ -8,7 +8,7 @@ import { FOOT } from '../../render/board/geometry';
 import { Tile } from '../../render/board/Ground';
 import { Works } from '../../render/board/buildings';
 import { still } from '../../render/still';
-import { allowed, afford, entries, forecast, listed, lower, num, plural, priceToBuild, short, starter, type Sim } from '../../sim';
+import { allowed, afford, entries, fits, forecast, listed, lower, num, plural, priceToBuild, short, starter, type Sim } from '../../sim';
 import { Amount, Clears, Cost } from '../bits';
 import { Icon } from '../Icon';
 import { a, bundle, tenth } from '../say';
@@ -109,6 +109,7 @@ function Deed({ sim, d }: { sim: Sim; d: BuildingDef }) {
   const can = may.ok && afford(sim, price.marks, price.goods).ok;
   const have = sim.s.buildings.filter((b) => b.what === d.id).length;
   const on = ui.placing === d.id;
+  const room = sim.s.land.some((_, at) => fits(sim, d.id, at).ok);
   const choose = (): void => setUi({ placing: on ? null : d.id, picked: null, map: true });
   return (
     <article class={`deed ${may.ok ? '' : 'locked'} ${on ? 'chosen' : ''}`} style={{ '--c': bandOf(d.group) }}>
@@ -125,7 +126,14 @@ function Deed({ sim, d }: { sim: Sim; d: BuildingDef }) {
           <Tip tip="Marks a day for as long as it stands, whether or not anybody turns up.">{d.upkeep} upkeep</Tip>
           {d.hands > 0 && <Tip tip={`It has work for ${plural(d.hands, 'settler')}, at the usual wage.`}>{plural(d.hands, 'hand')}</Tip>}
           <Tip tip={`Days to put up with one crew. Up to ${B.HELPERS} settlers with nothing else to do will help.`}>{plural(d.crew, 'day')} to build</Tip>
-          <span>{ground(d)}</span>
+          <span>
+            {ground(d)}
+            {may.ok && !room && (
+              <>
+                . <b class="wont">Nothing on your land will do yet.</b>
+              </>
+            )}
+          </span>
         </small>
       </div>
       {may.ok ? (

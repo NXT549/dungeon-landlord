@@ -22,6 +22,8 @@ A new game, Freehold, is replacing Dungeon Landlord on a branch. Entries for it 
   treasury won't last the season. (2026-12-23)
 - A steward's list that wins the game if you do nothing else, and a player for the balance tool who does exactly that:
   `npm run sim -- 12 8 fair steward`. (2026-12-23)
+- Placing a building that nothing on your land will take shows where one could go, what the deeds cost and which to buy
+  first. On a phone the board scrolls clear of the bar, so nothing's hidden under it. (2026-12-23)
 - Browser tests that play the core loop with a mouse, a finger and a keyboard, trade, borrow, keep a contract, win, lose
   and open a damaged save. (2026-12-23)
 - `npm run sim`, a bot that plays whole games and prints how they went, and soak tests that check every number in years

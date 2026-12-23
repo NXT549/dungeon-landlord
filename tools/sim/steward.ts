@@ -5,7 +5,7 @@
  */
 import { BUILDINGS, CHARTERS, GOALS, GOODS, GOOD_LIST, type BuildingId, type GoodId } from '../../src/data';
 import {
-  alerts, allowed, beds, canBuyDeed, canImprove, canPetition, dispatch, flood, freeBeds, hasSquare, offers, signed, vacancies, type Sim,
+  alerts, allowed, beds, canImprove, canPetition, dispatch, freeBeds, hasSquare, offers, signed, toward, vacancies, type Sim,
 } from '../../src/sim';
 import { bestFor, caravans, has, plot, put } from './bot';
 
@@ -17,20 +17,20 @@ const CHAIN: Partial<Record<GoodId, readonly BuildingId[]>> = {
 const TRADES: readonly BuildingId[] = ['farm', 'woodcutter', 'fishery', 'mill', 'bakery', 'sheepfold', 'weaver', 'brewhouse', 'mine', 'smithy', 'quarry'];
 const taught = (sim: Sim, goal: string): boolean => sim.s.goal >= GOALS.findIndex((g) => g.id === goal);
 
-/** Buys towards the nearest ground that would take one. A mountain can be a deed or two away, as the list says. */
-function toward(sim: Sim, what: BuildingId): void {
-  const { land } = sim.s;
-  const would = land.flatMap((tile, at) => (!tile.own && BUILDINGS[what].terrain.includes(tile.t) ? [at] : []));
-  const far = flood(would, (at) => land[at]!.t !== 'water');
-  const [at] = land.map((_, i) => i).filter((i) => canBuyDeed(sim, i).ok).sort((a, b) => far[a]! - far[b]!);
-  if (at !== undefined) dispatch(sim, { t: 'deed', at });
+/** Buys the hex with the star on it. A mountain can be a deed or two away, as the list says. */
+function buyTowards(sim: Sim, what: BuildingId): void {
+  const next = toward(sim, what);
+  if (next) dispatch(sim, { t: 'deed', at: next.at });
 }
+
+/** Whether there's anywhere left for one, bought or not. An island has only so much shore. */
+const possible = (sim: Sim, what: BuildingId): boolean => plot(sim, what) !== undefined || toward(sim, what) !== null;
 
 function raise(sim: Sim, what: BuildingId): void {
   // One thing at a time.
   if (sim.s.buildings.some((b) => b.level === 0)) return;
   const at = BUILDINGS[what].recipes ? bestFor(sim, what) : plot(sim, what);
-  if (at === undefined && taught(sim, 'land')) toward(sim, what);
+  if (at === undefined && taught(sim, 'land')) buyTowards(sim, what);
   put(sim, what, at, 0);
 }
 
@@ -46,8 +46,8 @@ function list(sim: Sim): void {
     // Nobody takes on more people when they've just been told they're losing money, or when there are enough already.
     else if (alerts(sim).some((a) => a.id === 'losing' || a.id === 'broke') || sim.s.settlers.length >= CHARTERS[next.rank]!.settlers) return;
     else if (beds(sim) < sim.s.settlers.length + 3) raise(sim, 'cottage');
-    else if (vacancies(sim) === 0) raise(sim, TRADES.filter((what) => allowed(sim, what).ok).sort((a, b) => has(sim, a) - has(sim, b))[0]!);
-  } else if ('count' in next && next.count === 'deeds') toward(sim, 'cottage');
+    else if (vacancies(sim) === 0) raise(sim, TRADES.filter((what) => allowed(sim, what).ok && possible(sim, what)).sort((a, b) => has(sim, a) - has(sim, b))[0]!);
+  } else if ('count' in next && next.count === 'deeds') buyTowards(sim, 'cottage');
   else if ('count' in next && next.count === 'improved') {
     const first = sim.s.buildings.find((b) => canImprove(sim, b).ok);
     if (first) dispatch(sim, { t: 'improve', id: first.id });

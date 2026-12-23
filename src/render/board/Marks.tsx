@@ -12,9 +12,19 @@ import { chartOf } from './Sea';
 const RING = tile(1.6);
 const INNER = tile(4.4);
 
-/** A figure on a plate, with its good beside it. The best ones are on mustard, and have a star. */
-const Plate = ({ x, y, show, good, best }: { x: number; y: number; show: string; good?: GoodId; best: boolean }) => {
-  const icon = good ? 14 : 0;
+const CoinMark = ({ x, y }: { x: number; y: number }) => (
+  <g transform={`translate(${x} ${y})`}>
+    <circle r="6.4" fill={C.ink} />
+    <circle r="5.4" fill={C.yellow} />
+    <path d="M1.4-5.2a5.4 5.4 0 0 1 0 10.4q2.6-5.2 0-10.4z" fill="#c98d1b" />
+    <circle r="3.8" fill="none" stroke="#8a5a05" stroke-width="0.6" />
+    <path d="M-.8-2.4H.8v4.8H-.8z" fill={C.ink} />
+  </g>
+);
+
+/** A figure on a plate, with its good beside it, or a coin if it's a price. The best ones are on mustard, and have a star. */
+const Plate = ({ x, y, show, good, price = false, best }: { x: number; y: number; show: string; good?: GoodId; price?: boolean; best: boolean }) => {
+  const icon = good || price ? 14 : 0;
   const star = best ? 10 : 0;
   const w = show.length * 7 + icon + star + 9;
   return (
@@ -22,6 +32,7 @@ const Plate = ({ x, y, show, good, best }: { x: number; y: number; show: string;
       <path d={`M${-w / 2} -8.5h${w}v17h${-w}z`} fill={C.ink} fill-opacity="0.35" transform="translate(1.3 1.6)" />
       <path d={`M${-w / 2} -8.5h${w}v17h${-w}z`} fill={best ? C.yellow : C.paper} stroke={C.ink} stroke-width="1.2" />
       {good && <GoodMark id={good} x={-w / 2 + 9.5} y={0} size={14} />}
+      {price && <CoinMark x={-w / 2 + 10} y={0} />}
       <text x={(icon - star) / 2 + 0.5} y="4.6" text-anchor="middle" font-size="13" font-weight="750" fill={C.ink}>
         {show}
       </text>
@@ -35,13 +46,17 @@ export interface ChoicesProps {
   /** Where it could go: "hex:figure:best", joined by spaces. */
   spots: string;
   good?: GoodId;
+  /** If that's nowhere, what would do once it's bought: "hex:price:next", with no price until there's a deed to be had. */
+  sale: string;
 }
 
+const items = (list: string): [at: string, show: string, best: string][] => list.split(' ').filter(Boolean).map((s) => s.split(':') as [string, string, string]);
+
 /** Everywhere that would do, with what it would be worth there. Everywhere else is in the shade. */
-export const Choices = still<ChoicesProps>(({ letters, spots, good }) => {
+export const Choices = still<ChoicesProps>(({ letters, spots, good, sale }) => {
   const { sea } = chartOf(letters);
-  const list = spots.split(' ').filter(Boolean).map((s) => s.split(':') as [string, string, string]);
-  const can = new Set(list.map(([at]) => Number(at)));
+  const [list, deeds] = [items(spots), items(sale)];
+  const can = new Set([...list, ...deeds].map(([at]) => Number(at)));
   const shade = Array.from({ length: HEXES }, (_, at) => (sea[at] || can.has(at) ? '' : hexPath(at))).join('');
   return (
     <>
@@ -56,18 +71,29 @@ export const Choices = still<ChoicesProps>(({ letters, spots, good }) => {
         const [x, y] = centre(Number(at));
         return show && <Plate key={`p${at}`} x={x} y={y + 2} show={show} good={good} best={best === '1'} />;
       })}
+      {deeds.map(([at]) => (
+        <g key={at} data-sale={at} transform={`translate(${centre(Number(at)).join(' ')})`}>
+          <path d={RING} fill={C.paper} fill-opacity="0.2" stroke={C.ink} stroke-width="4" stroke-linejoin="round" />
+          <path d={RING} fill="none" stroke={C.paper} stroke-width="2.2" stroke-linejoin="round" stroke-dasharray="6 4.5" />
+        </g>
+      ))}
+      {deeds.map(([at, show, next]) => {
+        const [x, y] = centre(Number(at));
+        return show && <Plate key={`p${at}`} x={x} y={y + 2} show={show} price best={next === '1'} />;
+      })}
     </>
   );
 });
 
-/** What it'll look like, before anybody has to pay for it. */
-export const Ghost = still<{ what: BuildingId; at: number; ok: boolean }>(({ what, at, ok }) => {
+/** What it'll look like, before anybody has to pay for it. The line's dashed if it would have to be paid for twice: land first. */
+export const Ghost = still<{ what: BuildingId; at: number; ok: boolean; deed: boolean }>(({ what, at, ok, deed }) => {
   const [x, y] = centre(at);
+  const shown = ok || deed;
   return (
     <g transform={`translate(${x} ${y})`}>
-      <path d={RING} fill={ok ? C.paper : C.red} fill-opacity={ok ? 0.55 : 0.4} stroke={C.ink} stroke-width="5" stroke-linejoin="round" />
-      <path d={RING} fill="none" stroke={ok ? C.yellow : C.red} stroke-width="3" stroke-linejoin="round" />
-      {ok ? (
+      <path d={RING} fill={shown ? C.paper : C.red} fill-opacity={shown ? 0.55 : 0.4} stroke={C.ink} stroke-width="5" stroke-linejoin="round" />
+      <path d={RING} fill="none" stroke={shown ? C.yellow : C.red} stroke-width="3" stroke-linejoin="round" stroke-dasharray={deed ? '9 5' : undefined} />
+      {shown ? (
         <g transform={`translate(0 ${FOOT})`} opacity="0.9">
           <Works what={what} level={1} sails />
         </g>

@@ -12,7 +12,7 @@ import { Land, viewOf } from '../render/board/Land';
 import { Movers } from '../render/board/Movers';
 import { BOARD, centre, hexFrom, wayTo } from '../render/board/geometry';
 import { chartOf } from '../render/board/Sea';
-import { canPlace, clamp, colOf, dayOf, entries, fits, hexAt, now, recipeOf, rowOf, within, type Sim } from '../sim';
+import { NEXT, canPlace, clamp, colOf, dayOf, deedPrice, entries, fits, hexAt, now, recipeOf, rowOf, suits, toward, within, type Sim } from '../sim';
 import { act, pick } from './control';
 import { useSize } from './hooks';
 import { BuildBar } from './BuildBar';
@@ -30,20 +30,43 @@ const SETTLED_MS = 130;
 // Where something could go
 // ---------------------------------------------------------------------------------------------
 
-let sums: { key: string; spots: string } | undefined;
+interface Room {
+  /** Every hex it could go on and what it would be worth there, as a string for the marks. */
+  spots: string;
+  /** If there aren't any, every hex that would do if it were bought, and what the deed costs. */
+  sale: string;
+}
 
-/** Every hex a building could go on and what it would be worth there, as a string for the marks. Worked out once a day. */
-function spotsFor(sim: Sim, what: BuildingId, seen: string): string {
+let sums: { key: string; room: Room } | undefined;
+
+/** Worked out once a day, or when something's built or bought. */
+function roomFor(sim: Sim, what: BuildingId, seen: string): Room {
   const key = `${what}|${dayOf(sim.s.tick)}|${seen}`;
-  if (sums?.key === key) return sums.spots;
+  if (sums?.key === key) return sums.room;
   const list = sim.s.land.flatMap((_, at) => (fits(sim, what, at).ok ? [{ at, ...prospect(sim, what, at) }] : []));
   const top = Math.max(...list.map((p) => p.n));
   // If half the island is the best place for it, none of it is.
   const best = list.filter((p) => p.n > top - 1e-6).length;
   const star = best <= 3 && best < list.length && top > 0;
-  sums = { key, spots: list.map((p) => `${p.at}:${p.show}:${star && p.n > top - 1e-6 ? 1 : 0}`).join(' ') };
-  return sums.spots;
+  const spots = list.map((p) => `${p.at}:${p.show}:${star && p.n > top - 1e-6 ? 1 : 0}`).join(' ');
+  sums = { key, room: { spots, sale: spots ? '' : forSale(sim, what) } };
+  return sums.room;
 }
+
+/** Ground that would do, with a price where it touches yours, and the next deed on the way to the nearest of it. */
+function forSale(sim: Sim, what: BuildingId): string {
+  const { land } = sim.s;
+  const next = toward(sim, what)?.at;
+  return land
+    .flatMap((tile, at) => {
+      if (at !== next && (tile.own || !suits(sim, what, at).ok)) return [];
+      const price = NEXT[at]!.some((n) => land[n]!.own) ? deedPrice(sim, at) : '';
+      return [`${at}:${price}:${at === next ? 1 : 0}`];
+    })
+    .join(' ');
+}
+
+const hexesIn = (list: string): number[] => list.split(' ').filter(Boolean).map((s) => parseInt(s));
 
 // ---------------------------------------------------------------------------------------------
 // The board
@@ -59,6 +82,7 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
   const sim = game.sim!;
   const frame = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const [w, h] = useSize(frame);
   /** Pixels to a unit, or null for whatever suits the window. */
   const [zoom, setZoom] = useState<number | null>(null);
@@ -119,13 +143,18 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
     if (ready) show(hall, true);
   }, [ready, sim.s.seed]);
 
+  /** Where a hex is in the window, and how much of the window isn't under the bar. */
+  const inWindow = (at: number): { x: number; y: number; clear: number } => ({
+    x: centre(at)[0] * scale + ox - frame.current!.scrollLeft,
+    y: centre(at)[1] * scale + oy - frame.current!.scrollTop,
+    clear: h - (bar.current ? bar.current.offsetHeight + 12 : 0),
+  });
   /** Scrolls until a hex is comfortably in view, or right to the middle. */
   const show = (at: number, middle = false): void => {
-    const el = frame.current!;
-    const [x, y] = [centre(at)[0] * scale + ox, centre(at)[1] * scale + oy];
-    const room = middle ? [w / 2, h / 2] : [Math.min(w / 2, 90), Math.min(h / 2, 90)];
-    el.scrollLeft = clamp(el.scrollLeft, x + room[0]! - w, x - room[0]!);
-    el.scrollTop = clamp(el.scrollTop, y + room[1]! - h, y - room[1]!);
+    const { x, y, clear } = inWindow(at);
+    const [mx, my] = middle ? [w / 2, clear / 2] : [Math.min(w / 2, 90), Math.min(clear / 2, 90)];
+    frame.current!.scrollLeft += x - clamp(x, mx, w - mx);
+    frame.current!.scrollTop += y - clamp(y, my, clear - my);
   };
 
   // ----- Pressing things -----
@@ -172,8 +201,10 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
     if (drag.current?.far) return;
     const at = hexAtPoint(e);
     if (!ui.placing) return press(at);
-    // With a finger there's no pointing first, so the first tap says where and the second says yes.
-    if (drag.current?.touch && at !== cursor) return setCursor(at);
+    // With a finger there's no pointing first, so the first tap says where and the second says yes. Land has to be bought before
+    // anything else, so that's only ever chosen.
+    const tile = sim.s.land[at];
+    if (at !== cursor && (drag.current?.touch || (tile && tile.t !== 'water' && !tile.own))) return setCursor(at);
     place(at, e.shiftKey);
   };
 
@@ -241,10 +272,23 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
   const moving = !reducedMotion(game.settings);
   const { placing, picked } = ui;
   const at = hover >= 0 ? hover : cursor;
+  const seen = view.works + view.own + view.letters;
   useEffect(() => {
     // Nothing left over from the last building.
     if (!keys) setCursor(-1);
   }, [placing]);
+  // If everywhere it could go is out of sight, go and look at the nearest. That's most likely to be the next deed.
+  useEffect(() => {
+    if (!placing || !ready) return;
+    const { spots, sale } = roomFor(sim, placing, seen);
+    const off = (hex: number): number => {
+      const { x, y, clear } = inWindow(hex);
+      return Math.hypot(x - clamp(x, 40, w - 40), y - clamp(y, 40, clear - 40));
+    };
+    const next = toward(sim, placing)?.at;
+    const [nearest] = (spots || next === undefined ? hexesIn(spots || sale) : [next]).sort((a, b) => off(a) - off(b));
+    if (nearest !== undefined && off(nearest) > 0) show(nearest, true);
+  }, [placing, ready, view.own]);
 
   // People keep pace with the clock, and stop when it does.
   const quick = useRef(false);
@@ -290,7 +334,7 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
                 <Movers sim={sim} frac={game.frac} road={view.road} moving={moving} tracks={view.tracks} />
               </div>
               <svg class="marks" viewBox={box} aria-hidden="true">
-                {placing ? <Placing sim={sim} what={placing} at={at} seen={view.works + view.own + view.letters} letters={view.letters} /> : <Shown sim={sim} at={at} keys={keys && hover < 0} letters={view.letters} />}
+                {placing ? <Placing sim={sim} what={placing} at={at} seen={seen} letters={view.letters} /> : <Shown sim={sim} at={at} keys={keys && hover < 0} letters={view.letters} />}
               </svg>
             </>
           )}
@@ -315,7 +359,7 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
           <Icon name="whole" size={18} />
         </button>
       </div>
-      {placing && <BuildBar sim={sim} what={placing} at={at} build={() => place(at, false)} />}
+      {placing && <BuildBar bar={bar} sim={sim} what={placing} at={at} build={() => place(at, false)} />}
     </div>
   );
 }
@@ -331,9 +375,9 @@ function Placing({ sim, what, at, seen, letters }: { sim: Sim; what: BuildingId;
   const reach = def.reach ?? (def.nuisance ? 1 : 0);
   return (
     <>
-      <Choices letters={letters} spots={spotsFor(sim, what, seen)} good={makes} />
+      <Choices letters={letters} good={makes} {...roomFor(sim, what, seen)} />
       {land && reach > 0 && fits(sim, what, at).ok && <Reach hexes={within(at, reach).join(' ')} />}
-      {land && <Ghost what={what} at={at} ok={canPlace(sim, what, at).ok} />}
+      {land && <Ghost what={what} at={at} ok={canPlace(sim, what, at).ok} deed={!sim.s.land[at]!.own && suits(sim, what, at).ok} />}
     </>
   );
 }

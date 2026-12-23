@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { begin, colony, overflow, skip, spot, watchConsole } from './helpers';
+import { dispatch, pay, toward } from '../../src/sim';
+import { game, stock } from '../unit/helpers';
+import { begin, colony, overflow, resume, skip, spot, state, watchConsole } from './helpers';
 
 // The core loop, played through the interface: build, staff, set terms, live through a season, save and come back.
 
@@ -69,6 +71,40 @@ test('builds, staffs, passes a season, saves and comes back', async ({ page }) =
   await page.getByRole('button', { name: /Continue.*Testwater/ }).click();
   await expect(page.getByTestId('coin')).toBeVisible();
   expect(await colony(page)).toBe(before);
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('buys its way to a mountain, when nothing in the lease will take a mine', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = watchConsole(page);
+  const sim = game(3);
+  sim.s.rank = 2;
+  pay(sim, 'market', 2000);
+  stock(sim, { timber: 60, stone: 60 });
+  await resume(page, sim);
+  await page.getByRole('button', { name: 'Materials' }).click();
+  const card = page.locator('.deed', { hasText: 'Iron mine' });
+  await expect(card).toContainText('Nothing on your land will do yet');
+  await card.getByRole('button', { name: /Build an iron mine/ }).click();
+  const bar = page.locator('.build-bar');
+  await expect(bar).toContainText('The nearest ground that would is 2 deeds away');
+  await page.screenshot({ path: 'test-results/screens/deeds-1280.png' });
+
+  // Press the star, then the button. Pressing the ground alone buys nothing.
+  for (const says of ['This is on the way, though', 'It would do, but it isn’t in your lease']) {
+    const { at } = toward(sim, 'mine')!;
+    const box = (await page.locator(`.marks [data-sale="${at}"]`).boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.move(0, 0);
+    await expect(bar).toContainText(says);
+    expect((await state(page)).land[at]!.own).toBe(false);
+    await bar.getByRole('button', { name: /Buy the deed/ }).click();
+    dispatch(sim, { t: 'deed', at });
+    expect((await state(page)).land[at]!.own).toBe(true);
+  }
+  await expect(bar).toContainText(/Would make [\d.]+ iron ore a day/);
+  await bar.getByRole('button', { name: 'Build here' }).click();
+  expect((await state(page)).buildings.map((b) => b.what)).toContain('mine');
   expect(errors, 'console errors').toEqual([]);
 });
 

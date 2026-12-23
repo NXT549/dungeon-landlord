@@ -2,7 +2,7 @@
 import { B, BUILDINGS, CHARTERS, TERRAINS, type BuildingId, type Bundle } from '../data';
 import { DUST, OK, afford, entries, no, pay, put, refresh, take, tally } from './core';
 import { an, listed, lower, upper } from './format';
-import { NEXT } from './hex';
+import { NEXT, flood } from './hex';
 import { house } from './homes';
 import type { Building, Result, Sim } from './types';
 import { places, shareOut } from './work';
@@ -48,20 +48,25 @@ export function allowed(sim: Sim, what: BuildingId): Result {
   return OK;
 }
 
-/** Whether it would stand up here. Money aside. */
-export function fits(sim: Sim, what: BuildingId, at: number): Result {
+/** Whether it's the right sort of ground, whoever holds it. */
+export function suits(sim: Sim, what: BuildingId, at: number): Result {
   const def = BUILDINGS[what];
   const tile = sim.s.land[at];
   if (!tile || tile.t === 'water') return no('That’s water.');
-  if (!tile.own) return no('That isn’t in your lease. Buy the deed first.');
-  if (sim.plan.at[at]) return no('Something’s already there.');
   if (!def.terrain.includes(tile.t)) {
-    if (tile.t === 'forest') return no('There’s a forest in the way. You could clear it.');
+    if (tile.own && tile.t === 'forest') return no('There’s a forest in the way. You could clear it.');
     const on = def.terrain.map((t) => lower(TERRAINS[t].name));
     return no(`${upper(an(lower(def.name)))} goes on ${listed(on, 'or')}.`);
   }
   if (def.beside && !NEXT[at]!.some((n) => sim.s.land[n]!.t === def.beside)) return no(`${upper(an(lower(def.name)))} has to be beside ${lower(TERRAINS[def.beside].name)}.`);
   return OK;
+}
+
+/** Whether it would stand up here. Money aside. */
+export function fits(sim: Sim, what: BuildingId, at: number): Result {
+  if (sim.plan.at[at]) return no('Something’s already there.');
+  const can = suits(sim, what, at);
+  return can.ok && !sim.s.land[at]!.own ? no('It would do, but it isn’t in your lease.') : can;
 }
 
 export function canPlace(sim: Sim, what: BuildingId, at: number): Result {
@@ -184,6 +189,16 @@ export function canBuyDeed(sim: Sim, at: number): Result {
   if (tile.own) return no('That’s already in your lease.');
   if (!NEXT[at]!.some((n) => sim.s.land[n]!.own)) return no('It has to touch land you hold.');
   return afford(sim, deedPrice(sim, at));
+}
+
+/** The next deed to buy on the way to ground that would take one of these, and how many that'll be in all. Null if there's no such ground. */
+export function toward(sim: Sim, what: BuildingId): { at: number; deeds: number } | null {
+  const { land } = sim.s;
+  const far = flood(land.flatMap((tile, at) => (!tile.own && suits(sim, what, at).ok ? [at] : [])), (at) => land[at]!.t !== 'water');
+  const next = land
+    .flatMap((tile, at) => (!tile.own && Number.isFinite(far[at]) && NEXT[at]!.some((n) => land[n]!.own) ? [at] : []))
+    .sort((a, b) => far[a]! - far[b]! || deedPrice(sim, a) - deedPrice(sim, b))[0];
+  return next === undefined ? null : { at: next, deeds: far[next]! + 1 };
 }
 
 export function buyDeed(sim: Sim, at: number): Result {
