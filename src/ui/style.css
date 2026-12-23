@@ -42,6 +42,11 @@
   /* Card lying on a table. */
   --lift: 2px 3px 0 #0c333866;
   color-scheme: light;
+  /* What a phone's notch and home bar take off each edge. Nothing you'd want to press goes there. */
+  --cut-top: env(safe-area-inset-top, 0px);
+  --cut-right: env(safe-area-inset-right, 0px);
+  --cut-bottom: env(safe-area-inset-bottom, 0px);
+  --cut-left: env(safe-area-inset-left, 0px);
 }
 
 * {

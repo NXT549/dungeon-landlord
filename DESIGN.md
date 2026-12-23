@@ -414,7 +414,9 @@ built from the same lines the rule used, so the two can't disagree.
 
 The clock, the treasury and four figures (food, fuel, beds, mood) run along the top. The board fills the left, with
 alerts in its corner. The ledger is on the right, five pages of it, or a file on whatever was last pressed. At 820 px
-and under, the board is a sixth tab and files come up from the bottom.
+and under, the board is a sixth tab and files come up from the bottom. On a phone held sideways the tabs run down the
+left, the top bar is one line, and files open at the right. The ledger's pages are laid out by the ledger's own width, not
+the window's, and nothing you'd press goes under a notch.
 
 | Page | What's on it |
 |---|---|

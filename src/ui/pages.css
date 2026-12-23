@@ -550,7 +550,7 @@
 
 /* ---------------------------------------------------------------- narrower */
 
-@media (min-width: 821px) and (max-width: 1080px) {
+@container side (min-width: 431px) and (max-width: 480px) {
   .deed {
     grid-template-columns: 84px minmax(0, 1fr) auto;
     gap: 6px 9px;
@@ -592,7 +592,32 @@
   }
 }
 
-@media (max-width: 430px) {
+/* A phone on its side: a strip of the picture, and the name and the news on one line. */
+@media (max-height: 480px) {
+  .page-head {
+    height: 62px;
+  }
+
+  .plate {
+    bottom: 13px;
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    max-width: calc(100% - 24px);
+    padding: 5px 14px 6px;
+  }
+
+  .plate h2 {
+    flex: none;
+    font-size: 1.15rem;
+  }
+
+  .plate small {
+    margin-top: 0;
+  }
+}
+
+@container side (max-width: 430px) {
   /* His face and the title on one line, and what he has to say under both. */
   .goal {
     gap: 0 10px;

@@ -30,7 +30,7 @@ export const overflow = (page: Page): Promise<number> =>
   page.evaluate(() =>
     Math.max(
       document.documentElement.scrollWidth - (window.visualViewport?.width ?? window.innerWidth),
-      ...[...document.querySelectorAll('.side-body, .modal-body')].map((el) => el.scrollWidth - el.clientWidth),
+      ...[...document.querySelectorAll('.side-body, .sheet, .modal-body')].map((el) => el.scrollWidth - el.clientWidth),
     ),
   );
 

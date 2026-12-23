@@ -61,7 +61,9 @@ about without painting the island again. Move things only with CSS `transform` a
 
 **Stylesheets** are global, one for each part of the screen: `style` (inks, type, buttons, cards), `table` (top bar, island,
 notices), `pages` (Build, People, files), `trade` (Trade, charts), `office` (Crown, Accounts), `title` (the lid, dialogs). Look for
-a class name before making one up.
+a class name before making one up. The window's size picks the layout (`@media`), but what's inside the paperwork goes by the
+paperwork's width (`@container side`), and what lies over the board by the board's size (`@container map`). `--cut-top` and its three
+sisters are what a phone's notch takes off each edge.
 
 ## Testing
 

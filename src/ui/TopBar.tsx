@@ -77,6 +77,7 @@ const Speeds = () => (
 function Purse({ sim }: { sim: Sim }) {
   const book = sim.s.ledger.yesterday;
   const made = profit(book);
+  const coin = whole(sim.s.coin);
   return (
     <Tip
       class={`purse ${sim.s.coin < 0 ? 'purse-empty' : ''}`}
@@ -93,8 +94,8 @@ function Purse({ sim }: { sim: Sim }) {
       }}
     >
       <i class="coin" aria-hidden="true" />
-      <span class="purse-coin" data-testid="coin">
-        {whole(sim.s.coin)}
+      <span class="purse-coin" data-testid="coin" style={{ '--n': coin.length }}>
+        {coin}
       </span>
       <span class="sr"> marks,</span>
       <span class="purse-rate">

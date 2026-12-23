@@ -88,8 +88,8 @@ export function TipLayer() {
     const [w, h] = [box.offsetWidth, box.offsetHeight];
     const [vw, vh] = [document.documentElement.clientWidth, document.documentElement.clientHeight];
     const under = at.bottom + 8 + h <= vh || at.top - 8 - h < 0;
-    box.style.left = `${Math.max(8, Math.min(vw - w - 8, at.left + at.width / 2 - w / 2))}px`;
-    box.style.top = `${under ? Math.max(8, Math.min(vh - h - 8, at.bottom + 8)) : at.top - 8 - h}px`;
+    box.style.left = `clamp(8px + var(--cut-left), ${at.left + at.width / 2 - w / 2}px, ${vw - w - 8}px - var(--cut-right))`;
+    box.style.top = under ? `clamp(8px + var(--cut-top), ${at.bottom + 8}px, ${vh - h - 8}px - var(--cut-bottom))` : `${at.top - 8 - h}px`;
   });
   if (!open) return null;
   return (

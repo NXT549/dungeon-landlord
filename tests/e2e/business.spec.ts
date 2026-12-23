@@ -136,13 +136,21 @@ test('gets a charter, keeps a promise, and pays back what it borrowed', async ({
   expect(errors, 'console errors').toEqual([]);
 });
 
-for (const [width, height] of [[375, 812], [320, 568]] as const) {
-  test.describe(`on a phone ${width} wide`, () => {
+// Two phones, a phone on its side, and a tablet, where the paperwork gets a narrow column of a wide window.
+for (const [width, height] of [[375, 812], [320, 568], [800, 360], [834, 1194]] as const) {
+  test.describe(`on a touch screen ${width} wide`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
 
     test('keeps every page of business on the screen', async ({ page }) => {
       const errors = watchConsole(page);
       await resume(page, village());
+      await page.evaluate(() => {
+        window.freehold.game.sim!.s.coin = 123_456;
+      });
+      await expect(page.getByTestId('coin')).toHaveText('123,456');
+      const [purse, figure] = [(await page.locator('.purse').boundingBox())!, (await page.getByTestId('coin').boundingBox())!];
+      expect(figure.x + figure.width, 'the treasury is cut off').toBeLessThan(purse.x + purse.width);
+      expect(figure.y + figure.height / 2, 'the treasury has dropped out of sight').toBeLessThan(purse.y + purse.height);
       for (const [tab, parts] of [['Trade', ['Market', 'Towns and caravans']], ['Crown', ['Contracts', 'Charters']], ['Accounts', ['Books', 'Charts', 'Loans']]] as const) {
         await turnTo(page, tab);
         for (const part of parts) {

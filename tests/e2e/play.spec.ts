@@ -130,7 +130,8 @@ test('plays from the keyboard', async ({ page }) => {
   expect(errors, 'console errors').toEqual([]);
 });
 
-for (const [width, height] of [[375, 812], [320, 568]] as const) {
+// The last is on its side.
+for (const [width, height] of [[375, 812], [320, 568], [800, 360]] as const) {
   test.describe(`on a phone ${width} wide`, () => {
     test.use({ viewport: { width, height }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
 

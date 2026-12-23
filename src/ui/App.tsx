@@ -128,6 +128,8 @@ function Tabs({ sim, phone }: { sim: Sim; phone: boolean }) {
 function Play() {
   const sim = game.sim!;
   const phone = useMedia('(max-width: 820px)');
+  // Or on its side, and longer: laid out like a desk, but with a phone's height.
+  const small = useMedia('(max-height: 480px)') || phone;
   const showMap = !phone || ui.map;
   const file = filed(sim);
   return (
@@ -143,8 +145,8 @@ function Play() {
           {showMap && (
             <div class="corner">
               {phone && !ui.placing && <GoalStrip sim={sim} />}
-              {!(phone && (ui.placing || file)) && <Alerts sim={sim} few={phone ? 1 : 4} />}
-              {!(phone && (ui.placing || file)) && <Stopped sim={sim} phone={phone} />}
+              {!(small && ui.placing) && !(phone && file) && <Alerts sim={sim} few={small ? 1 : 4} />}
+              {!(small && ui.placing) && !(phone && file) && <Stopped sim={sim} phone={small} />}
             </div>
           )}
         </section>

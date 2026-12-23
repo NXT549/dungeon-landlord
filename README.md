@@ -29,7 +29,7 @@ A new game starts paused, with eight settlers, food for twelve days and, on the 
 suggestion, at the top of every page, says what to do next and pays a little for doing it. Do that and nothing else and
 you'll get there in the end, though not quickly.
 
-Everything works with a mouse, a finger or a keyboard, on a desktop or a phone.
+Everything works with a mouse, a finger or a keyboard, on a desktop, a tablet or a phone, either way up.
 
 | | Mouse | Finger |
 |---|---|---|

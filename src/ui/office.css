@@ -176,7 +176,7 @@
   transform: rotate(-7deg);
 }
 
-@media (max-width: 480px) {
+@container side (max-width: 480px) {
   .says {
     gap: 10px;
   }
@@ -406,7 +406,7 @@
   margin: 0;
 }
 
-@media (max-width: 340px) {
+@container side (max-width: 340px) {
   .borrow .stepper output {
     min-width: 62px;
   }

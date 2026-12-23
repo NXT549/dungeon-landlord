@@ -411,7 +411,9 @@ export function news(sim: Sim): string {
   if (visit) return `Callers from ${TOWNS[visit.town].name}, leaving in ${inDays(sim, visit.until)}`;
   const by = GOOD_LIST.map(({ id, name }) => ({ name, ratio: priceOf(sim, 'home', id) / usualPrice('home', id) })).sort((x, y) => y.ratio - x.ratio);
   const [top, last] = [by[0]!, by.at(-1)!];
-  const said = [top.ratio >= 1.15 && `${top.name} is ${dear(top.ratio).word}`, last.ratio <= 0.87 && `${last.name} is ${dear(last.ratio).word}`].filter((x): x is string => x !== false);
+  // "Tools are dear", but "cloth is".
+  const say = ({ name, ratio }: typeof top): string => `${name} ${name.endsWith('s') ? 'are' : 'is'} ${dear(ratio).word}`;
+  const said = [...(top.ratio >= 1.15 ? [say(top)] : []), ...(last.ratio <= 0.87 ? [say(last)] : [])];
   return said.length ? said.map((x, i) => (i ? lower(x) : x)).join(', ') : 'Nothing is dear and nothing is cheap';
 }
 
