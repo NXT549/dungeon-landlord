@@ -36,6 +36,9 @@ export const overflow = (page: Page): Promise<number> =>
 
 /** Fills in the lid of the box and starts. Everybody who tests gets the same island. */
 export async function begin(page: Page, name = 'Testwater'): Promise<void> {
+  // The Windows program gives every new browser the last save it saw, and the game won't replace one without asking.
+  await page.goto('./');
+  await page.evaluate(() => localStorage.clear());
   await page.goto('./?debug=1');
   await page.getByLabel('Colony').fill(name);
   await page.getByLabel('Island').fill('1');
