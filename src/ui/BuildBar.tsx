@@ -9,7 +9,7 @@ import { legend, prospect } from './say';
 import { Sum, Tip } from './Tip';
 
 /** A building on its own, on a bit of card. */
-export const Model = still<{ what: BuildingId; level?: number; variant?: number; hurt?: boolean; stage?: number }>(({ what, level = 1, variant = 1, hurt = false, stage = 0 }) => (
+const Model = still<{ what: BuildingId; level?: number; variant?: number; hurt?: boolean; stage?: number }>(({ what, level = 1, variant = 1, hurt = false, stage = 0 }) => (
   <svg class="model" viewBox="-37 -43 74 60" aria-hidden="true">
     <Works what={what} level={level} variant={variant} stage={stage} hurt={hurt} sails />
   </svg>
@@ -36,7 +36,7 @@ export function BuildBar({ sim, what, at, build }: { sim: Sim; what: BuildingId;
       </p>
       <div class="build-do">
         {at >= 0 && (
-          <button type="button" class="btn btn-gold build-here" onClick={build} disabled={!can.ok}>
+          <button type="button" class="btn btn-gold" onClick={build} disabled={!can.ok}>
             Build here
           </button>
         )}

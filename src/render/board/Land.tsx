@@ -28,7 +28,7 @@ const stageOf = (left: number, crew: number): number => (left > crew * 0.66 ? 0 
 let roads: { key: string; road: string } | undefined;
 
 /** The King's Road never moves, so it's laid once for each island. */
-export function roadOf(sim: Sim): string {
+function roadOf(sim: Sim): string {
   const letters = lettersOf(sim.s.land);
   const hall = sim.s.buildings.find((b) => b.what === 'hall')?.at ?? 0;
   const key = `${letters}${hall}`;
@@ -37,7 +37,7 @@ export function roadOf(sim: Sim): string {
 }
 
 /** How grand a building looks. Most say so themselves, but the Hall goes by your charter and the market by its stalls. */
-export function gradeOf(sim: Sim, b: { what: BuildingId; level: number }): number {
+function gradeOf(sim: Sim, b: { what: BuildingId; level: number }): number {
   if (b.level === 0) return 0;
   if (b.what === 'hall') return Math.min(3, 1 + sim.s.rank);
   if (b.what === 'market') return Math.min(3, 1 + sim.s.stalls.filter(Boolean).length);

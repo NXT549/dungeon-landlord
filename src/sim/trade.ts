@@ -113,7 +113,7 @@ export function suggest(sim: Sim, yard: Building, town: TownId, purse: number, k
 }
 
 /** Whole units, nothing silly, nothing that isn't a good. */
-export const tidy = (b: Bundle): Bundle =>
+const tidy = (b: Bundle): Bundle =>
   Object.fromEntries(entries(b).filter(([g, n]) => g in GOODS && Number.isFinite(n) && n >= 1).map(([g, n]) => [g, Math.floor(n)]));
 
 export function canSend(sim: Sim, yard: Building | undefined, plan: TripPlan): Result {
@@ -147,7 +147,7 @@ export function send(sim: Sim, yard: Building | undefined, plan: TripPlan): Resu
   yard.plan = { town: plan.town, load, buy, purse, guards: plan.guards, repeat: plan.repeat };
   s.caravans.push({
     id: s.next++, yard: yard.id, town: plan.town, load: { ...load }, buy, coin: purse, guards: plan.guards, home: false,
-    from: s.tick, until: s.tick + hours(roadDays(sim, plan.town)), sent: load, took: 0, spent: 0, robbed: false,
+    from: s.tick, until: s.tick + hours(roadDays(sim, plan.town)), took: 0, spent: 0, robbed: false,
   });
   tally(sim, 'caravans');
   sim.out.push({ t: 'sent', town: plan.town });

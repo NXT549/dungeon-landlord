@@ -5,7 +5,7 @@ import { SeaDefs } from '../board/Sea';
 import { still } from '../still';
 import { GoodDefs } from './goods';
 import { C } from './palette';
-import { WEAVES, type Weave, type WeaveName } from './weaves';
+import { WEAVES, type Weave } from './weaves';
 
 export const Textures = still(() => (
   <svg class="textures" width="0" height="0" aria-hidden="true" focusable="false">
@@ -28,12 +28,5 @@ export const Textures = still(() => (
     </defs>
     <PieceDefs />
     <GoodDefs />
-  </svg>
-));
-
-/** One of the textures, laid over the whole of whatever it's put in. */
-export const Print = still<{ weave: WeaveName; scale?: number }>(({ weave, scale = 1 }) => (
-  <svg class="print" aria-hidden="true">
-    <rect width="100%" height="100%" fill={`url(#t-${weave})`} transform={`scale(${scale})`} />
   </svg>
 ));

@@ -45,7 +45,7 @@ const settler = shape<Settler>({
 });
 const caravan = shape<Caravan>({
   id: whole, yard: whole, town: among(TOWNS), load: bundle, buy: bundle, coin: more, guards: flag, home: flag, from: whole, until: whole,
-  sent: bundle, took: more, spent: more, robbed: flag,
+  took: more, spent: more, robbed: flag,
 });
 const contract = shape<Contract>({
   id: whole, patron: among(PATRONS), letter: whole, good: among(GOODS), qty: whole, done: whole, reward: more, penalty: more, standing: num,

@@ -2,7 +2,7 @@
 import { Line } from '../art/Line';
 import { C } from '../art/palette';
 import { flecks, grid, scallop } from '../art/strokes';
-import { Arch, At, Barrel, Blocks, Cask, Chimney, Door, Fence, Flag, Gable, Ladder, Lantern, Logs, Pane, Roof, SNOW, Sign, Spire, Teeth, Wall } from './parts';
+import { Arch, At, Barrel, Cask, Chimney, Door, Fence, Flag, Gable, Lantern, Logs, Pane, Roof, SNOW, Sign, Spire, Teeth, Wall } from './parts';
 import { Shade } from './pieces';
 
 export interface WorksProps {
@@ -401,14 +401,5 @@ export const Chapel = (_: WorksProps) => (
     <Line d="M6.4 7.2h.01M13 7.6h.01" c={C.red} w={1.2} />
     <Fence x={-26} y={7.4} n={3} dx={2.9} h={3} c={C.paper} />
     <Fence x={-13} y={8.4} n={3} dx={2.9} h={3} c={C.paper} />
-  </>
-);
-
-/** Some of what's been delivered. Whether it's the right some is another matter. */
-export const Materials = ({ stone }: { stone: boolean }) => (
-  <>
-    <Logs x={-22} y={7} n={4} r={1.7} />
-    {stone && <Blocks x={12} y={7.4} cols={3} rows={2} />}
-    <Ladder x={-3} y={6} h={13} lean={4} />
   </>
 );

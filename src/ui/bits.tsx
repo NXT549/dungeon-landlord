@@ -10,18 +10,6 @@ import { DUST, clears, entries, lower, num, open, type Building, type Line, type
 import { signed, whole } from './say';
 import { Sum, Tip } from './Tip';
 
-/** An amount of money, with its coin. */
-export function Coin({ n, plus = false, exact = false }: { n: number; plus?: boolean; exact?: boolean }) {
-  const show = exact ? num(Math.round(n * 100) / 100).replace('-', '−') : plus ? signed(n) : whole(n);
-  return (
-    <span class="money">
-      <i class="coin" aria-hidden="true" />
-      {show}
-      <span class="sr"> marks</span>
-    </span>
-  );
-}
-
 /** What a workplace leaves you with each day once everybody’s been paid, and the sum behind it. Nothing for anything else. */
 export function Clears({ sim, it, big = false }: { sim: Sim; it: Building | BuildingId; big?: boolean }) {
   const n = typeof it === 'string' || open(it) ? clears(sim, it) : null;

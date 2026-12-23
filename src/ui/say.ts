@@ -1,7 +1,7 @@
 /** Figures and phrases for the interface. The rules bring their own words; these are for everything round them. */
 import { BUILDINGS, GOODS, SEASONS, TERRAINS, type BuildingId, type Bundle } from '../data';
 import {
-  an, beds, comfort, crewOf, dateOf, deedPrice, entries, forecast, listed, living, lower, num, plural, seasonOf, siting, snag, staffed, steps, wanted, yearOf,
+  an, comfort, crewOf, dateOf, deedPrice, entries, forecast, listed, living, lower, num, plural, seasonOf, siting, snag, steps, wanted, yearOf,
   type Building, type Line, type Sim, type Snag,
 } from '../sim';
 
@@ -37,7 +37,7 @@ export const a = (what: BuildingId): string => an(lower(BUILDINGS[what].name));
 // ---------------------------------------------------------------------------------------------
 
 /** What's stopping somewhere, in a few words. */
-export function snagText(k: Snag, b: Building): string {
+function snagText(k: Snag, b: Building): string {
   switch (k.k) {
     case 'site': return 'Being built';
     case 'hurt': return b.todo > 0 ? 'Being mended' : 'Shut by fire';
@@ -115,6 +115,3 @@ export function prospect(sim: Sim, what: BuildingId, at: number): Prospect {
   }
   return { n: 0, show: '', text: 'As good a place as any.', lines };
 }
-
-export const bedsText = (sim: Sim): string => `${num(sim.s.settlers.length)} of ${num(beds(sim))}`;
-export const running = (sim: Sim, b: Building): boolean => staffed(sim, b) && snag(sim, b) === null;

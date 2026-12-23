@@ -45,7 +45,7 @@ const PRINTS: Record<TerrainId, [marks: string, color: string, width: number][]>
   ],
 };
 
-export const GROUND: Record<TerrainId, string> = {
+const GROUND: Record<TerrainId, string> = {
   meadow: 'var(--meadow)',
   soil: 'var(--soil)',
   forest: 'var(--forest)',
@@ -90,8 +90,9 @@ interface Cover {
 const COVER: Record<TerrainId, Cover[]> = {
   meadow: [
     { id: 'oak', n: 2, r: 8.5, odds: 0.75, colors: BROAD }, { id: 'apple', n: 1, r: 8.5, odds: 0.35, colors: BROAD.slice(0, 1) },
-    { id: 'poplar', n: 2, r: 6, odds: 0.4, colors: BROAD }, { id: 'rocks', n: 1, r: 7, odds: 0.25 }, { id: 'bush', n: 2, r: 5.5, colors: POSIES },
-    { id: 'rabbit', n: 1, r: 5, odds: 0.3 }, { id: 'snowman', n: 1, r: 6, odds: 0.1 }, { id: 'flowers', n: 3, r: 7.5, colors: POSIES },
+    { id: 'willow', n: 1, r: 9.5, odds: 0.25, colors: BROAD.slice(1, 2) }, { id: 'poplar', n: 2, r: 6, odds: 0.4, colors: BROAD },
+    { id: 'rocks', n: 1, r: 7, odds: 0.25 }, { id: 'bush', n: 2, r: 5.5, colors: POSIES }, { id: 'rabbit', n: 1, r: 5, odds: 0.3 },
+    { id: 'snowman', n: 1, r: 6, odds: 0.1 }, { id: 'flowers', n: 3, r: 7.5, colors: POSIES },
   ],
   soil: [
     { id: 'loam', n: 2, r: 14.5 }, { id: 'poplar', n: 2, r: 6, odds: 0.6, colors: BROAD }, { id: 'apple', n: 1, r: 8, odds: 0.4, colors: BROAD.slice(0, 1) },
@@ -137,7 +138,7 @@ const spots = new Map<string, Spot[]>();
  * Everything that grows on a hex when it's left alone, back to front. It's settled once for each hex, so building there
  * clears a space and nothing else moves.
  */
-export function wild(at: number, t: TerrainId): Spot[] {
+function wild(at: number, t: TerrainId): Spot[] {
   const key = `${at}${t}`;
   const known = spots.get(key);
   if (known) return known;
@@ -202,7 +203,7 @@ export const Growth = ({ spots: list }: { spots: Spot[] }) => (
 // ---------------------------------------------------------------------------------------------
 
 /** A mere, with whoever's on it. */
-export const Mere = ({ at }: { at: number }) => {
+const Mere = ({ at }: { at: number }) => {
   const rand = noise(at * 331 + 7);
   const turn = rand() > 0.5;
   return (

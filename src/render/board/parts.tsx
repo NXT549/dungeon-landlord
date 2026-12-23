@@ -69,7 +69,7 @@ interface RoofProps {
 }
 
 /** A roof seen side-on. */
-export const Roof = ({ l, a, b, r, e, t, c = 'var(--roof,#d8432b)', print = 'tiles', side = 4.5, ridge = C.ink, snow = 0.52 }: RoofProps) => {
+export const Roof = ({ l, a, b, r, e, t, c = C.red, print = 'tiles', side = 4.5, ridge = C.ink, snow = 0.52 }: RoofProps) => {
   const whole = `M${l} ${e}L${a} ${t}H${b}L${r} ${e}z`;
   return (
     <>
@@ -88,7 +88,7 @@ export const Roof = ({ l, a, b, r, e, t, c = 'var(--roof,#d8432b)', print = 'til
 };
 
 /** The end of a roof, seen from the front: two boards leaning on each other. `m` is where they meet. */
-export const Gable = ({ l, m, r, e, t, w = 2.2, c = 'var(--roof,#d8432b)' }: { l: number; m: number; r: number; e: number; t: number; w?: number; c?: string }) => (
+export const Gable = ({ l, m, r, e, t, w = 2.2, c = C.red }: { l: number; m: number; r: number; e: number; t: number; w?: number; c?: string }) => (
   <>
     <path d={`M${l} ${e}L${m} ${t}L${r} ${e}l${f(-w * 0.75)} ${f(w * 0.6)}L${m} ${f(t + w * 1.45)}L${f(l + w * 0.75)} ${f(e + w * 0.6)}z`} fill={c} />
     <path d={`M${m} ${t}L${r} ${e}l${f(-w * 0.75)} ${f(w * 0.6)}L${m} ${f(t + w * 1.45)}z`} fill={C.ink} fill-opacity="0.3" />

@@ -21,7 +21,7 @@ function show(el: HTMLElement, draw: Draw): void {
 }
 
 /** Puts the bubble away, or only if it belongs to `el`. */
-export function hideTip(el?: EventTarget | null): void {
+function hideTip(el?: EventTarget | null): void {
   if (!open || (el && open.el !== el)) return;
   open.el.removeAttribute('aria-describedby');
   open.el.querySelector('[aria-describedby="tip"]')?.removeAttribute('aria-describedby');

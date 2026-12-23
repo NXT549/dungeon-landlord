@@ -4,7 +4,7 @@
  */
 import { WEAVES, type Weave, type WeaveName } from './weaves';
 
-export const RES = 6;
+const RES = 6;
 export const INK = '#22202b';
 
 export type Ctx = CanvasRenderingContext2D;

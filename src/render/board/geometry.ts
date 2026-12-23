@@ -9,8 +9,8 @@ import { noise } from '../art/strokes';
 export type P = [x: number, y: number];
 
 /** A hex, squashed a little, as if the board were lying on a table in front of you. */
-export const W = 72;
-export const H = 68;
+const W = 72;
+const H = 68;
 const STEP = (H * 3) / 4;
 /** Sea round the island, before the frame. */
 const MARGIN = 36;
@@ -22,7 +22,7 @@ export const FOOT = 9;
 export const HUB = 17;
 
 export const centre = (at: number): P => [MARGIN + W / 2 + colOf(at) * W + ((rowOf(at) % 2) * W) / 2, MARGIN + H / 2 + rowOf(at) * STEP];
-export const hub = (at: number): P => {
+const hub = (at: number): P => {
   const [x, y] = centre(at);
   return [x, y + HUB];
 };

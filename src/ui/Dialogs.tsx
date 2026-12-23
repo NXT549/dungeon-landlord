@@ -25,7 +25,7 @@ interface ModalProps {
   wide?: boolean;
 }
 
-export function Modal({ title, children, onClose, badge, wide = false }: ModalProps) {
+function Modal({ title, children, onClose, badge, wide = false }: ModalProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   // The entry keeps pointing at the latest onClose, so Escape always runs the current one.
   const entry = useRef<{ close?: () => void }>({});

@@ -27,7 +27,6 @@ export const C = {
   sky: '#cfe6ea',
   lilac: '#8f79c9',
   lilacDark: '#4a3a7d',
-  lilacLight: '#e3d9f2',
 
   green: '#2f7d5b',
   greenDark: '#22604a',

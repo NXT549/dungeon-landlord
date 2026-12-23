@@ -1,4 +1,4 @@
-import type { BuildGroup, BuildingDef, BuildingId, TerrainId } from './types';
+import type { BuildingDef, BuildingId, TerrainId } from './types';
 
 /** Anywhere flat enough to argue about. */
 const OPEN: TerrainId[] = ['meadow', 'soil', 'hills'];
@@ -147,12 +147,3 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
 export const BUILDING_LIST = Object.values(BUILDINGS);
 /** Everything you can put up, in the order the page lists it. The Hall came with the lease. */
 export const BUILDABLE = BUILDING_LIST.filter((b) => b.id !== 'hall');
-
-export const BUILD_GROUPS: Record<BuildGroup, string> = {
-  homes: 'Homes',
-  food: 'Food',
-  materials: 'Materials',
-  crafts: 'Crafts',
-  trade: 'Trade and storage',
-  comfort: 'Comforts',
-};

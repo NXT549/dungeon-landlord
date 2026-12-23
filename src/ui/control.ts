@@ -5,7 +5,7 @@ import { goTo, notice, setUi, ui, type Picked } from '../app/store';
 import { unlockAudio, wantAudio } from '../audio/context';
 import { configureMusic, setMood } from '../audio/music';
 import { configureSound, play } from '../audio/sfx';
-import { BUILDINGS, CHARTERS, EVENTS, GOODS, LENDERS, PATRONS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
+import { BUILDINGS, CHARTERS, EVENTS, LENDERS, PATRONS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
 import type { BadgeName } from '../render/art/Badge';
 import { alerts, lower, num, plural, seasonOf, the, type Action, type Result, type SimEvent } from '../sim';
 import { bundle } from './say';
@@ -210,6 +210,3 @@ export function wireControls(): void {
   tune();
   game.subscribe(tune);
 }
-
-/** What a good is called, with its amount, in the middle of a sentence. */
-export const amount = (good: keyof typeof GOODS, n: number): string => `${num(n)} ${lower(GOODS[good].name)}`;

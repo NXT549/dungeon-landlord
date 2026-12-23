@@ -21,8 +21,8 @@ export interface NewGame {
   name: string;
 }
 
-export const noFlow = (): Flow => ({ made: 0, used: 0, bought: 0, sold: 0 });
-export const perGood = <T>(of: (g: GoodId) => T): Record<GoodId, T> => Object.fromEntries(GOOD_IDS.map((g) => [g, of(g)])) as Record<GoodId, T>;
+const noFlow = (): Flow => ({ made: 0, used: 0, bought: 0, sold: 0 });
+const perGood = <T>(of: (g: GoodId) => T): Record<GoodId, T> => Object.fromEntries(GOOD_IDS.map((g) => [g, of(g)])) as Record<GoodId, T>;
 
 /** Wraps a state in what the rules need to run it. */
 export const wake = (s: GameState): Sim => ({ s, out: [], plan: survey(s) });

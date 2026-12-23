@@ -8,7 +8,7 @@
  * Buying and selling move the price as they go. What a trade costs is the area under the price from the stock before
  * to the stock after, so one big sale and fifty small ones come to the same.
  */
-import { B, GOODS, GOOD_LIST, TOWNS, TOWN_IDS, type GoodId, type GuildId, type MarketId, type TownId } from '../data';
+import { B, GOODS, GOOD_LIST, TOWNS, TOWN_IDS, type GoodId, type GuildId, type MarketId } from '../data';
 import { EMPTY, OK, clamp, now, no, open, pay, put, space, take, tally, times } from './core';
 import { lower, num } from './format';
 import { rnd } from './rng';
@@ -233,11 +233,5 @@ export function openMarkets(s: GameState): void {
       ),
     ]),
   ) as unknown as GameState['prices'];
-}
-
-/** Where a good is dearest and cheapest just now, for anyone with a caravan. */
-export function spread(sim: Sim, g: GoodId): { dear: TownId; cheap: TownId } {
-  const by = [...TOWN_IDS].sort((a, b) => priceOf(sim, a, g) - priceOf(sim, b, g));
-  return { cheap: by[0]!, dear: by.at(-1)! };
 }
 

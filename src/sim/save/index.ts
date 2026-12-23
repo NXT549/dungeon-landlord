@@ -28,7 +28,7 @@ export type Migrations = Record<number, (s: Json) => void>;
  * MIGRATIONS[n] turns a version-n state into a version-(n + 1) one. Never edit one that has shipped: add another, and
  * bump SAVE_VERSION in src/sim/create.ts.
  */
-export const MIGRATIONS: Migrations = {};
+const MIGRATIONS: Migrations = {};
 
 /** Copies in anything the template has and the save lacks. Lists are left alone: an empty one means none. */
 function fillMissing(target: Json, template: Json): void {

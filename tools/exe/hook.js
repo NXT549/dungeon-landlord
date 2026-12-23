@@ -89,7 +89,7 @@
   }
 
   // `DungeonLandlord.exe --self-test` opens the page with #self-test in a hidden browser: start a new
-  // game, wait for it to draw (narrow windows open on the inn, wide ones show the map too), and tell the launcher how it went.
+  // game, wait for the bar along the top of it, and tell the launcher how it went.
   if (location.hash === '#self-test') {
     const problems = [];
     addEventListener('error', (e) => problems.push(String(e.message)));

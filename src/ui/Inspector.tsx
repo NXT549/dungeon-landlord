@@ -199,7 +199,6 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
         <>
           <h3>Residents</h3>
           <Tip
-            class="line"
             tip={() => {
               const lines: Line[] = [];
               const n = comfort(sim, b.what, b.at, lines);

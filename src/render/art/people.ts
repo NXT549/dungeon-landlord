@@ -28,8 +28,8 @@ export type Extra =
   | 'motley' | 'moustache' | 'plume' | 'ponytail' | 'pouch' | 'robe' | 'rosary' | 'sash' | 'scar' | 'shield' | 'soot' | 'tabard' | 'vest';
 
 /** Logical size of a portrait's canvas. Feet stand at FEET. */
-export const CW = 64;
-export const CH = 72;
+const CW = 64;
+const CH = 72;
 const FEET = 66;
 
 const METAL = '#cbd5de';

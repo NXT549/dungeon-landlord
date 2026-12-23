@@ -220,7 +220,7 @@ function Next({ sim }: { sim: Sim }) {
   const fee = charterFee(sim, rank + 1);
   const can = canPetition(sim);
   return (
-    <Card title={c.name} badge="crown" aside="Next" class="charter">
+    <Card title={c.name} badge="crown" aside="Next">
       <div class="charter-top">
         <CharterPicture rank={rank + 1} />
         <p>{c.text}</p>

@@ -16,12 +16,12 @@ import { cents, dime, marks, signed, tenth } from '../say';
 import { Sum, Tip } from '../Tip';
 import { Towns } from './Towns';
 
-export const GUILD_BAND: Record<GuildId, string> = { victuallers: '#ecc46f', builders: '#d2a77c', drapers: '#b9a9dc', smiths: '#a9b9c4' };
+const GUILD_BAND: Record<GuildId, string> = { victuallers: '#ecc46f', builders: '#d2a77c', drapers: '#b9a9dc', smiths: '#a9b9c4' };
 
 const signedTenth = (n: number): string => signed(n, (x) => Math.round(x * 10) / 10);
 
 /** Dear or cheap, in a word and an arrow, so it doesn't take a chart to tell. */
-export function dear(ratio: number): { word: string; way: 'up' | 'down' | null } {
+function dear(ratio: number): { word: string; way: 'up' | 'down' | null } {
   if (ratio >= 1.15) return { word: ratio >= 1.6 ? 'very dear' : 'dear', way: 'up' };
   if (ratio <= 0.87) return { word: ratio <= 0.6 ? 'very cheap' : 'cheap', way: 'down' };
   return { word: 'usual', way: null };
@@ -303,7 +303,7 @@ function Caller({ sim, v }: { sim: Sim; v: Visit }) {
     .sort((a, b) => b.theirs / b.ours - a.theirs / a.ours);
   const spare = (g: GoodId): number => v.room / GOODS[g].loads;
   return (
-    <Card title={`Callers from ${town.name}`} badge="wagon" aside={`${inDays(sim, v.until)} left`} class="caller">
+    <Card title={`Callers from ${town.name}`} badge="wagon" aside={`${inDays(sim, v.until)} left`}>
       <div class="caller-top">
         <Bust art={TOWN_ART[v.town]} size={72} tint="#8cc7c0" />
         <p>

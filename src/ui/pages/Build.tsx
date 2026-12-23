@@ -39,7 +39,7 @@ export const Plot = still<{ what: BuildingId; on: TerrainId; level?: number; sta
 
 /** Where it looks most at home, for its picture. */
 const HOMELY: Partial<Record<BuildingId, TerrainId>> = { farm: 'soil', sheepfold: 'meadow' };
-export const groundFor = (d: BuildingDef): TerrainId => HOMELY[d.id] ?? d.terrain[0]!;
+const groundFor = (d: BuildingDef): TerrainId => HOMELY[d.id] ?? d.terrain[0]!;
 
 /** What it does, in pictures. */
 function Does({ sim, d }: { sim: Sim; d: BuildingDef }) {

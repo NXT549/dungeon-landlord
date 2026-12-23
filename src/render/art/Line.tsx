@@ -14,8 +14,3 @@ export const Line = ({ d, c = C.ink, w = 0.5, o, dash }: { d: string; c?: string
     stroke-dasharray={dash}
   />
 );
-
-/** Lit windows, with their frames. */
-export const Panes = ({ d, c = C.yellow, w = 0.7 }: { d: string; c?: string; w?: number }) => (
-  <path d={d} fill={c} stroke={C.brown} stroke-width={w} />
-);

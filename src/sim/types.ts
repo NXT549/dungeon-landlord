@@ -139,7 +139,6 @@ export interface Caravan {
   from: number;
   until: number;
   /** For the account it gives when it's back. */
-  sent: Bundle;
   took: number;
   spent: number;
   robbed: boolean;

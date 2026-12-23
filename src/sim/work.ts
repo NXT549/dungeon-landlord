@@ -113,7 +113,7 @@ export function haul(sim: Sim, at: number, lines?: Line[]): number {
 }
 
 /** Which recipe it's on, or would start next. */
-export function recipeNo(sim: Sim, b: Building): number {
+function recipeNo(sim: Sim, b: Building): number {
   if (b.batch !== null) return b.using;
   const { recipes = [], pick } = BUILDINGS[b.what];
   return pick ? b.recipe : Math.max(0, recipes.findIndex((r) => (r.season?.[now(sim)] ?? 1) > 0));

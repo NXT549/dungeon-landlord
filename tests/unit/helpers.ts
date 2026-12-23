@@ -1,4 +1,4 @@
-import { B, type BuildingId, type Bundle, type GoodId, type LeaseId } from '../../src/data';
+import { B, type BuildingId, type Bundle, type LeaseId } from '../../src/data';
 import { HEXES, create, dispatch, entries, fits, raise, refresh, step, type Action, type Building, type Result, type Sim } from '../../src/sim';
 
 export const game = (seed = 1, lease: LeaseId = 'fair'): Sim => create({ seed, lease, name: 'Test' });
@@ -56,5 +56,3 @@ export function broken(sim: Sim): string | null {
   for (const c of s.caravans) if (c.coin < 0 || Object.values(c.load).some((n) => n < 0)) return 'a caravan is carrying less than nothing';
   return null;
 }
-
-export const GOODS_IN_ORDER: GoodId[] = ['timber', 'firewood', 'stone', 'grain', 'flour', 'bread', 'fish', 'ale', 'wool', 'cloth', 'ore', 'tools'];

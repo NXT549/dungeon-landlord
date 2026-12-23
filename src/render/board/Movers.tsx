@@ -58,7 +58,7 @@ const lengths = (at: readonly P[]): number[] => {
 const lengthOf = (at: readonly P[]): number => lengths(at).at(-1)!;
 
 /** The point a share of the way along a line. */
-export function along(at: readonly P[], share: number): P {
+function along(at: readonly P[], share: number): P {
   const far = lengths(at);
   const d = Math.max(0, Math.min(1, share)) * far.at(-1)!;
   const i = Math.max(1, far.findIndex((f) => f >= d));

@@ -263,7 +263,7 @@ export const Mill = ({ level }: WorksProps) => (
     <path d="M-10.5.6-9.8-4.6H9.8l.7 5.2z" fill={C.stone} />
     <path d="M-10.5.6-9.8-4.6H9.8l.7 5.2z" fill="url(#t-stones)" />
     {/* The cap. */}
-    <path d="M-8-26.6Q-7.4-37 .6-37.4 8-36.6 8.4-26.6z" fill="var(--roof,#d8432b)" />
+    <path d="M-8-26.6Q-7.4-37 .6-37.4 8-36.6 8.4-26.6z" fill={C.red} />
     <path d="M.6-37.4Q8-36.6 8.4-26.6H2.6Q3.4-33 .6-37.4z" fill={C.ink} fill-opacity="0.28" />
     <path d="M-8-26.6Q-7.4-37 .6-37.4 8-36.6 8.4-26.6z" fill="url(#t-tiles)" />
     <g style={SNOW}>

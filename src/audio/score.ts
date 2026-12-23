@@ -149,7 +149,7 @@ function settle(near: number, key: number, chord: readonly number[]): number {
 }
 
 /** Whether a pitch sits right beside a note of the chord without being in it. Fine in passing, sour when held. */
-export const rubs = (pitch: number, key: number, chord: readonly number[]): boolean => {
+const rubs = (pitch: number, key: number, chord: readonly number[]): boolean => {
   const n = mod12(pitch - key);
   return !chord.includes(n) && (chord.includes(mod12(n - 1)) || chord.includes(mod12(n + 1)));
 };

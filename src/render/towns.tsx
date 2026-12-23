@@ -62,7 +62,7 @@ const Ashby = () => (
 );
 
 /** One more house, wherever it would go. */
-const Perched = ({ x, y, w = 9, h = 7, c = C.cream, roof = 'var(--roof,#d8432b)' }: { x: number; y: number; w?: number; h?: number; c?: string; roof?: string }) => (
+const Perched = ({ x, y, w = 9, h = 7, c = C.cream, roof = C.red }: { x: number; y: number; w?: number; h?: number; c?: string; roof?: string }) => (
   <g transform={`translate(${x} ${y})`}>
     <path d={`M0 0v${-h}h${w}V0z`} fill={c} />
     <path d={`M${w * 0.72} 0v${-h}H${w}V0z`} fill={C.ink} fill-opacity="0.18" />

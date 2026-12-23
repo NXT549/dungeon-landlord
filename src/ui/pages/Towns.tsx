@@ -32,7 +32,7 @@ function worth(sim: Sim, town: TownId, g: GoodId): 'take' | 'bring' | null {
 
 function Prices({ sim }: { sim: Sim }) {
   return (
-    <Card title="Prices up the road" badge="map" class="prices-card">
+    <Card title="Prices up the road" badge="map">
       <table class="prices">
         <thead>
           <tr>

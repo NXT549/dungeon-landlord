@@ -5,7 +5,7 @@ import { NEXT, steps } from './hex';
 import type { Building, Line, Settler, Sim } from './types';
 import { staffed } from './work';
 
-export const bedsIn = (b: Building): number => (open(b) ? (BUILDINGS[b.what].beds ?? 0) : 0);
+const bedsIn = (b: Building): number => (open(b) ? (BUILDINGS[b.what].beds ?? 0) : 0);
 export const beds = (sim: Sim): number => sim.s.buildings.reduce((n, b) => n + bedsIn(b), 0);
 export const living = (sim: Sim, id: number): Settler[] => sim.s.settlers.filter((p) => p.home === id);
 export const homeless = (sim: Sim): Settler[] => sim.s.settlers.filter((p) => p.home === null);

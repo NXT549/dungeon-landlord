@@ -40,7 +40,7 @@ function lose(sim: Sim, p: Settler): void {
   sim.s.settlers = sim.s.settlers.filter((q) => q !== p);
 }
 
-export const average = (list: readonly Settler[], of: (p: Settler) => number): number =>
+const average = (list: readonly Settler[], of: (p: Settler) => number): number =>
   list.length ? list.reduce((n, p) => n + of(p), 0) / list.length : 0;
 export const mood = (sim: Sim): number => average(sim.s.settlers, (p) => p.mood);
 

@@ -24,7 +24,7 @@ interface Band {
 }
 
 /** Sets the instruments up in a context. Exported so the music can be recorded as well as played. */
-export function assemble(c: BaseAudioContext): Band {
+function assemble(c: BaseAudioContext): Band {
   const wave = (parts: number[]): PeriodicWave => c.createPeriodicWave(new Float32Array(parts.length + 1), new Float32Array([0, ...parts]));
   const out = c.createGain();
   // Everything goes through one soft filter, and a faint echo stands in for the room.
@@ -100,7 +100,7 @@ function sound(band: Band, n: Note, t: number, beat: number): void {
 }
 
 /** Hands a whole bar to the audio clock, starting at `t`. */
-export function perform(band: Band, bar: Bar, t: number): void {
+function perform(band: Band, bar: Bar, t: number): void {
   for (const n of bar.notes) sound(band, n, t + n.at * bar.beat, bar.beat);
 }
 
