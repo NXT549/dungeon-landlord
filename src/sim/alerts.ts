@@ -96,7 +96,7 @@ export function alerts(sim: Sim): Alert[] {
     if (k.k === 'hurt' && b.todo === 0) add(2, id, `The ${name} is shut until it’s mended.`, 'build', b.id);
     else if (k.k === 'without') add(2, id, `The ${name} is out of ${lower(GOODS[k.good].name)}.`, 'trade', b.id);
     else if (k.k === 'full') add(1, id, `No room for more ${lower(GOODS[k.good].name)}, so the ${name} has stopped.`, 'trade', b.id);
-    else if (k.k === 'nobody' && wanted(b) > 0) add(1, id, `Nobody to work in the ${name}.`, 'people', b.id);
+    else if (k.k === 'nobody' && wanted(b) > 0) add(1, id, `Nobody to work at the ${name}.`, 'people', b.id);
     else continue;
     seen.add(id);
   }
