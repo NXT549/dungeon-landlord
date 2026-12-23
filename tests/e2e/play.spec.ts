@@ -154,6 +154,8 @@ for (const [width, height] of [[375, 812], [320, 568]] as const) {
       await page.screenshot({ path: `test-results/screens/people-${width}.png`, fullPage: true });
       await tabs.getByRole('button', { name: 'Map' }).tap();
       await expect(page.locator('.map-stage')).toBeVisible();
+      // A phone washes what you tap in its own colour, all over the island, unless it's told not to.
+      await expect(page.locator('.map-stage')).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)');
       await page.screenshot({ path: `test-results/screens/map-${width}.png` });
       expect(errors, 'console errors').toEqual([]);
     });
