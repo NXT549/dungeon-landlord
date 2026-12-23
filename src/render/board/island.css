@@ -1,0 +1,17 @@
+/* The island's prints, one over another: the proof, then the tiles. */
+
+.land,
+.land div,
+.land canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.land {
+  pointer-events: none;
+}
+
+.land div {
+  transform-origin: 0 0;
+}

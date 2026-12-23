@@ -8,7 +8,9 @@ import { sitFor } from '../render/art';
 import { Badge } from '../render/art/Badge';
 import { STEWARD, settlerArt } from '../render/art/cast';
 import { Textures } from '../render/art/Textures';
+import { Season } from '../render/Print';
 import { Heading } from '../render/scenes';
+import { wear } from '../render/seasons';
 import { Paused } from '../render/still';
 import { GOALS } from '../data';
 import { alerts, beds, lower, mood, now, num, plural, spirits, type Page, type Sim } from '../sim';
@@ -184,7 +186,7 @@ export function App() {
   const { sim } = game;
   const season = sim ? now(sim) : 1;
   useLayoutEffect(() => void document.documentElement.classList.toggle('calm', calm), [calm]);
-  useLayoutEffect(() => void (document.documentElement.dataset.season = String(season)), [season]);
+  useLayoutEffect(() => wear(season), [season]);
   // Portraits are drawn in spare moments, so that no page has to wait for its people.
   const crowd = sim?.s.settlers.length ?? 0;
   useEffect(() => {
@@ -192,12 +194,12 @@ export function App() {
     for (const p of sim?.s.settlers ?? []) void sitFor(settlerArt(p.look));
   }, [sim, crowd]);
   return (
-    <>
+    <Season.Provider value={season}>
       <Textures />
       {sim ? <Play key={sim.s.seed} /> : <Title />}
       <Dialogs />
       <Notices />
       <TipLayer />
-    </>
+    </Season.Provider>
   );
 }

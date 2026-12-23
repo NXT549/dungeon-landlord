@@ -69,8 +69,14 @@
   background: var(--teeth) bottom / 12px 6px repeat-x var(--mustard);
 }
 
-.page-head > svg {
-  display: block;
+.scene {
+  position: relative;
+  height: 100%;
+}
+
+.scene > * {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
@@ -181,9 +187,7 @@
 
 /* The hex it sits on, cut out of the board. */
 .plot {
-  display: block;
   width: 100%;
-  overflow: visible;
 }
 
 .deed-main {

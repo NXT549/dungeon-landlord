@@ -308,14 +308,13 @@
   padding-bottom: 116px;
 }
 
-/* The board, which is drawn once, and over it whatever is moving about. */
+/* The board, which is printed, and over it whatever is moving about. */
 .map-stage {
   position: relative;
   overflow: hidden;
   cursor: pointer;
   font-family: var(--font);
   user-select: none;
-  animation: appear 0.35s ease-out;
 }
 
 .placing .map-stage {
@@ -504,7 +503,6 @@
 }
 
 .model {
-  display: block;
   width: 100%;
   height: 100%;
 }
@@ -1257,12 +1255,6 @@
 
 /* ---------------------------------------------------------------- motion */
 
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-}
-
 @keyframes slide {
   from {
     transform: translateX(-20px);
@@ -1278,6 +1270,6 @@
 }
 
 /* Less motion, whether it's the player or their computer that asked. */
-.calm :is(.map-stage, .notice, .sheet) {
+.calm :is(.notice, .sheet) {
   animation: none;
 }

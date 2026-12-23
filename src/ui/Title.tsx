@@ -7,7 +7,8 @@ import { notice, setUi, tidyUi } from '../app/store';
 import { unlockAudio } from '../audio/context';
 import { COLONY_NAMES, LEASE_LIST, LEASES, type LeaseId } from '../data';
 import { PATRON_ART, STEWARD } from '../render/art/cast';
-import { Land, viewOf } from '../render/board/Land';
+import { Island } from '../render/board/Island';
+import { viewOf } from '../render/board/Land';
 import { Movers } from '../render/board/Movers';
 import { BOARD } from '../render/board/geometry';
 import { Cast, Lid } from '../render/scenes';
@@ -40,9 +41,7 @@ const Backdrop = still<{ seed: number; moving: boolean }>(({ seed, moving }) => 
     <div ref={ref} class="map backdrop" aria-hidden="true">
       {w > 0 && (
         <>
-          <svg viewBox={`${-ox / scale} ${-oy / scale} ${w / scale} ${h / scale}`}>
-            <Land {...view} />
-          </svg>
+          <Island view={view} scale={scale} ox={ox} oy={oy} w={w} h={h} />
           <div class="movers" style={{ transform: `translate(${ox}px,${oy}px) scale(${scale})` }}>
             <Movers sim={sim} frac={0} road={view.road} moving={moving} tracks={view.tracks} quiet />
           </div>

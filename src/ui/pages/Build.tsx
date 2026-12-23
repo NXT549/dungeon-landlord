@@ -7,6 +7,7 @@ import { Good } from '../../render/art/goods';
 import { FOOT } from '../../render/board/geometry';
 import { Tile } from '../../render/board/Ground';
 import { Works } from '../../render/board/buildings';
+import { Print } from '../../render/Print';
 import { still } from '../../render/still';
 import { allowed, afford, entries, fits, forecast, listed, lower, num, plural, priceToBuild, short, starter, type Sim } from '../../sim';
 import { Amount, Clears, Cost } from '../bits';
@@ -27,13 +28,13 @@ export const bandOf = (g: BuildGroup): string => GROUPS.find((x) => x.id === g)!
 /** A building on the ground it likes best, cut out of the board. */
 export const Plot = still<{ what: BuildingId; on: TerrainId; level?: number; stage?: number; variant?: number; busy?: boolean; hurt?: boolean }>(
   ({ what, on, level = 1, stage = 0, variant = 1, busy = false, hurt = false }) => (
-    <svg class="plot" viewBox="-37.5 -45 75 82" aria-hidden="true">
+    <Print name={`plot ${what} ${on} ${level} ${stage} ${variant} ${busy} ${hurt}`} class="plot" viewBox="-37.5 -45 75 82" over={24}>
       <path d="M36-17V17L0 34-36 17V-17L0-34z" fill="#22202b" fill-opacity="0.35" transform="translate(2.5 3)" />
       <Tile t={on} />
       <g transform={`translate(0 ${FOOT})`}>
         <Works what={what} level={level} stage={stage} variant={variant} busy={busy} hurt={hurt} sails />
       </g>
-    </svg>
+    </Print>
   ),
 );
 

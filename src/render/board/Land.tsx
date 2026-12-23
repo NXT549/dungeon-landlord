@@ -4,12 +4,12 @@ import type { BuildingId } from '../../data/types';
 import type { Sim } from '../../sim/types';
 import { Line } from '../art/Line';
 import { C } from '../art/palette';
+import { Stamped } from '../press';
 import { still } from '../still';
 import { FOOT, centre, exits, hexPath, kingsRoad, lane, outline, pairsOf, smooth, tracksOf, walkAlong, type P, type Road } from './geometry';
 import { Growth, Tile, standing } from './Ground';
 import { Sea, chartOf, lettersOf } from './Sea';
 import { Works } from './buildings';
-import './board.css';
 
 /** Everything the still layers need to know about a game, as plain strings. */
 export interface View {
@@ -75,8 +75,8 @@ const Cardboard = still<{ letters: string }>(({ letters }) => {
   return (
     <>
       {/* The board's thickness, then its edge. */}
-      <path d={coast} transform="translate(5 9)" fill={C.ink} stroke={C.ink} stroke-width="12" stroke-linejoin="round" opacity="0.35" />
-      <path d={coast} transform="translate(2.5 4.5)" fill={C.creamDeep} stroke={C.creamDeep} stroke-width="12" stroke-linejoin="round" />
+      <path d={coast} transform="translate(5 9)" fill="none" stroke={C.ink} stroke-width="12" stroke-linejoin="round" stroke-opacity="0.35" />
+      <path d={coast} transform="translate(2.5 4.5)" fill="none" stroke={C.creamDeep} stroke-width="12" stroke-linejoin="round" />
       <path d={coast} fill={C.paper} stroke={C.paper} stroke-width="12" stroke-linejoin="round" />
       <path d={coast} fill="none" stroke={C.ink} stroke-width="8.4" stroke-linejoin="round" />
       <path d={coast} fill="none" style="stroke:var(--shore)" stroke-width="7.2" stroke-linejoin="round" />
@@ -165,7 +165,9 @@ const Cell = still<CellProps>(({ at, letters, exits: out, work }) => {
       <Growth spots={what ? list.filter((s) => s.y < FOOT) : list} />
       {what && (
         <g transform={`translate(0 ${FOOT})`}>
-          <Works what={what as BuildingId} level={Number(level)} stage={Number(stage)} variant={Number(id)} busy={flags.includes('b')} hurt={flags.includes('h')} />
+          <Stamped name={work.slice(work.indexOf(':'))}>
+            <Works what={what as BuildingId} level={Number(level)} stage={Number(stage)} variant={Number(id)} busy={flags.includes('b')} hurt={flags.includes('h')} />
+          </Stamped>
         </g>
       )}
       {what && <Growth spots={list.filter((s) => s.y >= FOOT)} />}

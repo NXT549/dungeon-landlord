@@ -262,13 +262,6 @@ kbd {
   overflow: hidden;
 }
 
-.backdrop > svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
 .title-card {
   order: -1;
   flex: none;

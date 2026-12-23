@@ -1,6 +1,6 @@
 /**
- * The island: drag it about, zoom in, point at it, press it. The land is one still picture, the pencil marks are
- * another over it, and whatever moves is laid on top of both.
+ * The island: drag it about, zoom in, point at it, press it. The land is printed, whatever moves is laid on top of it, and the
+ * pencil marks go over both.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../app/game';
@@ -8,7 +8,8 @@ import { reducedMotion } from '../app/settings';
 import { setUi, ui } from '../app/store';
 import { BUILDINGS, type BuildingId } from '../data';
 import { Choices, Cursor, Ghost, Picked, Reach, Tag, Way } from '../render/board/Marks';
-import { Land, viewOf } from '../render/board/Land';
+import { Island } from '../render/board/Island';
+import { viewOf } from '../render/board/Land';
 import { Movers } from '../render/board/Movers';
 import { BOARD, centre, hexFrom, wayTo } from '../render/board/geometry';
 import { chartOf } from '../render/board/Sea';
@@ -96,7 +97,8 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
   const whole = Math.min(w / BOARD.w, h / BOARD.h);
   // On a tall screen the island is as high as the window, and wider than it: swipe along.
   const scale = clamp(zoom ?? (w > h ? whole : h / BOARD.h), whole, CLOSEST);
-  const [sw, sh] = [Math.max(w, BOARD.w * scale), Math.max(h, BOARD.h * scale)];
+  // Whole pixels, so that the last of the island's tiles is a whole number of them too.
+  const [sw, sh] = [Math.ceil(Math.max(w, BOARD.w * scale)), Math.ceil(Math.max(h, BOARD.h * scale))];
   const [ox, oy] = [(sw - BOARD.w * scale) / 2, (sh - BOARD.h * scale) / 2];
   const box = `${-ox / scale} ${-oy / scale} ${sw / scale} ${sh / scale}`;
 
@@ -112,7 +114,7 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
     if (next === scale) stage.current!.style.transform = '';
     setZoom(next);
   };
-  /** While it's going on, the finished picture is stretched, which costs nothing. It's drawn afresh once it stops. */
+  /** While it's going on, the finished picture is stretched, which costs nothing. It's printed afresh once it stops. */
   const pull = (k: number, x: number, y: number): void => {
     const s = (stretch.current ??= { k: 1, x, y });
     s.k = clamp(scale * k, whole, CLOSEST) / scale;
@@ -327,9 +329,7 @@ export function Board({ hidden = false }: { hidden?: boolean }) {
         >
           {ready && (
             <>
-              <svg viewBox={box} aria-hidden="true">
-                <Land {...view} />
-              </svg>
+              <Island view={view} scale={scale} ox={ox} oy={oy} w={sw} h={sh} frame={frame} />
               <div class="movers" style={{ transform: `translate(${ox}px,${oy}px) scale(${scale})` }} aria-hidden="true">
                 <Movers sim={sim} frac={game.frac} road={view.road} moving={moving} tracks={view.tracks} />
               </div>

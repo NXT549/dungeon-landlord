@@ -157,7 +157,8 @@ function wild(at: number, t: TerrainId): Spot[] {
         x,
         y,
         r: cover.r,
-        size: (0.88 + rand() * 0.24) * (cover.size ?? 1),
+        // One of five sizes: enough that no two trees are alike, and few enough that each need only be printed once.
+        size: (0.88 + Math.floor(rand() * 5) * 0.06) * (cover.size ?? 1),
         flip: rand() > 0.5 && (cover.id === 'deer' || cover.id === 'rabbit' || cover.id === 'goat'),
         colors: cover.colors?.[Math.floor(rand() * cover.colors.length)],
       });

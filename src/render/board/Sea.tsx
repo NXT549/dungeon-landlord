@@ -29,22 +29,21 @@ export function chartOf(letters: string): Chart {
   const terrain = [...letters].map((l) => TERRAIN[l]!);
   const sea = seaOf(terrain.map((t) => ({ t, own: false })));
   const dry = sea.flatMap((wet, at) => (wet ? [] : [centre(at)]));
+  // Every so often across the board, how far it is to anything.
+  const berths: { x: number; y: number; clear: number }[] = [];
+  for (let x = 30; x <= BOARD.w - 30; x += 12)
+    for (let y = 34; y <= BOARD.h - 30; y += 12) {
+      let near = Infinity;
+      for (const [lx, ly] of dry) near = Math.min(near, (lx - x) ** 2 + (ly - y) ** 2);
+      berths.push({ x, y, clear: Math.min(Math.sqrt(near) - 36, Math.min(x, y, BOARD.w - x, BOARD.h - y) + 12) });
+    }
   const room: P[] = [];
   for (let n = 0; n < 6; n++) {
-    let best: P = [0, 0];
-    let far = -Infinity;
-    for (let x = 30; x <= BOARD.w - 30; x += 12)
-      for (let y = 34; y <= BOARD.h - 30; y += 12) {
-        const land = Math.min(...dry.map(([lx, ly]) => Math.hypot(lx - x, ly - y))) - 36;
-        const other = Math.min(Infinity, ...room.map(([rx, ry]) => Math.hypot(rx - x, ry - y))) * 0.42;
-        const edge = Math.min(x, y, BOARD.w - x, BOARD.h - y) + 12;
-        const d = Math.min(land, other, edge);
-        if (d > far) {
-          far = d;
-          best = [x, y];
-        }
-      }
-    room.push(best);
+    const [first] = berths;
+    const best = berths.reduce((a, b) => (b.clear > a.clear ? b : a), first!);
+    room.push([best.x, best.y]);
+    // Nobody anchors on top of anybody else.
+    for (const b of berths) b.clear = Math.min(b.clear, Math.hypot(best.x - b.x, best.y - b.y) * 0.42);
   }
   const chart = { terrain, sea, coast: outline((at) => !sea[at]), room };
   last = { letters, chart };

@@ -270,7 +270,7 @@ const PICTURES = [Tenant, Village, MarketTown, Borough, Freehold];
 export const CharterPicture = still<{ rank: number }>(({ rank }) => {
   const Picture = PICTURES[rank] ?? Tenant;
   return (
-    <Vignette>
+    <Vignette name={`charter ${rank}`}>
       <Picture />
     </Vignette>
   );

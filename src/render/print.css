@@ -1,0 +1,10 @@
+/* A picture that's been printed, in the room an <svg> would have had. It gives way to whatever else its class says. */
+
+:where(.print) {
+  display: block;
+  position: relative;
+}
+
+.print > canvas {
+  position: absolute;
+}

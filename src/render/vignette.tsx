@@ -1,13 +1,14 @@
 /** Small framed scenes, 120 by 72, drawn in the season's inks: the towns up the road, and what each charter promises. */
 import type { ComponentChildren } from 'preact';
 import { C } from './art/palette';
+import { Print } from './Print';
 import { beams } from './scenes';
 
 /** The frame. It fills whatever it's put in, and loses its edges rather than its middle. */
-export const Vignette = ({ children }: { children: ComponentChildren }) => (
-  <svg class="vignette" viewBox="0 0 120 72" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+export const Vignette = ({ name, children }: { name: string; children: ComponentChildren }) => (
+  <Print name={name} class="vignette" viewBox="0 0 120 72" fill={[0.5, 0.5]}>
     {children}
-  </svg>
+  </Print>
 );
 
 /** Sky, with the light coming from x, y. */
