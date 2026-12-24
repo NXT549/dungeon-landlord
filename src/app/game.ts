@@ -3,7 +3,11 @@
  * Nothing here makes a game decision. It calls step() and dispatch().
  */
 import { B } from '../data';
-import { alerts, create, dispatch, step, wake, type Action, type Alert, type NewGame, type Result, type Sim, type SimEvent } from '../sim';
+import {
+  alerts, create, deedOf, dispatch, keep, readRecords, record, step, strike, wake, writeRecords,
+  type Action, type Alert, type NewGame, type Records, type Result, type Sim, type SimEvent,
+} from '../sim';
+import type { HeirloomId } from '../data';
 import { exportCode, importCode, pack, recover, unpack, wrong, type Recovered } from '../sim/save';
 import { anyModal } from './modals';
 import { loadSettings, saveSettings, type Settings } from './settings';
@@ -22,6 +26,8 @@ const EARLY_MS = 10;
 class Game {
   sim: Sim | null = null;
   settings: Settings = loadSettings();
+  /** The islands that have been finished with. They're read again before they're changed, in case another window has added one. */
+  records: Records = readRecords(read(KEYS.records));
   /** 0 is paused. New games and loaded ones both start that way, so nobody comes back to a famine. */
   speed: Speed = 0;
   /** What to go back to when the pause is over. */
@@ -171,7 +177,9 @@ class Game {
 
   /** Lives through some days all at once. For testing: nothing in the game does this. */
   skip(days: number): void {
-    if (this.sim) step(this.sim, days * B.HOURS);
+    const { sim } = this;
+    if (sim) step(sim, days * B.HOURS);
+    if (sim?.s.over) this.writeUp(sim);
     this.flush();
     this.notify();
   }
@@ -189,6 +197,7 @@ class Game {
         this.safely(() => step(sim));
         // If a rule threw, it's a different game now, and a stopped one.
         if (this.sim !== sim) break;
+        if (sim.s.over) this.writeUp(sim);
         this.flush();
       }
       if (!this.moving) this.frac = 0;
@@ -261,9 +270,37 @@ class Game {
     const { sim } = this;
     if (!sim) return { ok: false, why: 'No game is running.' };
     const result = this.safely(() => dispatch(sim, a));
+    if (result?.ok && sim.s.over) this.writeUp(sim);
     this.flush();
     this.notify();
     return result ?? { ok: false, why: 'Something went wrong, so that hasn’t been done.' };
+  }
+
+  // -------------------------------------------------------------------------------------------
+  // Islands that are finished with
+  // -------------------------------------------------------------------------------------------
+
+  private change(how: (r: Records) => Records): void {
+    this.records = how(readRecords(read(KEYS.records)));
+    write(KEYS.records, writeRecords(this.records));
+    this.notify();
+  }
+
+  /** It's over, however it ended: puts the island in the records. */
+  private writeUp(sim: Sim): void {
+    this.change((r) => record(r, deedOf(sim)));
+    this.save();
+  }
+
+  /** It isn't over after all: somebody's gone back to an earlier copy. */
+  private reopen(sim: Sim): void {
+    if (!sim.s.over) this.change((r) => strike(r, sim.s));
+    this.start(sim);
+  }
+
+  /** Takes one thing with you, out of the three on offer. */
+  keep(id: HeirloomId): void {
+    this.change((r) => keep(r, id));
   }
 
   // -------------------------------------------------------------------------------------------
@@ -302,7 +339,7 @@ class Game {
     if (!text) throw new Error('There’s no backup yet. One is kept every five minutes.');
     const loaded = unpack(text);
     const current = this.sim ? pack(this.sim.s, Date.now()) : read(KEYS.save);
-    this.start(wake(loaded.state));
+    this.reopen(wake(loaded.state));
     this.save();
     this.backUp(current);
   }
@@ -315,7 +352,7 @@ class Game {
   importSave(code: string): void {
     const loaded = importCode(code);
     this.backUp(this.sim ? pack(this.sim.s, Date.now()) : read(KEYS.save));
-    this.start(wake(loaded.state));
+    this.reopen(wake(loaded.state));
     this.save();
   }
 
@@ -325,6 +362,7 @@ class Game {
     remove(KEYS.save);
     remove(KEYS.backup);
     remove(KEYS.damaged);
+    remove(KEYS.records);
     location.reload();
   }
 

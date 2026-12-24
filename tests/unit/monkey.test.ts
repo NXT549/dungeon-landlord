@@ -70,6 +70,7 @@ function idea(sim: Sim, rand: Rand): Action {
     () => ({ t: 'liberty', id: one(rand, keys(LIBERTIES)) }),
     () => ({ t: 'hire', who: one(rand, s.candidates) ?? 'cook' }),
     () => ({ t: 'dismiss', who: one(rand, s.household)?.id ?? 'cook' }),
+    () => ({ t: 'retire' }),
     () => ({ t: 'rename', name: one(rand, ['', '   ', 'Mould', 'x'.repeat(200), '<b>&"']) }),
   ];
   return one(rand, ideas)();

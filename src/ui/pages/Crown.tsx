@@ -1,17 +1,18 @@
 /** Letters from people who matter, what you've promised them, and what the Crown will let you be. */
 import type { ComponentChildren } from 'preact';
 import { setUi, ui } from '../../app/store';
-import { B, BUILDINGS, CHARTERS, GOODS, LEASES, LIBERTIES, PATRONS, PATRON_LIST, type PatronDef } from '../../data';
+import { B, BUILDINGS, CHARTERS, CLAUSES, GOODS, HEIRLOOMS, LEASES, LIBERTIES, PATRONS, PATRON_LIST, TRAITS, type PatronDef } from '../../data';
 import { Badge } from '../../render/art/Badge';
 import { PATRON_ART } from '../../render/art/cast';
+import { Heirloom } from '../../render/art/heirlooms';
 import { CharterPicture } from '../../render/charters';
 import {
-  an, buyCost, canGive, canPetition, charterFee, daysLeft, dues, friendly, giftPrice, greatWork, inDays, isGreat, letter, listed, lower, netWorth, num, offers, owed, plural,
-  saleValue, seasonNo, sentence, signed, space, stageOf, the,
+  an, buyCost, canGive, canPetition, charterFee, daysLeft, dues, friendly, giftPrice, greatWork, inDays, inFull, inOtherWords, isGreat, letter, listed, lower, netWorth, num,
+  offers, owed, plural, saleValue, seasonNo, sentence, signed, space, stageOf, the, valuation,
   type Contract, type Line, type Sim,
 } from '../../sim';
 import { Away, Bust, Fact, Fold, Marks, Meter, Part, Press, Seg } from '../bits';
-import { act } from '../control';
+import { act, handOver } from '../control';
 import { Icon } from '../Icon';
 import { cents, marks, tenth, whole } from '../say';
 import { Sum, Tip } from '../Tip';
@@ -306,6 +307,71 @@ const Liberties = ({ sim }: { sim: Sim }) => {
   );
 };
 
+/** Once it's yours, it's yours to give away. */
+function Keys({ sim }: { sim: Sim }) {
+  const { won, name } = sim.s;
+  const lines: Line[] = [];
+  const value = valuation(sim, lines);
+  return (
+    <Part title="The keys">
+      <p>
+        {won!.how === 'prince' ? 'You’re a Merchant Prince' : 'The island’s yours'}, and you can stay as long as you like. If you handed it over today, the Crown’s valuer would say{' '}
+        <Tip tip={() => <Sum title="The valuation" lines={lines} total={num(value)} note={`That’s ${inOtherWords(value)}.`} />}>{num(value)}</Tip>.
+      </p>
+      <Press can go={() => handOver(name, () => act({ t: 'retire' }))}>
+        Hand over the keys
+      </Press>
+    </Part>
+  );
+}
+
+/** What you signed: the lease, what the island's known for, any small print, and whatever was on the boat. */
+const Terms = ({ sim }: { sim: Sim }) => {
+  const { lease, trait, clauses, heirloom } = sim.s;
+  return (
+    <Away name="What you signed">
+      {() => (
+        <ul class="list rights">
+          <li>
+            <Badge name="letter" size={40} />
+            <span>
+              <b>{LEASES[lease].name}</b>
+              <small>{LEASES[lease].text}</small>
+            </span>
+          </li>
+          {trait && (
+            <li>
+              <Badge name="map" size={40} />
+              <Tip tip={TRAITS[trait].text}>
+                <b>{TRAITS[trait].name}</b>
+                <small>{sentence(TRAITS[trait].effects)}</small>
+              </Tip>
+            </li>
+          )}
+          {clauses.map((id) => (
+            <li key={id}>
+              <Badge name="trouble" size={40} />
+              <Tip tip={CLAUSES[id].text}>
+                <b>{CLAUSES[id].name}</b>
+                <small>{inFull(CLAUSES[id])}</small>
+              </Tip>
+            </li>
+          ))}
+          {heirloom && (
+            <li>
+              <Heirloom id={heirloom} size={40} />
+              <Tip tip={HEIRLOOMS[heirloom].text}>
+                <b>{HEIRLOOMS[heirloom].name}</b>
+                <small>{inFull(HEIRLOOMS[heirloom])}</small>
+              </Tip>
+            </li>
+          )}
+        </ul>
+      )}
+    </Away>
+  );
+};
+
 function Charters({ sim }: { sim: Sim }) {
   const { rank, won } = sim.s;
   const lines: Line[] = [];
@@ -313,7 +379,8 @@ function Charters({ sim }: { sim: Sim }) {
   const later = CHARTERS.map((c, i) => ({ ...c, i })).slice(rank + 2);
   return (
     <>
-      {rank < LAST ? <Next sim={sim} /> : <p class="said">You own the island, and there’s nothing left to petition for.</p>}
+      {won && <Keys sim={sim} />}
+      {rank < LAST && <Next sim={sim} />}
       {later.length > 0 && (
         <Away name={<>After that, {listed(later.map((c) => an(plainly(c))))}</>}>
           {() => (
@@ -334,13 +401,16 @@ function Charters({ sim }: { sim: Sim }) {
         </Away>
       )}
       <Liberties sim={sim} />
-      <Part title="Merchant Prince">
-        <p>
-          {won?.how === 'prince' ? 'You are one. ' : `The other way to win is to be worth ${marks(B.PRINCE)}, when it stops mattering who owns the island. `}
-          You’re worth <Tip tip={() => <Sum title="What you’re worth" lines={lines} total={marks(worth)} />}>{whole(worth)}</Tip>.
-        </p>
-        <Meter value={worth} max={B.PRINCE} label="On the way to Merchant Prince" />
-      </Part>
+      {!won && (
+        <Part title="Merchant Prince">
+          <p>
+            The other way to win is to be worth {marks(B.PRINCE)}, when it stops mattering who owns the island. You’re worth{' '}
+            <Tip tip={() => <Sum title="What you’re worth" lines={lines} total={marks(worth)} />}>{whole(worth)}</Tip>.
+          </p>
+          <Meter value={worth} max={B.PRINCE} label="On the way to Merchant Prince" />
+        </Part>
+      )}
+      <Terms sim={sim} />
     </>
   );
 }

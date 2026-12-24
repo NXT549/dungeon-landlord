@@ -3,7 +3,7 @@
  * overwritten, and one wrong number would spread to every other within a day, so every field is looked at.
  */
 import {
-  B, BUILDINGS, CALLERS, CHARTERS, CLAUSES, EVENTS, GOODS, GOOD_IDS, GUILDS, HEIRLOOMS, LEASES, LENDERS, LIBERTIES, OFFICERS, PATRONS, RESOLVES, TERRAINS, TOWNS, TOWN_IDS,
+  B, BUILDINGS, CALLERS, CHARTERS, CLAUSES, EVENTS, GOODS, GOOD_IDS, GUILDS, HEIRLOOMS, LEASES, LENDERS, LIBERTIES, OFFICERS, PATRONS, RESOLVES, TERRAINS, TOWNS, TOWN_IDS, TRAITS,
 } from '../../data';
 import { HEXES } from '../hex';
 import { STREAMS } from '../rng';
@@ -98,6 +98,7 @@ const game: { [K in keyof Required<GameState>]: Test } = {
   candidates: list(among(OFFICERS)),
   clauses: list(among(CLAUSES)),
   heirloom: maybe(among(HEIRLOOMS)),
+  trait: maybe(among(TRAITS)),
   shown: list(piece),
   events: list(happening),
   coming: maybe(shape({ id: among(EVENTS), at: whole, told: flag })),
@@ -114,8 +115,9 @@ const game: { [K in keyof Required<GameState>]: Test } = {
   pace: keyed(GOOD_IDS, flow),
   count: values(num),
   goal: whole,
+  goalSince: whole,
   broke: whole,
-  over: (x) => x === null || x === 'broke' || x === 'empty',
+  over: (x) => x === null || x === 'broke' || x === 'empty' || x === 'given',
   won: maybe(shape({ day: whole, how: (x) => x === 'charter' || x === 'prince' })),
 };
 

@@ -229,7 +229,7 @@ describe('an older save', () => {
   it('opens, from the first version there was', () => {
     const { state: s, from } = importCode(first);
     expect(from).toBe(1);
-    expect(s).toMatchObject({ v: SAVE_VERSION, name: 'Old Mould', rank: 1, liberties: [], household: [], clauses: [], heirloom: null, resolve: null });
+    expect(s).toMatchObject({ v: SAVE_VERSION, name: 'Old Mould', rank: 1, liberties: [], household: [], clauses: [], heirloom: null, trait: null, resolve: null });
     expect(s.settlers).toHaveLength(23);
     expect(s.settlers.some((p) => p.told)).toBe(false);
     expect(s.shown).toEqual([]);
@@ -256,7 +256,7 @@ describe('an older save', () => {
 
   it('asks somebody who only had the freehold left to buy to build something first', () => {
     const raw = JSON.parse(LZString.decompressFromBase64(first.trim().slice(CODE_PREFIX.length))!) as { state: { goal: number } };
-    for (const [was, now] of [[21, 'great'], [20, 'borough'], [0, 'food'], [22, undefined]] as const) {
+    for (const [was, now] of [[21, 'great'], [20, 'borough'], [0, 'food'], [22, 'shown']] as const) {
       raw.state.goal = was;
       expect(GOALS[migrate(structuredClone(raw)).state.goal]?.id).toBe(now);
     }

@@ -390,6 +390,8 @@ export interface LeaseDef {
   fees: number;
   /** Chance of something happening in a season. */
   trouble: number;
+  /** What sort of place it is. */
+  effects?: Effect[];
   text: string;
 }
 
@@ -420,6 +422,16 @@ export interface ResolveDef {
 // From one island to the next
 // ---------------------------------------------------------------------------------------------
 
+export type TraitId = 'herring' | 'oaks' | 'stone' | 'downs' | 'streams' | 'hops' | 'spring' | 'mild' | 'deep' | 'wind' | 'ruins' | 'crossing';
+
+/** What an island's known for. */
+export interface TraitDef {
+  id: TraitId;
+  name: string;
+  effects: Effect[];
+  text: string;
+}
+
 export type HeirloomId = 'mule' | 'bell' | 'seeds' | 'toolbox' | 'letter' | 'purse' | 'starter' | 'boots' | 'ledger' | 'survey' | 'chair' | 'lantern';
 
 /** Something you can take with you when you hand an island over. The next one starts with it. */
@@ -441,7 +453,7 @@ export interface ClauseDef {
   effects?: Effect[];
   /** What may not be built. */
   bans?: BuildingId[];
-  /** What it adds to your renown, as a share. */
+  /** What it adds to the valuer's figure when you've finished, as a share. */
   worth: number;
   text: string;
 }
@@ -462,6 +474,10 @@ export type Condition =
   | { seat: true }
   /** Stages done of a great work. */
   | { great: number }
+  /** Things on show in the Hall. */
+  | { shown: number }
+  /** The island handed over, which is the last thing anybody does with one. */
+  | { given: true }
   | { not: Condition };
 
 export interface GoalDef {

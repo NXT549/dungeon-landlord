@@ -11,6 +11,7 @@
 }
 
 .modal {
+  --margin: 24px;
   width: min(500px, 100%);
   max-height: calc(100dvh - 32px - var(--cut-top) - var(--cut-bottom));
   display: flex;
@@ -23,7 +24,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 12px 6px 24px;
+  padding: 14px 12px 6px var(--margin);
 }
 
 .modal-head h2 {
@@ -34,7 +35,7 @@
 
 .modal-body {
   min-height: 0;
-  padding: 0 24px 24px;
+  padding: 0 var(--margin) 24px;
   overflow-y: auto;
 }
 
@@ -83,6 +84,34 @@
 .choice .comes {
   margin-top: 4px;
   font-weight: 600;
+}
+
+/* One with a picture of what you'd be choosing, or a box to tick. */
+.choice.pictured,
+.choice.ticked {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.choice.pictured {
+  padding: 10px 14px 10px 10px;
+}
+
+.choice.ticked {
+  align-items: start;
+}
+
+.choice b i {
+  flex: none;
+  color: var(--teal);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.choice b .icon {
+  flex: none;
 }
 
 /* Soft type means not yet, as it does on any button. The reason's written under it. */
@@ -235,15 +264,12 @@ kbd {
   }
 
   .modal {
+    --margin: 18px;
     max-height: calc(100dvh - 16px - var(--cut-top) - var(--cut-bottom));
   }
 
-  .modal-head {
-    padding-left: 18px;
-  }
-
   .modal-body {
-    padding: 0 18px 20px;
+    padding-bottom: 20px;
   }
 }
 
@@ -399,10 +425,24 @@ kbd {
   margin-bottom: -1px;
 }
 
-/* As long as the longest of them, so that nothing jumps about. */
 .terms-card p {
-  min-height: 3.9em;
   margin: 0;
+}
+
+.terms-card .known {
+  margin-top: -4px;
+  color: var(--soft);
+  font-size: 0.98rem;
+}
+
+/* As long as the longest of them, so that nothing jumps about. */
+.terms-card .lease {
+  min-height: 5.2em;
+}
+
+.terms-card .lid-more {
+  min-height: 48px;
+  padding: 0;
 }
 
 .terms-card .link {
@@ -459,11 +499,41 @@ kbd {
     display: none;
   }
 
-  .terms-card p {
+  .terms-card .lease {
     min-height: 0;
   }
 }
 
 .calm .lid .arrive {
   animation: none;
+}
+
+/* ---------------------------------------------------------------- islands you've had */
+
+.miniature {
+  display: block;
+  flex: none;
+  width: 76px;
+}
+
+.valued {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* What the valuer said, and then the working. */
+.modal .asked + .sum {
+  margin-top: 16px;
+}
+
+/* The island as it was, edge to edge. */
+.memento {
+  position: relative;
+  overflow: hidden;
+  margin: 0 calc(-1 * var(--margin)) 14px;
+  background: #1f7179;
+}
+
+.kept li {
+  align-items: center;
 }

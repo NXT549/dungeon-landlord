@@ -19,6 +19,7 @@ function town(): Sim {
   s.rank = 2;
   s.coin = 4000;
   s.tick = hours(49) + 9;
+  s.goalSince = 49;
   s.nextOffer = 1e6;
   join(sim, 12, 40);
   stock(sim, { timber: 90, stone: 90, grain: 90, flour: 90, bread: 90, fish: 90, wool: 90, cloth: 90, ale: 90, firewood: 90, tools: 40 });

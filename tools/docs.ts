@@ -5,11 +5,11 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
-  B, BUILDING_LIST, BUILDINGS, CALLER_LIST, CHARTERS, EVENT_LIST, GOALS, GOODS, GOOD_LIST, GREAT, GUILDS, LEASE_LIST, LENDER_LIST, LIBERTY_LIST, OFFICERS,
-  OFFICER_LIST, PATRON_LIST, PATRONS, RESOLVE_LIST, SEASONS, TERRAINS, TOWN_LIST, TRADES,
+  B, BUILDING_LIST, BUILDINGS, CALLER_LIST, CHARTERS, CLAUSE_LIST, EVENT_LIST, GOALS, GOODS, GOOD_LIST, GREAT, GUILDS, HEIRLOOM_LIST, LEASE_LIST, LENDER_LIST,
+  LIBERTY_LIST, OFFICERS, OFFICER_LIST, PATRON_LIST, PATRONS, RESOLVE_LIST, SEASONS, TERRAINS, TOWN_LIST, TRADES, TRAIT_LIST, VALUERS,
   type Bundle, type BuildingDef, type BySeason, type CallerDef, type Condition, type GoodId,
 } from '../src/data';
-import { inWords, listed, lower, num, percent, plural, sentence, upper } from '../src/sim';
+import { inFull, inWords, listed, lower, num, percent, plural, sentence, upper } from '../src/sim';
 
 type Cell = string | number;
 const row = (cells: Cell[]): string => `| ${cells.join(' | ')} |`;
@@ -110,7 +110,12 @@ export const TABLES: Record<string, () => string> = {
         ['Provisions, against the market price', 'free', 'full', 'full'],
       ],
     ),
-  leases: () => table(['Lease', 'Marks', 'Dues', 'Charter fees', 'Trouble, a season'], LEASE_LIST.map((l) => [l.name, l.marks, `×${l.dues}`, `×${l.fees}`, percent(l.trouble)])),
+  leases: () =>
+    table(['Lease', 'Marks', 'Dues', 'Charter fees', 'Trouble, a season', 'And'], LEASE_LIST.map((l) => [l.name, l.marks, `×${l.dues}`, `×${l.fees}`, percent(l.trouble), sentence(l.effects)])),
+  traits: () => table(['Known for', 'Which means'], TRAIT_LIST.map((t) => [t.name, sentence(t.effects)])),
+  heirlooms: () => table(['Heirloom', 'Brings'], HEIRLOOM_LIST.map((h) => [h.name, inFull(h)])),
+  clauses: () => table(['Clause', 'Means', 'Valued at'], CLAUSE_LIST.map((c) => [c.name, inFull(c), `${percent(c.worth)} more`])),
+  valuers: () => table(['From', 'The valuer calls it'], VALUERS.map(([from, words]) => [from, words])),
   lenders: () =>
     table(
       ['Lender', 'Up to', 'A season', 'Term', 'Needs'],

@@ -106,6 +106,17 @@ export const eventText = (text: string, e: { town?: keyof typeof TOWNS; what?: k
 /** Shows somebody in, or whoever ought to be seen first. */
 export const showIn = (caller: Ui['caller'] = null): void => setUi({ modal: 'caller', caller, said: null });
 
+/** Asks first, because nothing undoes it. */
+export const handOver = (name: string, run: () => void): void =>
+  setUi({
+    confirm: {
+      title: 'Hand over the keys?',
+      text: `That’ll be the end of ${name}, as far as you’re concerned. The Crown’s valuer puts a figure on it, it goes in the records, and you can take one thing with you.`,
+      yes: 'Hand them over',
+      run,
+    },
+  });
+
 /** How many people everybody knows the names of. */
 const VILLAGE = 20;
 
@@ -251,7 +262,7 @@ function tell(e: SimEvent): void {
       return play('win');
     case 'over':
       setUi({ modal: 'over' });
-      return play('lose');
+      return play(e.how === 'given' ? 'win' : 'lose');
   }
 }
 

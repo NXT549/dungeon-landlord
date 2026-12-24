@@ -23,6 +23,11 @@ left alone but don't carry over.
 - Faces for everybody who comes, and for everybody at court. (2026-12-24)
 - Settlers are each born to a trade: quicker at it, and quicker to learn it. They find their way to it by themselves, a pair a day.
   Masters teach whoever's beside them, and the first in each trade makes something for the Hall. (2026-12-24)
+- A reason to finish, and something to take. Once an island's yours you can hand over the keys: the Crown's valuer puts a figure on it, it
+  goes in the records with a map of how you left it, and you choose one of three things to bring to the next. There are twelve.
+  (2026-12-24)
+- Small print, for anybody who has won: seven clauses that make an island harder and its valuation higher. (2026-12-24)
+- Every island is known for something, from herring to an abbey in ruins, and the title says what before you sign. (2026-12-24)
 - More reasons to care where things go: brewhouses like farms, weavers like sheep, and a smithy likes a mine and a woodcutter.
   (2026-12-24)
 - The whole simulation, without a screen yet: an island from a seed, settlers with purses and moods, 21 buildings, 12
@@ -58,6 +63,10 @@ left alone but don't carry over.
 
 ### Changed
 - Saves are at version 2. Older ones open as they were, with whoever was waiting for an answer at the door. (2026-12-24)
+- The leases are different places, not only dearer ones. More goes through the market on a hard one, and people think well of you on a
+  peppercorn. (2026-12-24)
+- The steward drops a suggestion after a year of being ignored, says when your own orders are what's in the way, and still has ideas once
+  you've won. (2026-12-24)
 - Tooltips name everything that's changing a figure: the news, your rights, whoever's at the Hall, and friends at court. (2026-12-24)
 - When something won't fit in your stores however long you save up for it, the button says so. (2026-12-24)
 - There's far less on the screen at once. (2026-12-23)

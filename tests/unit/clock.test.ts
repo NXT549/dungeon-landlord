@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { game } from '../../src/app/game';
 import { pushModal } from '../../src/app/modals';
+import { KEYS } from '../../src/app/storage';
 import { B } from '../../src/data';
-import { step } from '../../src/sim';
+import { readRecords, step } from '../../src/sim';
 
 // The clock that moves a game on in the browser, with its frames and timers stood in for, so that a minute takes no time.
 
@@ -163,4 +164,35 @@ test('gives up gracefully if there’s nothing left to go back to', () => {
   expect(game.sim).toBeNull();
   expect(game.fault?.lost).toBeNull();
   said.mockRestore();
+});
+
+test('writes an island up the moment it’s finished with, and has something of it for the next', () => {
+  kept.delete(KEYS.records);
+  game.act({ t: 'rename', name: 'Testwater' });
+  expect(game.act({ t: 'retire' }).ok).toBe(false);
+  expect(kept.get(KEYS.records)).toBeUndefined();
+  game.sim!.s.won = { day: 0, how: 'charter' };
+  expect(game.act({ t: 'retire' }).ok).toBe(true);
+  expect(readRecords(kept.get(KEYS.records)!)).toMatchObject({ islands: [{ name: 'Testwater', seed: 4, how: 'given' }], heirlooms: [] });
+  // It's saved as finished with, so nobody can close the window and hand it over again.
+  expect(game.saved().loaded!.state.over).toBe('given');
+  const [mine] = game.records.offered;
+  game.keep(mine!);
+  // Another window's records count, and so do this one's.
+  expect(readRecords(kept.get(KEYS.records)!)).toMatchObject({ islands: [{ name: 'Testwater' }], heirlooms: [mine], offered: [] });
+  game.newGame({ seed: 5, lease: 'hard', name: 'Next', clauses: ['road'], heirloom: mine! });
+  expect(game.sim!.s).toMatchObject({ heirloom: mine, clauses: ['road'], over: null });
+});
+
+test('forgets that an island was lost, if somebody goes back to before it was', () => {
+  kept.delete(KEYS.records);
+  game.skip(3);
+  const code = game.exportSave();
+  game.sim!.s.coin = -1e5;
+  game.skip(B.GRACE + 2);
+  expect(game.sim!.s.over).toBe('broke');
+  expect(readRecords(kept.get(KEYS.records)!).islands).toHaveLength(1);
+  game.importSave(code);
+  expect(game.sim!.s.over).toBeNull();
+  expect(readRecords(kept.get(KEYS.records)!).islands).toEqual([]);
 });

@@ -86,14 +86,18 @@ The game is well made and good to look at. What it lacks is reasons. These come 
       and a full barn are all in the game, and there's never a reason to pick a day for them.
       **Fixed:** you hear of it three days before, or six with a tavern.
 - [ ] **P1-4. Money stops meaning anything.** From year seven it piles up by 12,000 marks a year with nothing to buy.
-- [ ] **P1-5. Winning is the end of the ideas.** The freehold comes in year five or six. "Keep playing" leads nowhere, nothing is
+- [x] **P1-5. Winning is the end of the ideas.** The freehold comes in year five or six. "Keep playing" leads nowhere, nothing is
       remembered about a finished game, and the next island plays like the last.
+      **Fixed:** hand over the keys and the island's valued, kept in the records, and sends something on to the next one. After the first,
+      there's small print to agree to for a higher figure.
 - [x] **P1-6. Settlers are interchangeable.** They have names, faces and trades, but nobody is better suited to anything than anybody else,
       and somebody who has mastered a trade is never mentioned.
       **Fixed:** everybody's born to a trade and drifts into it, masters teach, and the first of each makes something for the Hall.
 - [x] **P1-7. So are patrons.** Keep faith with the Baron for five years or let him down every spring: his letters are the same.
       **Fixed:** each has a favour for you and a rival, writes more often to people they like, and does something for a friend.
-- [ ] **P1-8. Leases differ only in how much they cost.** Same rules, bigger numbers.
+- [x] **P1-8. Leases differ only in how much they cost.** Same rules, bigger numbers.
+      **Fixed:** a hard lease is a busier place with more to be made in it, and a peppercorn one is quiet and content. And every island,
+      whatever the lease, is known for something.
 - [x] **P1-9. The later trades don't care where they stand.** The weaver and the smithy get nothing from their neighbours, and the bakery
       and brewhouse want one thing each, so laying out a town stops being a puzzle just as there's a town to lay out.
       **Fixed:** every trade that makes something wants something beside it, and the brewhouse and the smithy want two things.
@@ -111,7 +115,9 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 - [ ] **P2-5. Building three of something on a touch screen** means Build, card, map, "Build here", and back to Build, three times.
 - [x] **P2-6. The settlers' list is a list of the same settler.** Eighty rows, nearly all reading "Getting by".
       **Fixed:** each row says what somebody is, how good they are, and what they were born to: “Farmer, but a born miller”.
-- [ ] **P2-7. The steward runs out of things to say** once the freehold is bought.
+- [x] **P2-7. The steward runs out of things to say** once the freehold is bought.
+      **Fixed:** things for the walls of the Hall, and then the keys. Looking into it turned up a worse one: a suggestion that couldn't
+      be followed held up the rest for good. Now it's dropped after a year.
 - [ ] **P2-8. There's no sound of the place itself.** Music and effects, but no birds, rain, market or hearth.
 
 ## P3: code and speed

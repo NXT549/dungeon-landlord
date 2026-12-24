@@ -46,7 +46,11 @@ function list(sim: Sim): void {
   if (!next) return;
   if ('built' in next) raise(sim, next.built === 'tavern' && has(sim, 'brewhouse') === 0 ? 'brewhouse' : next.built);
   else if ('made' in next) CHAIN[next.made]?.filter((what) => has(sim, what) === 0).slice(0, 1).forEach((what) => raise(sim, what));
-  else if ('stock' in next) dispatch(sim, { t: 'buy', good: next.stock, qty: 10 });
+  else if ('stock' in next) {
+    const order = sim.s.orders[next.stock];
+    if (order && order.keep < next.n) dispatch(sim, { t: 'order', good: next.stock, order: { ...order, keep: next.n } });
+    dispatch(sim, { t: 'buy', good: next.stock, qty: 10 });
+  }
   else if ('rank' in next) {
     if (canPetition(sim).ok) dispatch(sim, { t: 'charter' });
     // Once it's started, it's on the list until it's done.

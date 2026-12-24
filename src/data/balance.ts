@@ -227,4 +227,19 @@ export const B = {
   QUIET: 2,
   COMES: { first: 3, last: 9 },
   NOTICE: 3,
+
+  /** Days your steward goes on suggesting something before they take the hint. Charters, and what comes after, they never drop. */
+  NAG: 48,
+
+  // --- Handing over ---------------------------------------------------------------------------
+  /** What the valuer gives for an island: for winning either way, for each charter, for each year sooner than `years`, for each settler
+      and each point of mood, for the square root of what it's worth, for each stage of a great work, each thing on show and each contract
+      kept. Then it's times something for the lease. */
+  VALUE: {
+    charter: 100, prince: 80, rank: 10, years: 10, year: 12, settler: 0.5, mood: 0.5, worth: 0.25, stage: 10, shown: 5, kept: 1, keptMost: 40,
+    lease: { peppercorn: 0.8, fair: 1, hard: 1.3 },
+  },
+  /** Things to choose from when you leave, and islands to keep a record of. */
+  KEEPSAKES: 3,
+  RECORDS: 40,
 } as const;

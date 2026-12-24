@@ -50,10 +50,13 @@ const MIGRATIONS: Migrations = {
     delete s.question;
     for (const p of settlers) p.told = false;
     s.nextCaller = tick + hours(B.CALL.min);
-    // The list has things on it that it didn't then. You carry on from the same place, except that the King wants to see something first.
-    const was = GOALS_V1[goal];
-    const next = GOALS.findIndex((g) => g.id === (was === 'freehold' ? 'great' : was));
-    s.goal = next < 0 ? GOALS.length : next;
+    // The list has things on it that it didn't then. You carry on from the same place, except that the King wants to see something first,
+    // and that there's more to do afterwards.
+    const was = GOALS_V1[goal] ?? 'shown';
+    s.goal = GOALS.findIndex((g) => g.id === (was === 'freehold' ? 'great' : was));
+    s.goalSince = Math.floor(tick / B.HOURS);
+    // An island that nobody said anything about isn't going to be known for something all of a sudden.
+    s.trait = null;
   },
 };
 

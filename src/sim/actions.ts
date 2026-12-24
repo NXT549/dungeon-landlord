@@ -14,6 +14,7 @@ import { goals } from './goals';
 import { dismiss, hire } from './household';
 import { borrow, repay } from './loans';
 import { buy, hasSquare, sell } from './market';
+import { retire } from './record';
 import { buyFromVisit, sellToVisit, send } from './trade';
 import type { Building, Order, Policy, Result, Sim, TripPlan } from './types';
 import { byClaim, crewOf, places, shareOut } from './work';
@@ -49,6 +50,7 @@ export type Action =
   | { t: 'liberty'; id: LibertyId }
   | { t: 'hire'; who: OfficerId }
   | { t: 'dismiss'; who: OfficerId }
+  | { t: 'retire' }
   | { t: 'rename'; name: string };
 
 export function dispatch(sim: Sim, a: Action): Result {
@@ -107,6 +109,7 @@ function act(sim: Sim, a: Action): Result {
     case 'liberty': return a.id in LIBERTIES ? claim(sim, a.id) : no(GONE);
     case 'hire': return a.who in OFFICERS ? hire(sim, a.who) : no(GONE);
     case 'dismiss': return a.who in OFFICERS ? dismiss(sim, a.who) : no(GONE);
+    case 'retire': return retire(sim);
     case 'rename': {
       const name = a.name.trim().slice(0, 24);
       if (!name) return no('It has to be called something.');

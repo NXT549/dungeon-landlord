@@ -1,10 +1,13 @@
 /**
  * Whatever's changing the rules at the moment: the news, the rights you've claimed, whoever has a seat at the Hall, patrons
- * who think well of you, what you've built, and what came with the lease. Each of them holds a list of effects, and each effect
- * names a stat. A rule that can be changed asks for its stat here, once, and gets the lot, with a line for each.
+ * who think well of you, what you've built, the island itself, and what came with the lease. Each of them holds a list of
+ * effects, and each effect names a stat. A rule that can be changed asks for its stat here, once, and gets the lot, with a line for each.
  */
-import { B, BUILDINGS, CLAUSES, EVENTS, GOODS, HEIRLOOMS, LIBERTIES, OFFICERS, ON_SHOW, PATRON_LIST, type BuildingId, type Effect, type GoodId, type Stat } from '../data';
-import { change, listed, lower, upper } from './format';
+import {
+  B, BUILDINGS, CLAUSES, EVENTS, GOODS, HEIRLOOMS, LEASES, LIBERTIES, OFFICERS, ON_SHOW, PATRON_LIST, TRAITS,
+  type BuildingId, type ClauseDef, type Effect, type GoodId, type HeirloomDef, type Stat,
+} from '../data';
+import { change, listed, lower, num, upper } from './format';
 import type { Happening, Line, Sim } from './types';
 import { staffed } from './work';
 
@@ -21,6 +24,8 @@ function each(sim: Sim, stat: Stat, see: See): void {
   for (const id of s.liberties) look(LIBERTIES[id].name, LIBERTIES[id].effects, stat, see);
   for (const o of s.household) look(OFFICERS[o.id].name, OFFICERS[o.id].effects, stat, see);
   for (const p of PATRON_LIST) if (s.favour[p.id] >= B.FAVOUR.friend) look(p.name, p.boon, stat, see);
+  look(LEASES[s.lease].name, LEASES[s.lease].effects, stat, see);
+  if (s.trait) look(TRAITS[s.trait].name, TRAITS[s.trait].effects, stat, see);
   for (const id of s.clauses) look(CLAUSES[id].name, CLAUSES[id].effects, stat, see);
   if (s.heirloom) look(HEIRLOOMS[s.heirloom].name, HEIRLOOMS[s.heirloom].effects, stat, see);
   if (s.shown.length > 0) look(s.shown.length === 1 ? 'Something on show in the Hall' : `${s.shown.length} things on show in the Hall`, ON_SHOW, stat, see, s.shown.length);
@@ -132,3 +137,15 @@ export function inWords(effects: readonly Effect[] = []): string[] {
 
 /** The same as a sentence. */
 export const sentence = (effects: readonly Effect[] = []): string => (effects.length ? `${upper(listed(inWords(effects)))}.` : '');
+
+/** Everything in a lease, or on the boat, comes to something: what's there on the first morning, what there can't be, and what it does all along. */
+type Clause = Partial<Pick<HeirloomDef, 'brings' | 'effects'> & Pick<ClauseDef, 'bans'>>;
+export function inFull({ brings: { marks, goods = {}, standing, land } = {}, bans = [], effects }: Clause): string {
+  const more = [
+    marks && `${num(marks)} more marks`, standing && `${standing} more standing`, land && `${land} more hexes of land`,
+    ...(Object.entries(goods) as [GoodId, number][]).map(([g, n]) => `${n} more ${lower(GOODS[g].name)}`),
+  ].filter((x) => typeof x === 'string');
+  return [
+    more.length > 0 && `You start with ${listed(more)}.`, bans.length > 0 && `No ${listed(bans.map((id) => `${lower(BUILDINGS[id].name)}s`), 'or')}.`, sentence(effects),
+  ].filter(Boolean).join(' ');
+}

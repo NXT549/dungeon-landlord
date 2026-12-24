@@ -3,7 +3,7 @@
  * hour the lease was signed.
  */
 import type {
-  BuildingId, Bundle, CallerId, ClauseId, EventId, GoodId, GuildId, HeirloomId, LeaseId, LenderId, LibertyId, MarketId, OfficerId, PatronId, ResolveId, TerrainId, TownId,
+  BuildingId, Bundle, CallerId, ClauseId, EventId, GoodId, GuildId, HeirloomId, LeaseId, LenderId, LibertyId, MarketId, OfficerId, PatronId, ResolveId, TerrainId, TownId, TraitId,
 } from '../data/types';
 import type { Streams } from './rng';
 
@@ -80,6 +80,9 @@ export interface Settler {
   /** The day they came. */
   since: number;
 }
+
+/** How a game stops: the money ran out, the people did, or you'd won and handed it over. */
+export type Ending = 'broke' | 'empty' | 'given';
 
 /** Something on show in the Hall. */
 export interface Masterpiece {
@@ -315,6 +318,8 @@ export interface GameState {
   /** What came with the lease: small print, and something from the last island. */
   clauses: ClauseId[];
   heirloom: HeirloomId | null;
+  /** What the island's known for. */
+  trait: TraitId | null;
   /** What people have made to prove they've mastered a trade, one for each, in the order they came. */
   shown: Masterpiece[];
   events: Happening[];
@@ -331,11 +336,12 @@ export interface GameState {
   pace: Record<GoodId, Flow>;
   /** Totals since the start: `made.bread`, `sold.timber`, `kept`, `caravans`... */
   count: Record<string, number>;
-  /** How many goals are done. */
+  /** How far down the steward's list you are, and the day that one came up. */
   goal: number;
+  goalSince: number;
   /** Midnights in a row with an empty treasury. */
   broke: number;
-  over: 'broke' | 'empty' | null;
+  over: Ending | null;
   /** The day it was won, and how. Play goes on. */
   won: { day: number; how: 'charter' | 'prince' } | null;
 }
@@ -390,7 +396,7 @@ export type SimEvent =
   | { t: 'season'; n: number }
   | { t: 'spent'; on: Heading }
   | { t: 'won'; how: 'charter' | 'prince' }
-  | { t: 'over'; how: 'broke' | 'empty' };
+  | { t: 'over'; how: Ending };
 
 /** Worked out from the state whenever a building or a border changes. Never saved. */
 export interface Plan {

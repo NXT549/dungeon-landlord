@@ -18,6 +18,7 @@ export * from './loans';
 export * from './market';
 export * from './outcome';
 export * from './people';
+export * from './record';
 export * from './resolve';
 export * from './step';
 export * from './trade';

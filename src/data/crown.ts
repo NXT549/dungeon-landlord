@@ -82,15 +82,17 @@ export const PATRON_LIST = Object.values(PATRONS);
 export const LEASES: Record<LeaseId, LeaseDef> = {
   peppercorn: {
     id: 'peppercorn', name: 'Peppercorn lease', marks: 900, dues: 0.5, fees: 0.75, trouble: 0.5,
-    text: 'More money to start with, half the dues, cheaper charters and a quieter island. For a first colony.',
+    effects: [{ stat: 'mood', add: 4 }, { stat: 'trade', mul: 0.9 }],
+    text: 'An island nobody else put in for. More money, half the dues, cheaper charters and less trouble. People are easy-going, and so are the merchants.',
   },
   fair: {
     id: 'fair', name: 'Fair lease', marks: 600, dues: 1, fees: 1, trouble: 0.7,
-    text: 'The terms everybody gets who doesn’t ask.',
+    text: 'The terms everybody gets who doesn’t ask, and the ordinary amount of trouble.',
   },
   hard: {
     id: 'hard', name: 'Hard lease', marks: 400, dues: 2, fees: 1.5, trouble: 0.9,
-    text: 'Less money, twice the dues, dearer charters, and something going wrong most seasons.',
+    effects: [{ stat: 'trade', mul: 1.2 }, { stat: 'visits', mul: 1.5 }],
+    text: 'The island everybody wants. A busier market and more caravans, for less money, twice the dues, dearer charters and trouble most seasons.',
   },
 };
 export const LEASE_LIST = Object.values(LEASES);

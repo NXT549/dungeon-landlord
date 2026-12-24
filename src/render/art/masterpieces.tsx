@@ -3,7 +3,7 @@
  * nobody's in a hurry past them.
  */
 import type { ComponentChildren } from 'preact';
-import { BUILDINGS, type BuildingId } from '../../data';
+import type { BuildingId } from '../../data';
 import { still } from '../still';
 import { Line } from './Line';
 import { C } from './palette';
@@ -307,7 +307,7 @@ const ART: Partial<Record<BuildingId, ComponentChildren>> = {
 
 /** What came of somebody mastering a trade, `size` pixels across. */
 export const Masterpiece = still<{ of: BuildingId; size?: number }>(({ of, size = 48 }) => (
-  <svg class="piece" viewBox="0 0 48 48" width={size} height={size} role="img" aria-label={BUILDINGS[of].masterpiece?.name} focusable="false">
+  <svg class="piece" viewBox="0 0 48 48" width={size} height={size} aria-hidden="true" focusable="false">
     <Wall />
     {ART[of]}
   </svg>

@@ -8,6 +8,7 @@ import { island } from './island';
 import { netWorth } from './ledger';
 import { openMarkets } from './market';
 import { stranger } from './people';
+import { traitOf } from './record';
 import { between, pick, seedStreams } from './rng';
 import type { Flow, GameState, Sim } from './types';
 import { shareOut, siting } from './work';
@@ -50,12 +51,12 @@ export function create({ seed, lease, name, clauses = [], heirloom = null }: New
     nextOffer: B.OFFER.first * B.HOURS,
     loans: [], blacklist: 0, rank: 0, standing: B.STANDING, gifts: 0,
     favour: Object.fromEntries(PATRON_LIST.map((p) => [p.id, B.FAVOUR.start])) as GameState['favour'],
-    liberties: [], household: [], candidates: [], clauses: [...clauses], heirloom, shown: [],
+    liberties: [], household: [], candidates: [], clauses: [...clauses], heirloom, trait: traitOf(seed), shown: [],
     events: [], coming: null, callers: [], nextCaller: hours(B.CALL.first), later: [{ who: 'landlord', at: hours(B.CALL.landlord) }], resolve: null,
     ledger: { today: {}, yesterday: {}, season: {}, past: [], coin: [LEASES[lease].marks], worth: [], people: [B.SETTLERS], mood: [60] },
     flows: perGood(noFlow),
     pace: perGood(noFlow),
-    count: {}, goal: 0, broke: 0, over: null, won: null,
+    count: {}, goal: 0, goalSince: 0, broke: 0, over: null, won: null,
   };
   const sim = wake(s);
   raise(sim, 'hall', hall, 0);

@@ -209,7 +209,7 @@ test('is won by being worth too much to argue with', async ({ page }) => {
   await skip(page, 1);
   const dialog = page.getByRole('dialog', { name: 'A Merchant Prince' });
   await expect(dialog).toContainText('What it’s all worth');
-  await dialog.getByRole('button', { name: 'Keep playing' }).click();
+  await dialog.getByRole('button', { name: 'Stay' }).click();
   await expect(dialog).toBeHidden();
   expect((await state(page)).won?.how).toBe('prince');
   // It carries on, and doesn't mention it again.
@@ -232,7 +232,11 @@ test('is lost by running out of money, but not at once', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Try another island' }).click();
   await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
   // It can be looked back at, but not gone back to, and nobody minds it making way for another.
-  await expect(page.getByRole('button', { name: /^Look back.*taken back by the Crown/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Continue/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Islands you’ve had' }).click();
+  const had = page.getByRole('dialog', { name: 'Islands you’ve had' });
+  await had.getByRole('button', { name: /Taken back in year/ }).click();
+  await expect(had).toContainText('Valued at');
+  await had.getByRole('button', { name: 'Close' }).click();
   await begin(page, 'Second try');
 });

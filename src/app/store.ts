@@ -2,12 +2,12 @@
  * What the player is looking at and in the middle of: page, picked building, building in hand, dialogs and notices.
  * None of it is saved, and none of it is game state.
  */
-import type { BuildGroup, BuildingId, CallerId, GoodId, LenderId, OfficerId, PatronId, TownId } from '../data';
+import type { BuildGroup, BuildingId, CallerId, ClauseId, GoodId, HeirloomId, LenderId, OfficerId, PatronId, TownId } from '../data';
 import type { BadgeName } from '../render/art/Badge';
 import type { Sitter } from '../render/art/people';
 import type { Page, SimEvent, TripPlan } from '../sim';
 
-export type ModalId = 'settings' | 'help' | 'caller' | 'charter' | 'liberty' | 'won' | 'over' | null;
+export type ModalId = 'settings' | 'help' | 'caller' | 'charter' | 'liberty' | 'won' | 'over' | 'records' | 'keep' | 'bring' | 'print' | null;
 
 /** Something on the board, or somebody, with their file open. */
 export type Picked = { k: 'hex'; at: number } | { k: 'building'; id: number } | { k: 'settler'; id: number };
@@ -74,6 +74,10 @@ export const ui = {
   said: null as Answered | null,
   confirm: null as Confirm | null,
   notices: [] as Notice[],
+  /** On the title: whether you're being asked which island, and what you've said so far about what goes in the lease and on the boat. */
+  asking: false,
+  clauses: [] as ClauseId[],
+  heirloom: null as HeirloomId | null,
 };
 
 /** What somebody said when they'd been answered, and what it comes to. */
@@ -118,4 +122,5 @@ export const tidyUi = (): void =>
   setUi({
     page: 'build', map: true, group: 'food', deed: null, people: 'work', officer: null, trade: 'market', crown: 'contracts', letter: null, patron: null, accounts: 'books', lender: null,
     good: null, trip: null, placing: null, picked: null, modal: null, caller: null, said: null, confirm: null, notices: [],
+    asking: false, clauses: [], heirloom: null,
   });

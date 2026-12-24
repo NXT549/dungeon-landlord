@@ -37,10 +37,12 @@ automatic `px`; `useRef` needs an initial value.
 ```
 src/data/    content and balance, typed, no logic. balance.ts holds the constants
 src/sim/     every game rule, pure TypeScript. Runs headless in Node. step.ts is the order of the day,
-             actions.ts everything a player can do, save/ the format, its checks and its migrations
+             actions.ts everything a player can do, force.ts whatever's changing the rules, record.ts islands that are finished
+             with, save/ the format, its checks and its migrations
 src/render/  everything drawn, from props alone. art/: inks, textures, goods, portraits. board/: the island and all on it.
              press.ts prints it
-src/ui/      Preact controls: App.tsx is the table, Board.tsx the island, pages/ the ledger, Inspector.tsx the files
+src/ui/      Preact controls: App.tsx is the table, Board.tsx the island, pages/ the ledger, Inspector.tsx the files, Dialogs.tsx and
+             Records.tsx whatever comes up over them
 src/audio/   Web Audio synth: effects (sfx.ts) and music
 src/app/     glue: game.ts (clock, autosave), store.ts (what the player is looking at), settings, storage, open dialogs
 tools/       balance players (sim/), DESIGN.md's tables (docs.ts), Windows launcher (exe/), static server
@@ -51,6 +53,14 @@ tests/unit   Vitest; tests/e2e Playwright
 each hex, how far to the stores) and rebuilt by `refresh`; and `sim.out`, news for the interface. `create` starts one, `wake`
 opens a saved one, `step(sim, hours)` moves it on, and `dispatch(sim, action)` answers `{ ok: true }` or
 `{ ok: false, why }`, in words a player can read. `canPlace`, `canBorrow` and the like give the same answer without doing it.
+
+**Anything that changes a rule is an `Effect`** in `src/data`: a stat, and what to multiply it by or add. `times(sim, stat, lines)` and
+`plus` in `force.ts` add up everything in force (news, liberties, officers, friends, buildings, the lease, the island, clauses, an heirloom),
+with a line for each. `inWords`, `sentence` and `inFull` write effects out, so no button or card says it twice. A new stat needs a rule
+that asks for it, and `force.test.ts` fails until there's one.
+
+**Finished islands** live outside the game, under `freehold.records`. `game.ts` writes one up the moment `s.over` is set, and strikes out a lost
+one if somebody goes back to before they lost it.
 
 **When something breaks,** `game.ts` stops the clock, goes back to the last good copy and shows `FaultDialog`; so do nothing to `sim`
 outside `step` and `dispatch`, or it can't. `freehold.open` in storage says which window has the game, and only that one saves.

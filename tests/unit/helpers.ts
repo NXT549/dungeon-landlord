@@ -1,7 +1,12 @@
 import { B, type BuildingId, type Bundle, type LeaseId } from '../../src/data';
 import { HEXES, create, dispatch, entries, fits, raise, refresh, step, type Action, type Building, type Result, type Sim } from '../../src/sim';
 
-export const game = (seed = 1, lease: LeaseId = 'fair'): Sim => create({ seed, lease, name: 'Test' });
+/** An island that isn't known for anything, so that sums come out the same on all of them. */
+export function game(seed = 1, lease: LeaseId = 'fair'): Sim {
+  const sim = create({ seed, lease, name: 'Test' });
+  sim.s.trait = null;
+  return sim;
+}
 
 /** Runs whole days. */
 export const days = (sim: Sim, n: number): void => step(sim, n * B.HOURS);

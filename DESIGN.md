@@ -82,14 +82,14 @@ One plain JSON object, typed and commented in `src/sim/types.ts`:
 
 | Part | Fields |
 |---|---|
-| The game | `v seed rng tick name lease next count goal broke over won` |
+| The game | `v seed rng tick name lease next count goal goalSince broke over won` |
 | The colony | `land[] buildings[] settlers[] gate coin stock wear policy` |
 | Markets | `markets` (stock, flow and drift of each good in each of five markets), `prices` (96 days each), `orders stalls` |
 | The road | `caravans visit nextVisit goodwill` |
 | The Crown | `rank standing gifts contracts nextOffer favour liberties` |
 | The news | `events` (what's going on, and until when) and `coming` (what's drawn, and whether you've been told) |
 | The Hall | `callers nextCaller later` (who's at the door, who's next, and who said they'd be back), `household candidates resolve shown` (masterpieces) |
-| The lease | `clauses heirloom` |
+| The lease | `clauses heirloom trait` |
 | Money | `loans blacklist ledger` (books for the day, the season and 40 seasons past, and daily charts), `flows pace` |
 
 The runtime wrapper `Sim` adds a plan of the board (what's on each hex, walks to the nearest store, room in the stores)
@@ -99,14 +99,35 @@ and an outbox of events for toasts and sounds. Neither is saved.
 
 An hour before dawn on the first day of spring: a Hall, a cottage, a woodcutter, eight settlers with 30 marks each, and
 in the store 40 timber, 12 stone, 40 firewood, 72 bread, 24 fish, 4 tools, 2 cloth and 6 ale. That's 12 days of food.
-The lease sets the money, and how hard the Crown is:
+The lease sets the money, how hard the Crown is, and what sort of place it is. The harder ones aren't only dearer: more goes by them,
+so there's more to be made.
 
 <!-- table:leases -->
-| Lease | Marks | Dues | Charter fees | Trouble, a season |
-|---|---|---|---|---|
-| Peppercorn lease | 900 | ×0.5 | ×0.75 | 50% |
-| Fair lease | 600 | ×1 | ×1 | 70% |
-| Hard lease | 400 | ×2 | ×1.5 | 90% |
+| Lease | Marks | Dues | Charter fees | Trouble, a season | And |
+|---|---|---|---|---|---|
+| Peppercorn lease | 900 | ×0.5 | ×0.75 | 50% | +4 mood and your market gets through 10% less. |
+| Fair lease | 600 | ×1 | ×1 | 70% |  |
+| Hard lease | 400 | ×2 | ×1.5 | 90% | Your market gets through 20% more and other towns’ caravans call 50% more often. |
+<!-- /table -->
+
+Every island's known for something. It goes by the island's number, the title says what it is before you sign, and it's under "What you
+signed" on the Crown's page afterwards. It's worth building for, and never worth so much that nothing else is.
+
+<!-- table:traits -->
+| Known for | Which means |
+|---|---|
+| Herring | Fisheries make 25% more. |
+| Old oaks | Woodcutters make 25% more. |
+| Good stone | Quarries make 35% more and farms make 6% less. |
+| Sheep walks | Sheepfolds make 30% more. |
+| Red streams | Mines make 35% more. |
+| Wild hops | Brewhouses make 30% more. |
+| A holy well | People fall ill 40% less often and other towns’ caravans call 25% more often. |
+| Mild winters | Homes burn 25% less firewood. |
+| Deep water | The road takes 12% less time and towns charge your caravans 20% less duty. |
+| A steady wind | Mills make 35% more and bakeries make 8% more. |
+| An abbey in ruins | Building costs 12% less money. |
+| Passing trade | Other towns’ caravans call 50% more often and 15% more settlers come. |
 <!-- /table -->
 
 ## Land
@@ -432,8 +453,8 @@ often: 20% likelier for each point. At 5 they're a friend, and do this for as lo
 ## What changes the rules
 
 There's one mechanism. An **effect** names a stat, and multiplies it or adds to it. The news, liberties, officers, friends at
-court, staffed buildings, finished great works, what's on show in the Hall, heirlooms and clauses each hold a list of them, and
-nothing else in the game can change a rule. A rule that can be changed asks for its stat once (`times` and `plus` in `src/sim/force.ts`), so everything in
+court, staffed buildings, finished great works, what's on show in the Hall, the lease, what the island's known for, heirlooms and
+clauses each hold a list of them, and nothing else in the game can change a rule. A rule that can be changed asks for its stat once (`times` and `plus` in `src/sim/force.ts`), so everything in
 force is counted, in one place, with a line in the tooltip for each. The words on every button and card are written from the
 same figures, and a test measures what each effect in the data does to the rule it names.
 
@@ -561,6 +582,72 @@ the bill at the end of the middle game, and choosing which is choosing what sort
 | Lighthouse | 700 marks, 80 stone, 20 timber, 10 crew-days | The tower: 1,100 marks, 130 stone, 30 timber, 6 tools, 14 crew-days | The lamp: 1,500 marks, 40 stone, 30 timber, 16 tools, 8 cloth, 60 firewood, 16 crew-days | The road takes 25% less time, caravans carry 40% more and towns charge your caravans 50% less duty. |
 <!-- /table -->
 
+## Handing over
+
+Winning isn't the end. You can stay for as long as you like, and when you've had enough you can hand over the keys (`retire`). The
+Crown's valuer puts a figure on the island (`valuation` in `src/sim/record.ts`), which is the sum of:
+
+- 100 for the freehold, or 80 for a Merchant Prince, and 12 for each year sooner than the tenth
+- 10 for each charter, half of one for each settler, half the average mood, and a quarter of the square root of what it's all worth
+- 10 for each stage of a great work, 5 for each thing on show in the Hall, and 1 for each contract kept, up to 40
+
+and then all of it times 0.8 on a peppercorn lease or 1.3 on a hard one, and more for any small print. The best an island can do is
+open-ended, so there's always a better.
+
+<!-- table:valuers -->
+| From | The valuer calls it |
+|---|---|
+| 0 | a rock, with weather |
+| 100 | some land, in need of attention |
+| 200 | a going concern |
+| 300 | a very desirable property |
+| 400 | one of the best in the kingdom |
+| 525 | better than the King’s |
+| 700 | more than there is in the kingdom to pay for it |
+<!-- /table -->
+
+**The records** keep the last 40 islands, lost ones included: a map, a few figures and the valuation. They're under `freehold.records`,
+apart from the game, so that a new game doesn't touch them. A page that's been damaged is dropped and the rest are kept. The same
+island won once is in there once, however many times somebody goes back to an old copy and hands it over again, and going back to before
+you lost one takes it out.
+
+**Heirlooms.** Each island you hand over brings a choice of three things, none of which you've got. You keep what you choose for good, and
+can take one of them to each new island:
+
+<!-- table:heirlooms -->
+| Heirloom | Brings |
+|---|---|
+| The mule | Caravans carry 20% more and the road takes 10% less time. |
+| The dinner bell | +4 mood. |
+| A chest of seed | Farms make 15% more. |
+| A box of good tools | You start with 14 more tools. Smithies make 10% more. |
+| A friend at court | You start with 15 more standing. Contracts bring 15% more standing. |
+| A purse | You start with 260 more marks. |
+| A jar of leaven | Bakeries make 20% more and people eat 5% less. |
+| The last landlord’s boots | Crews work 35% faster and building costs 8% less money. |
+| The old ledger | Crown dues are 25% less and interest is 15% less. |
+| A generous map | You start with 4 more hexes of land. |
+| The good chair | 1 more seat at the Hall. |
+| The steward’s lantern | You hear what’s coming 3 days sooner and people fall ill 25% less often. |
+<!-- /table -->
+
+**The small print** is for anybody who has won once. Tick as many clauses as you like when you sign. Each makes the island harder and
+its valuation higher, and they multiply:
+
+<!-- table:clauses -->
+| Clause | Means | Valued at |
+|---|---|---|
+| The dry clause | No brewhouses or taverns. | 20% more |
+| The long winter | Farms make 12% less and homes burn 50% more firewood. | 20% more |
+| The restless road | 25 more caravans in 100 are robbed and the road takes 15% longer. | 15% more |
+| The Crown’s share | Crown dues are 2.5 times as much. | 15% more |
+| Strong opinions | −8 mood. | 25% more |
+| The King’s forest | Woodcutters make 40% less and building costs 15% more money. | 15% more |
+| A quiet office | No seats at the Hall. | 20% more |
+<!-- /table -->
+
+If a clause rules out something that the steward's list would have suggested, the list goes past it.
+
 ## Seasons and shocks
 
 After the first two seasons, each may bring one of these: 50%, 70% or 90% of them do, depending on the lease. Which one
@@ -616,7 +703,12 @@ A list of goals leads through the game, one at a time, each with a small payment
 | Become a borough | 400 |
 | Get a great work out of the ground | 300 |
 | Buy the freehold |  |
+| Get six things on show |  |
+| Hand over the keys, when you’ve had enough |  |
 <!-- /table -->
+
+Nobody's held up by one they don't care for. A suggestion that's been ignored for a year is dropped, without its payment, unless it's a
+charter or what comes after. If you've left orders to sell something the steward wants you to keep, the suggestion says so.
 
 **Alerts** are worked out from the state, never stored: food and firewood in days, money that won't last the season at
 the rate it's going, idle hands, short-handed or starved workplaces, full stores, homeless settlers, people who can't pay
@@ -692,7 +784,7 @@ how many games, how many years, which lease, and who plays.
 
 ## Saves
 
-Browser storage under `freehold.`: `save`, `save.backup` (every five minutes) and `settings`. A save is an envelope
+Browser storage under `freehold.`: `save`, `save.backup` (every five minutes), `settings` and `records` (see "Handing over"). A save is an envelope
 of game id, version, time and state. This is version 2. Older versions run through migrations, one step at a time (a real version 1
 save is among the tests), missing fields are filled in, and newer or foreign files are refused with a reason. Every field is checked
 (`save/check.ts`), and then the parts are made to agree with each other (`save/mend.ts`): somebody with a job at a building that
@@ -735,7 +827,8 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
     still beat it: it only knows today's prices.
 15. **Charts share two inks.** More lines on one plot would need a legend to be readable, so a good is compared with
     one town at a time.
-16. **A lost colony can be looked back at,** and its backup opened, but it doesn't stand in the way of a new one.
+16. **A lost colony doesn't stand in the way of a new one.** It goes in the records, where it can be looked back at, and its backup can
+    still be opened.
 17. **People come for work, not only for beds.** Spare beds used to go on bringing people there was nothing for. They ran
     out of credit and starved beside a full store. Now idle people put newcomers off, and whoever runs out of credit
     leaves.
@@ -789,5 +882,15 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
     and the best way to do it is always the same, so it's done for you, a pair a day. What's left to decide is what to put up for them.
 33. **The first master of a trade makes something daft.** It costs nothing, it's worth little, and it's the thing people will remember
     about their island. Eleven trades, eleven pictures, and nobody gets the set without trying a bit of everything.
+34. **There's a reason to leave, and something to take.** Winning used to be the end, and then there was nothing to do but watch the
+    money go up. Handing over turns a finished island into a record, a number to beat and one thing for the next. Heirlooms are
+    small, there are twelve, and only one goes in the boat, so they make the next island different and not easier for ever.
+35. **Harder is chosen, and paid for in the valuation.** The game doesn't get harder behind anybody's back. The clauses change how a
+    colony has to be run (no ale, no officers, a longer winter), and they're out of sight until you've won once, because a first lease
+    has enough in it already.
+36. **Islands are known for things.** The shape of the ground changed what went where, but not what was worth making. A quarter to a third
+    more out of one trade is enough to start with that trade, and there's nothing to learn: it's in the same tooltips as the rest.
+37. **The steward knows when to drop it.** One suggestion that somebody wouldn't take used to hold up all the rest, and one of them could
+    be made impossible by a standing order. Somebody playing by the list sat on "Lay in firewood" for six years.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

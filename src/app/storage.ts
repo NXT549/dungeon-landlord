@@ -10,6 +10,8 @@ export const KEYS = {
   /** A save that wouldn't open, kept in case somebody can mend it. */
   damaged: `${PREFIX}save.damaged`,
   settings: `${PREFIX}settings`,
+  /** The islands somebody has finished with, and what they brought away. */
+  records: `${PREFIX}records`,
   /** Which window has the game open. */
   open: `${PREFIX}open`,
 } as const;
