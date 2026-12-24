@@ -509,8 +509,18 @@ function SettingsDialog() {
           </button>
         )}
       </div>
-      <Level name="Sounds" on={s.sound} set={(sound) => game.updateSettings({ sound })} loud={s.volume} turn={(volume) => game.updateSettings({ volume })} />
-      <Level name="Music" on={s.music} set={(music) => game.updateSettings({ music })} loud={s.musicVolume} turn={(musicVolume) => game.updateSettings({ musicVolume })} />
+      <div class="level">
+        <Check on={s.mute} set={(mute) => game.updateSettings({ mute })}>
+          Not a sound
+        </Check>
+      </div>
+      {!s.mute && (
+        <>
+          <Level name="Sounds" on={s.sound} set={(sound) => game.updateSettings({ sound })} loud={s.volume} turn={(volume) => game.updateSettings({ volume })} />
+          <Level name="Music" on={s.music} set={(music) => game.updateSettings({ music })} loud={s.musicVolume} turn={(musicVolume) => game.updateSettings({ musicVolume })} />
+          <Level name="Sea and sheep" on={s.place} set={(place) => game.updateSettings({ place })} loud={s.placeVolume} turn={(placeVolume) => game.updateSettings({ placeVolume })} />
+        </>
+      )}
       <div class="level">
         <Check on={s.motion === 'reduced'} set={(on) => game.updateSettings({ motion: on ? 'reduced' : 'auto' })}>
           Keep the board still
@@ -533,13 +543,13 @@ function SettingsDialog() {
 // ---------------------------------------------------------------------------------------------
 
 const RULES: [badge: BadgeName, about: string, text: string][] = [
-  ['key', 'You lease an island', 'from the Crown. Grow the colony, stay solvent, and buy the island outright with a Royal Charter.'],
+  ['key', 'You lease an island', 'from the Crown. Grow the colony, stay solvent, and buy the island outright with a Royal Charter. After that you can hand over the keys, and take something with you to the next.'],
   ['build', 'Build', 'on the hexes in your lease. Where a thing goes matters, and the figures on the board say how much. To buy more land, press some just outside the white line.'],
-  ['people', 'Settlers', 'come for beds, wages and work, and leave if they’re miserable. They find their own jobs, and every evening they buy a meal and some firewood from your stores.'],
+  ['people', 'Settlers', 'come for beds, wages and work, and leave if they’re miserable or somebody pays better. Each was born to one trade, and finds a way to it. Every evening they buy a meal and some firewood from your stores.'],
   ['sun', 'Seasons', 'matter. Grain grows from spring to autumn, wool comes in spring, and in winter people burn eight times the firewood they do in summer.'],
   ['letter', 'People come to the door', 'wanting an answer. Each one says what it costs and what comes of it. They’ll wait a few days, and then answer for you.'],
   ['trade', 'Prices', 'answer supply and demand. Whatever you sell gets cheaper, and takes days to recover. What’s cheap here is dear in another town.'],
-  ['crown', 'The Crown', 'sends contracts, collects dues every season, and grants charters. Each brings better buildings, a liberty to claim, and a seat at the Hall for somebody useful.'],
+  ['crown', 'The Crown', 'sends contracts, collects dues every season, and grants charters. Each brings better buildings, a liberty to claim, and a seat at the Hall for somebody useful. It forgets you unless you keep doing it favours.'],
   ['trouble', 'If the treasury is empty', `for ${B.GRACE} days in a row, the Crown takes the island back. Sell something, or borrow.`],
 ];
 
@@ -549,8 +559,9 @@ const KEYS: [string, string][] = [
   [TABS.map((t) => t.name[0]).join('  '), 'The pages'],
   ['Arrows', 'Move over the island, once you’ve pressed it'],
   ['Enter', 'Pick or build there'],
-  ['Shift', 'Hold it to build more than one'],
+  ['Shift', 'Hold it to build more than one with a mouse'],
   ['+  −  0', 'Zoom'],
+  ['M', 'Not a sound, or all of it back'],
   ['Esc', 'Put down whatever you’re holding'],
 ];
 

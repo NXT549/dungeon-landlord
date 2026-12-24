@@ -12,10 +12,11 @@ import type { Scene } from '../../render/board/news';
 import { Occasion } from '../../render/board/occasions';
 import { Print } from '../../render/Print';
 import { still } from '../../render/still';
-import { afford, allowed, bentOf, entries, fits, forecast, listed, lower, num, plural, priceToBuild, priceToImprove, sentence, starter, type Line, type Sim } from '../../sim';
+import { afford, allowed, bentOf, entries, fits, forecast, listed, lower, num, plural, priceToBuild, priceToImprove, sentence, shortfall, starter, type Line, type Sim } from '../../sim';
 import { Amount, Away, Clears, Cost, Fact, Fold, Press } from '../bits';
 import { Icon } from '../Icon';
 import { a, bundle, marks as marksOf, tenth } from '../say';
+import { Short } from '../Short';
 import { Sum } from '../Tip';
 
 const GROUPS: { id: BuildGroup; name: string; badge?: BadgeName; good?: GoodId }[] = [
@@ -98,7 +99,7 @@ const ground = (d: BuildingDef): string =>
 /** The rest of it, once it's been opened, and the button. */
 function Particulars({ sim, d }: { sim: Sim; d: BuildingDef }) {
   const may = allowed(sim, d.id);
-  const { marks, goods } = priceToBuild(sim, d.id);
+  const price = priceToBuild(sim, d.id);
   const have = sim.s.buildings.filter((b) => b.what === d.id).length;
   const on = ui.placing === d.id;
   const day = dayAt(sim, d);
@@ -108,7 +109,7 @@ function Particulars({ sim, d }: { sim: Sim; d: BuildingDef }) {
       <p>{d.text}</p>
       <dl class="facts">
         <Fact name={d.stages ? 'To begin it' : 'Costs'} long>
-          <Cost sim={sim} price={priceToBuild(sim, d.id)} />
+          <Cost sim={sim} price={price} />
         </Fact>
         {d.stages?.map((x, i) => (
           <Fact key={x.name} name={x.name} long>
@@ -173,9 +174,18 @@ function Particulars({ sim, d }: { sim: Sim; d: BuildingDef }) {
         </Fact>
       </dl>
       {!may.ok && d.rank <= sim.s.rank && <p class="soft">{may.why}</p>}
-      {may.ok && !sim.s.land.some((_, at) => fits(sim, d.id, at).ok) && <p class="wont">Nothing on your land will do yet.</p>}
+      {may.ok &&
+        (!sim.s.land.some((_, at) => fits(sim, d.id, at).ok) ? (
+          <p class="wont">Nothing on your land will do yet.</p>
+        ) : (
+          shortfall(sim, price) && (
+            <p class="soft">
+              <Short sim={sim} price={price} />
+            </p>
+          )
+        ))}
       {may.ok && (
-        <Press main can={afford(sim, marks, goods).ok} on={on} go={() => setUi({ placing: on ? null : d.id, picked: null, map: true })}>
+        <Press main can={afford(sim, price.marks, price.goods).ok} on={on} go={() => setUi({ placing: on ? null : d.id, picked: null, map: true })}>
           {on ? 'Placing it…' : `${d.stages ? 'Begin' : 'Build'} ${a(d.id)}`}
         </Press>
       )}

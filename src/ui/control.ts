@@ -3,7 +3,9 @@ import { game, type Speed } from '../app/game';
 import { anyModal, closeTopModal } from '../app/modals';
 import { goTo, notice, setUi, ui, type Picked, type Ui } from '../app/store';
 import { unlockAudio, wantAudio } from '../audio/context';
+import { hear } from '../audio/hear';
 import { configureMusic, setMood } from '../audio/music';
+import { configurePlace, setAir } from '../audio/place';
 import { configureSound, play } from '../audio/sfx';
 import { BUILDINGS, CALLERS, CHARTERS, EVENTS, LENDERS, LIBERTIES, OFFICERS, PATRONS, SEASONS, SEASON_TEXT, TOWNS, season, type EventId } from '../data';
 import type { BadgeName } from '../render/art/Badge';
@@ -56,9 +58,8 @@ export function pick(picked: Picked | null): void {
 
 function onKey(e: KeyboardEvent): void {
   unlockAudio();
-  const target = e.target as HTMLElement | null;
-  if (target?.closest('input, textarea, select') || target?.isContentEditable) return;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+  // Escape gets out of anything, whatever the keyboard's on.
   if (e.key === 'Escape') {
     // One thing at a time: the top dialog, then whatever's being placed, then whatever's picked.
     if (closeTopModal()) return;
@@ -66,6 +67,9 @@ function onKey(e: KeyboardEvent): void {
     else if (ui.picked) setUi({ picked: null });
     return;
   }
+  const target = e.target as HTMLElement | null;
+  if (target?.closest('input, textarea, select') || target?.isContentEditable) return;
+  if (e.key.toLowerCase() === 'm' && !e.repeat) return hush();
   if (!game.sim || anyModal()) return;
   if (e.key === ' ') {
     // Space presses whatever the keyboard is on, if it's on anything.
@@ -165,7 +169,7 @@ function tell(e: SimEvent): void {
     case 'spent':
       return play('spend');
     case 'visitor':
-      notice('news', 'wagon', `A caravan from ${TOWNS[e.town].name}`, 'It’s in the square with things to sell, and money.', 7, 'trade');
+      notice('news', 'wagon', `A caravan from ${TOWNS[e.town].name}`, 'It’s in the square with things to sell, and money.', 7, 'trade', { trade: 'visitors' });
       return play('caravan');
     case 'visitorLeft':
       return;
@@ -284,15 +288,25 @@ function tell(e: SimEvent): void {
 const LISTEN_MS = 2000;
 let heard = 0;
 
-/** Keeps the sound in step with the settings, and the music with the news. */
+/** Keeps the sound in step with the settings, the music with the news, and the sea with the weather. */
 function tune(): void {
-  const { sound, volume, music, musicVolume } = game.settings;
-  wantAudio(sound || music);
-  configureSound(sound, volume);
-  configureMusic(music, musicVolume);
+  const { mute, sound, volume, music, musicVolume, place, placeVolume } = game.settings;
+  wantAudio(!mute && (sound || music || place));
+  configureSound(!mute && sound, volume);
+  configureMusic(!mute && music, musicVolume);
+  configurePlace(!mute && place, placeVolume);
   if (Date.now() - heard < LISTEN_MS) return;
   heard = Date.now();
   setMood(game.sim && game.alerts(game.sim)[0]?.how === 3 ? 'lean' : 'home');
+  setAir(hear(game.sim, game.moving));
+}
+
+/** Not a sound, or all of it back again. */
+function hush(): void {
+  const mute = !game.settings.mute;
+  game.updateSettings({ mute });
+  unlockAudio();
+  notice('news', 'mood', mute ? 'Not a sound' : 'As you were', mute ? 'Press M to have it back.' : '', 2.5);
 }
 
 let wired = false;

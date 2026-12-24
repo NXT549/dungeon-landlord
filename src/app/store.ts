@@ -54,7 +54,7 @@ export const ui = {
   people: 'work' as 'work' | 'settlers' | 'terms' | 'hall',
   /** Whoever's open in the Hall. */
   officer: null as OfficerId | null,
-  trade: 'market' as 'market' | 'callers' | 'towns' | 'stalls',
+  trade: 'market' as 'market' | 'visitors' | 'towns' | 'stalls',
   crown: 'contracts' as 'contracts' | 'charters',
   /** The contract that's open on the Crown page. Nothing yet, and it's the most pressing. */
   letter: null as number | 'none' | null,

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { alerts, dispatch, pay, toward } from '../../src/sim';
 import { game, stock } from '../unit/helpers';
-import { begin, colony, overflow, partOf, resume, shoot, skip, spot, state, turnTo, village, watchConsole } from './helpers';
+import { begin, colony, handy, overflow, partOf, resume, shoot, skip, spot, state, turnTo, village, watchConsole } from './helpers';
 
 // The core loop, played through the interface: build, staff, set terms, live through a season, save and come back.
 
@@ -161,6 +161,21 @@ test('plays from the keyboard', async ({ page }) => {
   expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+  // Escape gets out of a dialog wherever the keyboard is in it, and M does without the sound.
+  await page.getByRole('button', { name: 'Settings and help' }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  for (const field of [settings.getByLabel('Keep the board still'), settings.getByLabel('Music: how loud'), settings.getByLabel('What the colony’s called')]) {
+    await field.focus();
+    await page.keyboard.press('Escape');
+    await expect(settings).toBeHidden();
+    await page.getByRole('button', { name: 'Settings and help' }).click();
+  }
+  await page.keyboard.press('m');
+  await expect(settings.getByLabel('Not a sound')).toBeChecked();
+  await expect(settings.getByLabel('Music')).toHaveCount(0);
+  await page.keyboard.press('m');
+  await expect(settings.getByLabel('Not a sound')).not.toBeChecked();
+  await expect(settings.getByLabel('Sea and sheep: how loud')).toBeVisible();
   expect(errors, 'console errors').toEqual([]);
 });
 
@@ -250,6 +265,44 @@ for (const [width, height] of [[375, 812], [320, 568], [800, 360]] as const) {
     });
   });
 }
+
+test.describe('with a finger', () => {
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+
+  test('builds as many as you like without going back for each, and buys what they’re short of', async ({ page }) => {
+    const errors = watchConsole(page);
+    const sim = village();
+    stock(sim, { timber: 24 });
+    await resume(page, sim);
+    const before = sim.s.buildings.filter((b) => b.what === 'cottage').length;
+    await turnTo(page, 'Build');
+    await page.getByRole('group', { name: 'Kinds of building' }).getByRole('button', { name: 'Homes' }).tap();
+    await page.getByRole('button', { name: /^Cottage/ }).tap();
+    await page.getByRole('button', { name: 'Build a cottage' }).tap();
+    const bar = page.locator('.build-bar');
+    await expect(bar.getByRole('button', { name: 'Cancel' })).toBeVisible();
+    // Ten timber each, so there's enough for two.
+    for (const said of ['That’s one. Choose a hex for another.', 'You’re 6 timber short.']) {
+      await page.touchscreen.tap(...(await handy(page)));
+      await bar.getByRole('button', { name: 'Build here' }).tap();
+      await expect(bar).toContainText(said);
+    }
+    await shoot(page, 'short-375');
+    await expect(bar.getByRole('button', { name: /^Buy the rest/ })).toHaveText(/−\d+(\.\d)? marks$/);
+    const poor = await state(page);
+    await bar.getByRole('button', { name: /^Buy the rest/ }).tap();
+    const stocked = await state(page);
+    expect(stocked.stock.timber).toBeCloseTo(poor.stock.timber + 6, 6);
+    expect(stocked.coin).toBeLessThan(poor.coin);
+    await expect(bar).toContainText('That’s 2. Choose a hex for another.');
+    await page.touchscreen.tap(...(await handy(page)));
+    await bar.getByRole('button', { name: 'Build here' }).tap();
+    await bar.getByRole('button', { name: 'Done' }).tap();
+    await expect(bar).toHaveCount(0);
+    expect((await state(page)).buildings.filter((b) => b.what === 'cottage')).toHaveLength(before + 3);
+    expect(errors, 'console errors').toEqual([]);
+  });
+});
 
 test('opens the backup when the save is damaged, and says so when both are', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });

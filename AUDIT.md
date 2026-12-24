@@ -110,18 +110,27 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 
 ## P2: looks, controls and feel
 
-- [ ] **P2-1. The island doesn't show the news.** Harsh winter, dry spell, plague and fair are a line of text. The board looks the same.
-- [ ] **P2-2. Money arrives silently.** The day's profit floats up from the Hall for a second and a half. The figure in the top bar changes
+- [x] **P2-1. The island doesn't show the news.** Harsh winter, dry spell, plague and fair are a line of text. The board looks the same.
+      **Fixed:** a picture on the island for each of the thirty-six, weather over the top, and a set of inks for a dry spell.
+- [x] **P2-2. Money arrives silently.** The day's profit floats up from the Hall for a second and a half. The figure in the top bar changes
       and nothing about it says why.
-- [ ] **P2-3. Big moments are small.** A charter is a dialog. A finished building is a line in the corner. The colony never celebrates.
-- [ ] **P2-4. Seasons turn without a word** after the first year, though they change what everything costs.
-- [ ] **P2-5. Building three of something on a touch screen** means Build, card, map, "Build here", and back to Build, three times.
+      **Fixed:** whatever comes or goes all at once hangs out from under the purse, with its reason, and coins follow it in.
+- [x] **P2-3. Big moments are small.** A charter is a dialog. A finished building is a line in the corner. The colony never celebrates.
+      **Fixed:** dust when something's finished, and for the biggest days there's paper, and a party on the green for two of them.
+- [x] **P2-4. Seasons turn without a word** after the first year, though they change what everything costs.
+      **Fixed:** each turn says what the last season came to, and opens the books if you press it.
+- [x] **P2-5. Building three of something on a touch screen** means Build, card, map, "Build here", and back to Build, three times.
+      **Fixed:** the board goes on offering another until you say you're done. If you're short of timber, the same button buys it.
 - [x] **P2-6. The settlers' list is a list of the same settler.** Eighty rows, nearly all reading "Getting by".
       **Fixed:** each row says what somebody is, how good they are, and what they were born to: “Farmer, but a born miller”.
 - [x] **P2-7. The steward runs out of things to say** once the freehold is bought.
       **Fixed:** things for the walls of the Hall, and then the keys. Looking into it turned up a worse one: a suggestion that couldn't
       be followed held up the rest for good. Now it's dropped after a year.
-- [ ] **P2-8. There's no sound of the place itself.** Music and effects, but no birds, rain, market or hearth.
+- [x] **P2-8. There's no sound of the place itself.** Music and effects, but no birds, rain, market or hearth.
+      **Fixed:** sea, wind and rain by the weather, birds by the season, and sheep, hammers and bells if there are any. It has its own
+      switch, there's one for everything, and M does it from the keyboard.
+- [x] **P2-9. Escape didn't close a dialog** if the keyboard was on a tick box, a slider or a field in it. Found on the way.
+      **Fixed**, and a browser test tries it.
 
 ## P3: code and speed
 

@@ -16,7 +16,7 @@ import { Weather } from '../render/board/Weather';
 import { BOARD, centre, hexFrom, wayTo } from '../render/board/geometry';
 import { chartOf } from '../render/board/Sea';
 import { skyOf } from '../render/weather';
-import { NEXT, canPlace, clamp, colOf, dayOf, deedPrice, entries, fits, hexAt, now, recipeOf, rowOf, suits, toward, within, type Sim } from '../sim';
+import { NEXT, another, canPlace, clamp, colOf, dayOf, deedPrice, entries, fits, hexAt, now, recipeOf, rowOf, suits, toward, within, type Sim } from '../sim';
 import { act, pick, showIn } from './control';
 import { partyAt } from './Cheer';
 import { board } from './till';
@@ -96,6 +96,8 @@ export function Board() {
   /** Where the arrow keys are, or the last tap. */
   const [cursor, setCursor] = useState(-1);
   const [keys, setKeys] = useState(false);
+  /** How many of whatever's in hand have gone up since it was picked. */
+  const [put, setPut] = useState(0);
 
   // ----- How it's laid out -----
 
@@ -202,8 +204,12 @@ export function Board() {
   };
 
   const place = (at: number, more: boolean): void => {
-    if (!ui.placing || at < 0) return;
-    if (act({ t: 'place', what: ui.placing, at }).ok && !more) setUi({ placing: null });
+    const what = ui.placing;
+    if (!what || at < 0 || !act({ t: 'place', what, at }).ok) return;
+    if (!more || !another(sim, what)) return setUi({ placing: null });
+    setPut((n) => n + 1);
+    // Nothing's chosen again, unless it's the keyboard's, which stays where it was and goes on from there.
+    if (!keys) setCursor(-1);
   };
   const press = (at: number): void => {
     const b = sim.plan.at[at];
@@ -314,6 +320,7 @@ export function Board() {
   useEffect(() => {
     // Nothing left over from the last building.
     if (!keys) setCursor(-1);
+    setPut(0);
   }, [placing]);
   // If everywhere it could go is out of sight, go and look at the nearest. That's most likely to be the next deed.
   useEffect(() => {
@@ -387,7 +394,7 @@ export function Board() {
       <button type="button" class="zoom" onClick={() => zoomTo(!far ? whole : usual > whole * 1.2 ? usual : whole * 2)} aria-label={far ? 'Closer' : 'The whole island'}>
         <Icon name={far ? 'more' : 'whole'} size={20} />
       </button>
-      {placing && <BuildBar bar={bar} sim={sim} what={placing} at={at} build={() => place(at, false)} />}
+      {placing && <BuildBar bar={bar} sim={sim} what={placing} at={at} put={put} build={() => place(at, true)} />}
     </div>
   );
 }

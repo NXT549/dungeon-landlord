@@ -44,7 +44,7 @@ src/render/  everything drawn, from props alone. art/: inks, textures, goods, po
              press.ts prints it
 src/ui/      Preact controls: App.tsx is the table, Board.tsx the island, pages/ the ledger, Inspector.tsx the files, Dialogs.tsx and
              Records.tsx whatever comes up over them
-src/audio/   Web Audio synth: effects (sfx.ts) and music
+src/audio/   Web Audio synth: effects (sfx.ts), music, and the place itself (hear.ts says what there is to hear, place.ts makes it)
 src/app/     glue: game.ts (clock, autosave), store.ts (what the player is looking at), settings, storage, open dialogs
 tools/       the people who play it headless (sim/: players.ts lists them, bot.ts can play, steward.ts does as it's told, monkey.ts presses
              anything, watch.ts looks over their shoulders, soak.ts judges), DESIGN.md's tables (docs.ts), Windows launcher (exe/), static server

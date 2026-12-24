@@ -5,10 +5,11 @@ import { BUILDINGS, type BuildingId } from '../data';
 import { Works } from '../render/board/buildings';
 import { Print } from '../render/Print';
 import { still } from '../render/still';
-import { afford, canBuyDeed, canPlace, deedPrice, fits, priceToBuild, suits, toward, type Sim } from '../sim';
-import { Cost } from './bits';
+import { afford, canBuyDeed, canPlace, deedPrice, fits, num, priceToBuild, shortfall, suits, toward, type Sim } from '../sim';
+import { Cost, Marks } from './bits';
 import { act } from './control';
-import { legend, prospect } from './say';
+import { legend, prospect, tenth } from './say';
+import { buyRest, missing } from './Short';
 import { Sum, Tip } from './Tip';
 
 /** A building on its own, on a bit of card. */
@@ -27,7 +28,17 @@ function first(sim: Sim, what: BuildingId): string {
   return `Nothing on your land will take one. The nearest ground that would is ${way.deeds} deeds away, starting with the star.`;
 }
 
-export function BuildBar({ bar, sim, what, at, build }: { bar: Ref<HTMLDivElement>; sim: Sim; what: BuildingId; at: number; build: () => void }) {
+interface BarProps {
+  bar: Ref<HTMLDivElement>;
+  sim: Sim;
+  what: BuildingId;
+  at: number;
+  /** How many of them have gone up since it was picked. */
+  put: number;
+  build: () => void;
+}
+
+export function BuildBar({ bar, sim, what, at, put, build }: BarProps) {
   const def = BUILDINGS[what];
   const price = priceToBuild(sim, what);
   const money = afford(sim, price.marks, price.goods);
@@ -35,7 +46,9 @@ export function BuildBar({ bar, sim, what, at, build }: { bar: Ref<HTMLDivElemen
   const worth = at >= 0 && can.ok ? prospect(sim, what, at) : null;
   const tile = sim.s.land[at];
   const deed = tile && !tile.own && tile.t !== 'water' ? canBuyDeed(sim, at) : null;
-  const say = [!can.ok ? can.why : worth ? worth.text : first(sim, what)];
+  // If it's only goods that are missing, somebody will sell you some.
+  const short = !money.ok && (at < 0 || fits(sim, what, at).ok) ? shortfall(sim, price) : null;
+  const say = [short ? missing(short) : !can.ok ? can.why : worth ? worth.text : put > 0 ? `That’s ${put === 1 ? 'one' : num(put)}. Choose a hex for another.` : first(sim, what)];
   if (deed && !deed.ok) say.push(deed.why);
   else if (deed && !suits(sim, what, at).ok && toward(sim, what)?.at === at) say.push('This is on the way, though.');
   return (
@@ -47,13 +60,17 @@ export function BuildBar({ bar, sim, what, at, build }: { bar: Ref<HTMLDivElemen
         <h3>{def.name}</h3>
         <Cost sim={sim} price={price} />
       </div>
-      <p class={can.ok ? '' : 'wont'} aria-live="polite">
+      <p class={can.ok || short ? '' : 'wont'} aria-live="polite">
         {worth && worth.lines.length > 0 ? <Tip tip={() => <Sum title={worth.text} lines={worth.lines} />}>{worth.text}</Tip> : say.join(' ')}
       </p>
       <div class="build-do">
         {deed ? (
           <button type="button" class="btn btn-main" onClick={() => act({ t: 'deed', at })} disabled={!deed.ok}>
             Buy the deed <Cost sim={sim} price={{ marks: deedPrice(sim, at), goods: {} }} />
+          </button>
+        ) : short ? (
+          <button type="button" class="btn btn-main" onClick={() => buyRest(short)}>
+            Buy the rest <Marks>−{tenth(short.marks)}</Marks>
           </button>
         ) : (
           at >= 0 && (
@@ -63,7 +80,7 @@ export function BuildBar({ bar, sim, what, at, build }: { bar: Ref<HTMLDivElemen
           )
         )}
         <button type="button" class="btn btn-plain" onClick={() => setUi({ placing: null })}>
-          Cancel
+          {put > 0 ? 'Done' : 'Cancel'}
         </button>
       </div>
     </div>

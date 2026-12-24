@@ -8,8 +8,8 @@
  * Buying and selling move the price as they go. What a trade costs is the area under the price from the stock before
  * to the stock after, so one big sale and fifty small ones come to the same.
  */
-import { B, GOODS, GOOD_LIST, TOWNS, TOWN_IDS, type BuildingId, type GoodId, type GuildId, type MarketId } from '../data';
-import { EMPTY, OK, clamp, now, no, open, pay, put, space, take, tally } from './core';
+import { B, GOODS, GOOD_LIST, TOWNS, TOWN_IDS, type BuildingId, type GoodId, type GuildId, type MarketId, type Price } from '../data';
+import { DUST, EMPTY, OK, clamp, entries, now, no, open, pay, put, space, take, tally } from './core';
 import { times } from './force';
 import { lower, num } from './format';
 import { rnd } from './rng';
@@ -80,6 +80,23 @@ export function buyable(sim: Sim, m: MarketId, g: GoodId, marks: number): number
     else hi = mid;
   }
   return lo;
+}
+
+export interface Shortfall {
+  goods: [GoodId, number][];
+  /** What your merchants want for the lot. */
+  marks: number;
+}
+
+/** What you haven't got, out of what something takes. Null if you've got it all, or money alone won't put it right. */
+export function shortfall(sim: Sim, price: Price): Shortfall | null {
+  const { stock, coin } = sim.s;
+  const goods = entries(price.goods)
+    .map(([g, n]): [GoodId, number] => [g, n - Math.floor(stock[g] + DUST)])
+    .filter(([, n]) => n > 0);
+  if (goods.length === 0 || !goods.every(([g, n]) => n <= space(sim, g) && n <= canGive(sim, 'home', g))) return null;
+  const marks = goods.reduce((sum, [g, n]) => sum + buyCost(sim, 'home', g, n), 0);
+  return price.marks + marks <= coin ? { goods, marks } : null;
 }
 
 export const bring = (sim: Sim, m: MarketId, g: GoodId, n: number): void => void (trade(sim, m, g).s += n);

@@ -5,6 +5,7 @@ import { times } from './force';
 import { an, listed, lower, upper } from './format';
 import { NEXT, flood } from './hex';
 import { house } from './homes';
+import { shortfall } from './market';
 import type { Building, Line, Result, Sim } from './types';
 import { places, shareOut } from './work';
 
@@ -72,6 +73,12 @@ export function allowed(sim: Sim, what: BuildingId): Result {
   const clause = sim.s.clauses.find((id) => CLAUSES[id].bans?.includes(what));
   if (clause) return no(`The lease doesn’t allow it. That’ll be ${lower(CLAUSES[clause].name)}.`);
   return OK;
+}
+
+/** Whether there could be another straight after this one, if somebody fetched what it takes. */
+export function another(sim: Sim, what: BuildingId): boolean {
+  const price = priceToBuild(sim, what);
+  return allowed(sim, what).ok && sim.s.land.some((_, at) => fits(sim, what, at).ok) && (afford(sim, price.marks, price.goods).ok || shortfall(sim, price) !== null);
 }
 
 /** Whether it's the right sort of ground, whoever holds it. */

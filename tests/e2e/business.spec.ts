@@ -108,7 +108,7 @@ test('gets a charter, keeps a promise, and pays back what it borrowed', async ({
   await page.getByRole('button', { name: 'Sign it' }).click();
   await expect(page.locator('.letter')).toContainText(`0 of ${c!.qty} timber sent`);
   await shoot(page, 'contract-1280');
-  await page.getByRole('button', { name: /^Buy them for/ }).click();
+  await page.getByRole('button', { name: /^Buy the rest for/ }).click();
   const ready = await state(page);
   await page.getByRole('button', { name: new RegExp(`^Send ${c!.qty}`) }).click();
   await expect(page.getByText('Nothing in the post')).toBeVisible();
@@ -173,7 +173,7 @@ for (const [width, height] of [[375, 812], [320, 568], [800, 360], [834, 1194]] 
       expect(figure.x + figure.width, 'the treasury is cut off').toBeLessThanOrEqual(purse.x + purse.width);
       expect(purse.x + purse.width, 'the treasury runs off the screen').toBeLessThan(width);
       expect(figure.y + figure.height / 2, 'the treasury has dropped out of sight').toBeLessThan(purse.y + purse.height);
-      for (const [tab, parts] of Object.entries({ ...PAGES, Trade: [...PAGES.Trade, 'Callers'] })) {
+      for (const [tab, parts] of Object.entries({ ...PAGES, Trade: [...PAGES.Trade, 'Visitors'] })) {
         await turnTo(page, tab);
         for (const part of parts) {
           await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: part }).tap();

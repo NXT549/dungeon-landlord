@@ -91,6 +91,17 @@ export const PAGES = {
   Accounts: ['Books', 'Charts', 'Loans'],
 } as const;
 
+/** The middle of somewhere that would do and that a finger could get at: on the screen, with nothing lying over it. */
+export const handy = (page: Page): Promise<[x: number, y: number]> =>
+  page.evaluate(() => {
+    for (const el of document.querySelectorAll('.marks [data-at]')) {
+      const r = el.getBoundingClientRect();
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      if (document.elementFromPoint(x, y)?.closest('.map-stage')) return [x, y];
+    }
+    throw new Error('Nowhere in view would do.');
+  });
+
 /** Turns to one part of the page that's open. */
 export const partOf = (page: Page, name: string): Promise<void> => page.getByRole('group', { name: 'Show' }).getByRole('button', { name }).click();
 

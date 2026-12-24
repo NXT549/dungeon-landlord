@@ -7,14 +7,15 @@ import { PATRON_ART } from '../../render/art/cast';
 import { Heirloom } from '../../render/art/heirlooms';
 import { CharterPicture } from '../../render/charters';
 import {
-  an, buyCost, canGive, canPetition, charterFee, daysLeft, dues, friendly, giftPrice, greatWork, inDays, inFull, inOtherWords, isGreat, letter, listed, lower, netWorth, num,
-  offers, owed, percent, plural, saleValue, seasonNo, sentence, signed, space, stageOf, the, valuation,
+  an, canPetition, charterFee, daysLeft, dues, friendly, giftPrice, greatWork, inDays, inFull, inOtherWords, isGreat, letter, listed, lower, netWorth, num,
+  offers, owed, percent, plural, saleValue, seasonNo, sentence, shortfall, signed, stageOf, the, valuation,
   type Contract, type Line, type Sim,
 } from '../../sim';
 import { Away, Bust, Fact, Fold, Marks, Meter, Part, Press, Seg } from '../bits';
 import { act, handOver } from '../control';
 import { Icon } from '../Icon';
 import { cents, marks, raise, tenth, whole } from '../say';
+import { Short } from '../Short';
 import { Sum, Tip } from '../Tip';
 
 const LAST = CHARTERS.length - 1;
@@ -80,20 +81,14 @@ function Due({ sim, c }: { sim: Sim; c: Contract }) {
   const name = lower(GOODS[c.good].name);
   const left = c.qty - c.done;
   const some = Math.min(left, Math.floor(sim.s.stock[c.good]));
-  const short = left - some;
-  const buy = short > 0 && canGive(sim, 'home', c.good) >= short && space(sim, c.good) >= short ? buyCost(sim, 'home', c.good, short) : 0;
+  const price = { marks: 0, goods: { [c.good]: left } };
   return (
     <>
       <blockquote>{letter(c)}</blockquote>
       <Meter value={c.done} max={c.qty} label={`${GOODS[c.good].name} sent to ${the(PATRONS[c.patron].name)}`} />
       <p>
         They pay <Tip tip={`And ${c.standing} standing. A late one costs you ${marks(c.penalty)} and ${B.BROKEN} standing.`}>{marks(c.reward)}</Tip> when it’s all there.{' '}
-        {short > 0 && `You’re ${num(short)} ${name} short. `}
-        {buy > 0 && (
-          <button type="button" class="link" onClick={() => act({ t: 'buy', good: c.good, qty: short })}>
-            Buy {short === 1 ? 'it' : 'them'} for {marks(buy)}
-          </button>
-        )}
+        {shortfall(sim, price) ? <Short sim={sim} price={price} /> : some < left && `You’re ${num(left - some)} ${name} short.`}
       </p>
       <Press main can={some >= 1} sum={some === left && <Marks>+{num(c.reward)}</Marks>} go={() => act({ t: 'deliver', id: c.id, qty: left })}>
         {some >= 1 ? `Send ${num(some)}` : 'Nothing to send'}

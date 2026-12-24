@@ -45,6 +45,9 @@ date. The formulas are kept by hand, so where they and `src/sim` disagree, the c
 - **Whatever's going on is out there to be seen.** Every event has a picture on a hex, or somewhere it shows: a fair with a bear on the
   green, tents along the King's Road, a barrier at the gate, a queue of people who can't sleep. They choose somewhere empty near the
   square, keep to it, and move over for anything you build. Press one and it says what it is, how long it'll be there, and what it does.
+- **The place can be heard,** under the music: the sea always, wind and rain by the weather, birds by the season, crickets in summer and a
+  fire in winter. There are sheep if there's a sheepfold, a bell if there's a chapel, and hammering while there's somebody to hammer
+  and the clock's going. It's all made in code, like the music and the effects, and each of the three has its own switch.
 - **Busy pictures, quiet pages.** Pattern, shadow and detail are for the drawings. Words sit on plain paper with a thin line
   between one row and the next, and controls are flat (decision 24).
 - **Ink:** `#22202b` ink, `#fffdf6` paper, `#f6ecd6` cream (something to press), `#f2b632` mustard, `#c93a22` tomato (the one
@@ -761,8 +764,11 @@ the window's, and nothing you'd press goes under a notch.
 | Accounts | Kind of income or cost: what it came to, by season or by day | What it's all worth. Then the charts, and three lenders, a line each with the terms behind it |
 
 - **Building.** Pick a building and the board is pencilled with what it would make on every hex it could go on. A click
-  puts it there; a tap shows it first and a button confirms. If nothing in the lease will take one, the board shows the
-  ground that would, what each deed costs, and which to buy first to get there.
+  puts it there; a tap shows it first and a button confirms, and then offers another until you say you're done (with a mouse, hold
+  Shift). If nothing in the lease will take one, the board shows the ground that would, what each deed costs, and which to buy
+  first to get there.
+- **Being short of something.** Wherever a price asks for goods you haven't got, whether it's for a building, a repair or a contract, it says
+  what's missing, and if the merchants have it, one press buys the rest.
 - **Callers** stand outside the Hall with a question mark, and the message over the board says who they are. Press either to see them.
   The dialog has their face, what they want, and a button for each answer with its price and what comes of it. The keyboard starts
   on the words and not on a button, so nobody pays a war tax by reaching for Space.
@@ -779,7 +785,7 @@ the window's, and nothing you'd press goes under a notch.
   well as a colour (`#00809c` and `#c93a22`, checked for colour blindness). A finger, a mouse or the arrow keys read any
   day, and the same figures are in a table folded away underneath.
 - **Keys.** Space pauses; 1, 2 and 3 set the speed; B, P, T, C and A turn to a page; ? explains; Escape puts away.
-  On the board the arrows move a cursor, Enter presses, and + − 0 zoom.
+  On the board the arrows move a cursor, Enter presses, and + − 0 zoom. M is for not a sound.
 
 ## Balance
 
@@ -969,5 +975,10 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
 47. **Weather's for looking at.** Rules that changed with the rain would need a forecast, and there's one already, for things that matter.
     It comes from the seed, so it isn't saved and can't drift. It's one canvas the size of the board, painted once and slid along by
     the browser, because a hundred live drops of rain would cost more than the rest of the island.
+48. **You hear what's there.** A recording of a village would have been easier, but it'd have sheep in it before you'd bought any. So one
+    function says what there is to hear, from the state of the place, and another makes it out of hiss and a few oscillators, about a
+    quarter as loud as the music. Hammering stops with the clock. The sea doesn't.
+49. **One press buys the rest.** Being four timber short used to mean a trip to Trade, a sum, and a trip back. There was nothing to decide in
+    it. The price is still on the button, and still goes up as you buy, so running out still costs you something.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

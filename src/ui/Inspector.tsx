@@ -9,7 +9,7 @@ import { goingOnAt } from '../render/board/Land';
 import { sceneOf } from '../render/board/news';
 import {
   afford, allowed, bentOf, canBuyDeed, canImprove, canMend, comfort, crewOf, crewPace, dayOf, deedPrice, entries, feeling, fits, jobOf, learns, listed, living, lower, mastered, num, output,
-  paceOf, places, plural, priceToBuild, priceToImprove, priceToMend, rate, recipeOf, salvage, seasonOf, sentence, snag, spirits, stageOf, steps, upkeepOf, upper, wanted, yearOf,
+  paceOf, places, plural, priceToBuild, priceToImprove, priceToMend, rate, recipeOf, salvage, seasonOf, sentence, shortfall, snag, spirits, stageOf, steps, upkeepOf, upper, wanted, yearOf,
   type Building, type Line, type Result, type Settler, type Sim,
 } from '../sim';
 import { Bust, Clears, Cost, Fact, Meter, Part, Press, Stepper, Tick } from './bits';
@@ -19,6 +19,7 @@ import { Icon } from './Icon';
 import { Plot } from './pages/Build';
 import { born, doing } from './pages/People';
 import { a, about, bundle, forMore, marks, prospect, status, tenth } from './say';
+import { Short } from './Short';
 import { Sum, Tip } from './Tip';
 
 const close = (): void => setUi({ picked: null });
@@ -44,7 +45,7 @@ const Pay = ({ sim, label, can, price, go, note, main = false }: { sim: Sim; lab
     <Press main={main} can={can.ok} sum={<Cost sim={sim} price={price} />} go={go}>
       {label}
     </Press>
-    <p class="soft">{can.ok ? note : can.why}</p>
+    <p class="soft">{can.ok ? note : shortfall(sim, price) ? <Short sim={sim} price={price} /> : can.why}</p>
   </>
 );
 

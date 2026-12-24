@@ -16,6 +16,11 @@ left alone but don't carry over.
   touches a rule. (2026-12-24)
 - Money you can see. Whatever comes or goes all at once is rung up under the purse, with coins to follow if it's coming in, and every
   season's turn says what the last one came to. (2026-12-24)
+- The sound of the place itself: sea, wind and rain, birds in season, and sheep, hammers and a chapel bell if you have them. It has a
+  switch of its own, there's one for silence, and so does M. (2026-12-24)
+- Building one after another with a finger, without going back to the list for each. (2026-12-24)
+- A button that buys whatever you're short of, wherever a price asks for goods: buildings, improvements, repairs and contracts.
+  (2026-12-24)
 - Dust and bits of paper when something's finished, and for a charter, a great work, the freehold or the handing over, a good deal more
   paper and a party on the green. Buttons give a little when they're pressed. (2026-12-24)
 - People come to the Hall wanting an answer: forty-four of them, from the last landlord, who's back for his boots, to a bear. They wait

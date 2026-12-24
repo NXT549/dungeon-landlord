@@ -246,7 +246,7 @@ const Market = ({ sim }: { sim: Sim }) => (
 // Whoever's in the square
 // ---------------------------------------------------------------------------------------------
 
-function Callers({ sim, v }: { sim: Sim; v: Visit }) {
+function Visitors({ sim, v }: { sim: Sim; v: Visit }) {
   const { stock, coin } = sim.s;
   const town = TOWNS[v.town];
   const wares = entries(v.wares).filter(([, n]) => n >= 1);
@@ -389,14 +389,14 @@ function Stalls({ sim }: { sim: Sim }) {
 export function Trade({ sim }: { sim: Sim }) {
   const { visit } = sim.s;
   // They may have gone home since.
-  const on = ui.trade === 'callers' && !visit ? 'market' : ui.trade;
+  const on = ui.trade === 'visitors' && !visit ? 'market' : ui.trade;
   return (
     <>
       <Seg
         label="Show"
         options={[
           { id: 'market', name: 'Market' },
-          ...(visit ? [{ id: 'callers' as const, name: 'Callers', dot: on !== 'callers' }] : []),
+          ...(visit ? [{ id: 'visitors' as const, name: 'Visitors', dot: on !== 'visitors' }] : []),
           { id: 'towns', name: 'Towns' },
           { id: 'stalls', name: 'Stalls' },
         ]}
@@ -404,7 +404,7 @@ export function Trade({ sim }: { sim: Sim }) {
         set={(trade) => setUi({ trade })}
       />
       {on === 'market' && <Market sim={sim} />}
-      {on === 'callers' && visit && <Callers sim={sim} v={visit} />}
+      {on === 'visitors' && visit && <Visitors sim={sim} v={visit} />}
       {on === 'towns' && <Towns sim={sim} />}
       {on === 'stalls' && <Stalls sim={sim} />}
     </>
