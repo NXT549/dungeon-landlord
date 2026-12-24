@@ -164,6 +164,28 @@ test('plays from the keyboard', async ({ page }) => {
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('gives a dialog the keyboard from the moment it’s there', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await begin(page);
+  await page.getByRole('button', { name: 'Start the clock' }).click();
+  // Nobody's as quick as this, but a slow computer makes anybody quick.
+  await page.evaluate(
+    () =>
+      new Promise<void>((done) => {
+        new MutationObserver((_, watch) => {
+          if (!document.querySelector('.modal')) return;
+          watch.disconnect();
+          for (const key of [' ', 'Escape']) document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+          done();
+        }).observe(document.body, { childList: true, subtree: true });
+        window.freehold.setUi({ modal: 'help' });
+      }),
+  );
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  // The dialog had the Space as well, so the clock's still going.
+  expect(await page.evaluate(() => window.freehold.game.speed)).toBe(1);
+});
+
 test('says one thing at a time, and shows one thing at a time', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const errors = watchConsole(page);

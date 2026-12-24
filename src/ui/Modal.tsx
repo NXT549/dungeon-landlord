@@ -1,6 +1,6 @@
 /** A dialog: it takes the keyboard, keeps it, and gives it back. Escape closes the one on top, if it's the sort that closes. */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { game } from '../app/game';
 import { pushModal } from '../app/modals';
 import { setUi, tidyUi } from '../app/store';
@@ -19,7 +19,8 @@ export function Modal({ title, children, onClose, badge }: ModalProps) {
   // The entry keeps pointing at the latest onClose, so Escape always runs the current one.
   const entry = useRef<{ close?: () => void }>({});
   entry.current.close = onClose;
-  useEffect(() => {
+  // Before it's on the screen, not after, or the first key somebody presses goes to whatever's behind it.
+  useLayoutEffect(() => {
     const before = document.activeElement;
     // Whatever's inside comes first. Failing that, the way out.
     const find = (what: string) => ref.current?.querySelector<HTMLElement>(what);

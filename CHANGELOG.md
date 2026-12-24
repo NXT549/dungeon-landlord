@@ -82,6 +82,7 @@ left alone but don't carry over.
   hasn't been built on Windows yet. (2026-12-23)
 
 ### Fixed
+- A key pressed as a dialog opened went to whatever was behind it, on a slow enough computer. (2026-12-24)
 - A question that opened by itself had its first answer under the keyboard, so somebody reaching for Space to stop the clock could pay
   a war tax. (2026-12-24)
 - Turning a page could take seconds, and about twenty of them for one player with a touch screen, because the browser drew
