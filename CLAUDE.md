@@ -52,6 +52,11 @@ each hex, how far to the stores) and rebuilt by `refresh`; and `sim.out`, news f
 opens a saved one, `step(sim, hours)` moves it on, and `dispatch(sim, action)` answers `{ ok: true }` or
 `{ ok: false, why }`, in words a player can read. `canPlace`, `canBorrow` and the like give the same answer without doing it.
 
+**When something breaks,** `game.ts` stops the clock, goes back to the last good copy and shows `FaultDialog`; so do nothing to `sim`
+outside `step` and `dispatch`, or it can't. `freehold.open` in storage says which window has the game, and only that one saves.
+`save/check.ts` looks at each field, and `save/mend.ts` makes them agree with each other: a new field that refers to something else
+needs a line there too. Ask `game.alerts(sim)`, not `alerts(sim)`, in the interface: it's worked out once a redraw.
+
 **A screen shows one main thing,** with one figure or two to a row, and keeps the rest a press away (DESIGN.md, decision 24, says why).
 `bits.tsx` has the pieces that do it: `Seg` for the parts of a page, `Fold` for a row that opens (one at a time; `store.ts` knows
 which), `Fact` for a figure inside it, `Away` for whatever only some people want, and `Press` for a button with a sum on it, of which

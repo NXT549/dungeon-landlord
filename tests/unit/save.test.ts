@@ -101,6 +101,43 @@ describe('a save that isn’t right', () => {
     expect(() => unpack(spoil(path, value))).toThrow(new RegExp(`damaged.*${path.split('.')[0]}`));
   });
 
+  it('is turned away when nobody could say which of two things is meant', () => {
+    const raw = JSON.parse(text()) as { state: { buildings: { id: number }[] } };
+    raw.state.buildings[2]!.id = raw.state.buildings[1]!.id;
+    expect(() => unpack(JSON.stringify(raw))).toThrow(/numbering/);
+  });
+
+  // Every one of these used to open, and most of them stopped the game before the day was out.
+  it.each<[string, string, unknown]>([
+    ['a job at a building that isn’t there', 'settlers.0.job', 98_765],
+    ['a job at a cottage', 'settlers.0.job', busy().s.buildings[1]!.id],
+    ['a home that isn’t there', 'settlers.0.home', 98_765],
+    ['a home in the woodcutter’s', 'settlers.0.home', busy().s.buildings[2]!.id],
+    ['a site that isn’t there', 'settlers.0.site', 98_765],
+    ['a recipe nobody wrote', 'buildings.2.recipe', 9],
+    ['half a batch of nothing', 'buildings.2', { ...busy().s.buildings[2]!, batch: 1, using: 9 }],
+    ['a site with no work left on it', 'buildings.2', { ...busy().s.buildings[2]!, level: 0, todo: 0 }],
+    ['a numbering that starts again', 'next', 1],
+    ['a king’s ransom for wages', 'policy.wage', 1e9],
+    ['a bigger order than there are numbers for', 'orders.bread', { keep: 1e300, sell: true, buy: true }],
+    ['more goals than there are', 'goal', 400],
+    ['a question nobody asked', 'question', { id: 'harvest', until: 900 }],
+  ])('is put right, and plays on: %s', (_, path, value) => {
+    const { state } = unpack(spoil(path, value));
+    const sim = wake(state);
+    days(sim, 5);
+    for (let d = 0; d < 5; d++) play(sim);
+    expect(broken(sim)).toBeNull();
+    expect(sim.s.buildings.every((b) => b.level > 0 || b.todo > 0)).toBe(true);
+    // And it's a save that opens again.
+    expect(unpack(pack(sim.s, 0)).state).toEqual(sim.s);
+  });
+
+  it('is left alone if there’s nothing wrong with it', () => {
+    const { s } = busy();
+    expect(JSON.stringify(unpack(pack(s, 0)).state)).toBe(JSON.stringify(s));
+  });
+
   it('fills in anything a new version added', () => {
     expect(unpack(spoil('gifts', undefined)).state.gifts).toBe(0);
     expect(unpack(spoil('policy.tariff', undefined)).state.policy.tariff).toBeGreaterThan(0);

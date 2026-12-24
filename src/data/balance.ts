@@ -138,6 +138,8 @@ export const B = {
   /** Standing orders sell above this and buy below that, against the usual price. */
   ORDER_SELL: 0.7,
   ORDER_BUY: 1.5,
+  /** The most you can tell a storekeeper to keep. Nobody has ever had that many of anything. */
+  KEEP_MOST: 9999,
   /** Days of prices and seasons of accounts kept for the charts, and how fast averages follow the day. */
   HISTORY: 96,
   PAST: 40,
@@ -206,10 +208,4 @@ export const B = {
   /** Seasons before the first event, and days a messenger waits for an answer. */
   QUIET: 2,
   ANSWER_DAYS: 3,
-  /** War tax, against what the colony is worth, and what refusing costs in standing. */
-  WAR_TAX: 0.08,
-  WAR_TAX_STANDING: 15,
-  REFUGEES: 5,
-  REFUGEES_STANDING: 3,
-  REFUGEES_MOOD: 8,
 } as const;

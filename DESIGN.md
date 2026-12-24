@@ -243,6 +243,9 @@ leaves, and so does anyone without a job who has gone two nights without supper 
 of the colony a day at most. From the second day with nothing in them, or frozen, a settler has a 60% chance a day of
 leaving instead, and on the fourth they die of it. A death puts the colony in mourning: mood −5 for 6 days.
 
+**Fire** starts in anything with timber in it, and shuts it until it's mended. A burnt home turns people out of doors, and a burnt
+storehouse loses whatever there's no longer room for. A well within two hexes puts it out first.
+
 **Illness.** 0.4% a day, 1.6% if cold or hungry, half as likely by a well. It lasts four days, without work or wages.
 
 **Jobs.** You set how many hands each workplace wants; idle settlers fill the places, best-suited first, and
@@ -482,9 +485,15 @@ how many games, how many years, which lease, and who plays.
 
 Browser storage under `freehold.`: `save`, `save.backup` (every five minutes) and `settings`. A save is an envelope
 of game id, version, time and state. Version 1 has no history to migrate, but the steps are there: older versions run
-through migrations, missing fields are filled in, and newer or foreign files are refused with a reason. A damaged save
-falls back to the backup, and the damaged text is kept aside. Codes start `FH1:`. Old `dungeon-landlord2.` saves are
-neither read nor deleted.
+through migrations, missing fields are filled in, and newer or foreign files are refused with a reason. Every field is checked
+(`save/check.ts`), and then the parts are made to agree with each other (`save/mend.ts`): somebody with a job at a building that
+isn't there is out of work, not a crash. A damaged save falls back to the backup, and the damaged text is kept aside. Codes start
+`FH1:`. Old `dungeon-landlord2.` saves are neither read nor deleted.
+
+- **One window at a time.** `freehold.open` says which window has the game. Opening it in another stops this one, which writes
+  nothing more until it's asked to take the game back.
+- **If a rule throws,** the clock stops and the game goes back to its last copy, at most 20 seconds old, and says so. A state that
+  doesn't pass its own check is never written over one that does.
 
 ## Decisions
 

@@ -42,7 +42,7 @@ export type Action =
   | { t: 'gift' }
   | { t: 'borrow'; lender: LenderId; amount: number }
   | { t: 'repay'; id: number; amount: number }
-  | { t: 'answer'; choice: 0 | 1 }
+  | { t: 'answer'; choice: number }
   | { t: 'rename'; name: string };
 
 export function dispatch(sim: Sim, a: Action): Result {
@@ -145,7 +145,7 @@ function order(sim: Sim, g: GoodId, o: Order | null): Result {
   }
   if (!(o.keep >= 0) || !Number.isFinite(o.keep)) return no('That isn’t an amount.');
   if (o.sell && !sim.s.orders[g]?.sell) tally(sim, 'orders');
-  sim.s.orders[g] = { keep: Math.floor(o.keep), sell: o.sell, buy: o.buy };
+  sim.s.orders[g] = { keep: Math.min(Math.floor(o.keep), B.KEEP_MOST), sell: o.sell, buy: o.buy };
   return OK;
 }
 

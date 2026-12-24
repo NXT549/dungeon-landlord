@@ -41,8 +41,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     ],
     text: 'The King is having a war and would like you to contribute. Tools, ore and bread are dear for 16 days.',
     choices: [
-      { label: 'Pay it', text: 'Hand over 8% of what the colony is worth.' },
-      { label: 'Decline', text: 'Keep the money and lose 15 standing. The King has a long memory, and a list.' },
+      { label: 'Pay it', text: 'Hand over 8% of what the colony is worth.', then: { levy: 0.08 } },
+      { label: 'Decline', text: 'Keep the money and lose 15 standing. The King has a long memory, and a list.', then: { standing: -15 } },
     ],
   },
   plague: {
@@ -53,7 +53,7 @@ export const EVENTS: Record<EventId, EventDef> = {
     ],
     text: 'A fifth of the colony is ill already. It lasts 10 days, and spreads.',
     choices: [
-      { label: 'Close the gates', text: 'It spreads half as fast. For 10 days no caravan and no settler comes or goes.' },
+      { label: 'Close the gates', text: 'It spreads half as fast. For 10 days no caravan and no settler comes or goes.', then: { starts: 'quarantine' } },
       { label: 'Carry on', text: 'Trade as usual. More will fall ill, and somebody may not get up.' },
     ],
   },
@@ -84,6 +84,7 @@ export const EVENTS: Record<EventId, EventDef> = {
   fire: {
     id: 'fire', name: 'Fire', tone: 'bad', weight: 2, seasons: [0, 1, 2, 3], year: 1, days: 0,
     text: 'It started in the {building}. Nobody is hurt and nobody is saying anything. It’s shut until you have it repaired.',
+    saved: 'It started in the {building}, which is near a well. So there’s a smell, a puddle and a hero, and nothing to repair.',
   },
   wedding: {
     id: 'wedding', name: 'Royal wedding', tone: 'good', weight: 3, seasons: [0, 1, 2, 3], year: 1, days: 12,
@@ -107,8 +108,8 @@ export const EVENTS: Record<EventId, EventDef> = {
     id: 'refugees', name: 'Refugees', tone: 'mixed', weight: 3, seasons: [0, 1, 2, 3], year: 2, days: 0,
     text: 'Five people are at the gate with everything they own, which is each other.',
     choices: [
-      { label: 'Let them in', text: 'Five more settlers, beds or no beds. The Crown approves: 3 standing.' },
-      { label: 'Send them on', text: 'Nothing changes, except what people say about you. Mood falls for a while.' },
+      { label: 'Let them in', text: 'Five more settlers, beds or no beds. The Crown approves: 3 standing.', then: { settlers: 5, standing: 3 } },
+      { label: 'Send them on', text: 'Nothing changes, except what people say about you. Mood falls for a while.', then: { mood: -8 } },
     ],
   },
   mourning: {

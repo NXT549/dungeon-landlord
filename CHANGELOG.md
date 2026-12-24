@@ -36,6 +36,10 @@ left alone but don't carry over.
   any ground round whatever the keyboard has hold of, and buttons that look pressed with the pointer still on them. (2026-12-23)
 - `npm run docs` writes the tables in DESIGN.md from `src/data`, and a unit test fails when they're out of date.
   (2026-12-22)
+- [AUDIT.md](AUDIT.md), everything found wrong with the game on 2026-12-24, and what became of it. (2026-12-24)
+- Wells put fires out, if they're within two hexes. (2026-12-24)
+- A dialog for when one of the game's own rules breaks. The clock stops, the colony goes back to its last good copy, and there's a
+  save code to send to somebody. It used to carry on from half-way through an hour, and save that. (2026-12-24)
 
 ### Changed
 - There's far less on the screen at once. (2026-12-23)
@@ -57,6 +61,14 @@ left alone but don't carry over.
   Nothing's printed all at once, so the game answers while it's going on, and tests check that nothing slow to draw
   finds its way back onto a page. (2026-12-23)
 - With the clock stopped, the page is left alone. Parts of it used to be written out again ten times a second. (2026-12-23)
+- Having the game open in two windows no longer loses days of play. The last one opened has it, and the other stops and says so.
+  (2026-12-24)
+- Damaged saves are mended where nothing has to be guessed, and turned away where it does. Several used to open and then stop the
+  game within a day. (2026-12-24)
+- Fires can start in homes, storehouses and the market as well as workplaces. A burnt storehouse loses what there's no longer room
+  for. They only ever took workplaces, by mistake. (2026-12-24)
+- Amounts that aren't amounts are refused everywhere: a caravan's purse, a standing order, a corner of a loaf from visitors. Settings
+  that make no sense go back to how they came. (2026-12-24)
 
 ### Removed
 - The idle empire: inn, town, guild, dungeon, rivals, war and abdication, with its map, screens, saves, balance bot and

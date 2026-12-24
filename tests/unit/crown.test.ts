@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { B, CHARTERS, LEASES, PATRONS } from '../../src/data';
+import { B, CHARTERS, EVENTS, LEASES, PATRONS } from '../../src/data';
 import {
-  answer, charterFee, dispatch, dues, giftPrice, happen, hours, letter, offers, payDues, post, signed, step, warTax, win, write, type Contract, type Sim,
+  answer, charterFee, dispatch, dues, giftPrice, happen, hours, letter, offers, payDues, post, signed, step, levy, win, write, type Contract, type Sim,
 } from '../../src/sim';
 import { days, game, ok, stock, why } from './helpers';
 
@@ -178,14 +178,23 @@ describe('the Crown', () => {
   it('takes war tax, or takes offence', () => {
     const [pays, wont] = [game(), game()];
     for (const sim of [pays, wont]) happen(sim, 'tax');
-    const tax = warTax(pays);
+    const [pay, refuse] = EVENTS.tax.choices!;
+    const tax = levy(pays, pay.then!.levy!);
     expect(tax).toBeGreaterThan(0);
     expect(answer(pays, 0).ok).toBe(true);
     expect(pays.s.coin).toBe(600 - tax);
     ok(wont, { t: 'answer', choice: 1 });
     expect(wont.s.coin).toBe(600);
-    expect(wont.s.standing).toBe(B.STANDING - B.WAR_TAX_STANDING);
+    expect(wont.s.standing).toBe(B.STANDING + refuse.then!.standing!);
     expect(why(answer(wont, 1))).toMatch(/Nobody’s waiting/);
+  });
+
+  it('only takes the answers it asked for', () => {
+    const sim = game();
+    happen(sim, 'tax');
+    for (const choice of [-1, 2, 0.5, NaN]) expect(why(answer(sim, choice))).toMatch(/one of the answers/);
+    expect(sim.s.question).not.toBeNull();
+    expect(sim.s.coin).toBe(600);
   });
 
   it('takes silence for a yes', () => {

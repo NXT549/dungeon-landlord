@@ -3,11 +3,11 @@
  * and sells what's left over. It isn't clever, so a person should do at least as well: that's what makes it useful for
  * judging the balance. The soak tests play with it too.
  */
-import { B, BUILDABLE, BUILDINGS, CHARTERS, GOODS, GOOD_LIST, TOWN_LIST, type BuildingId, type Bundle, type GoodId, type LenderId } from '../../src/data';
+import { B, BUILDABLE, BUILDINGS, CHARTERS, EVENTS, GOODS, GOOD_LIST, TOWN_LIST, type BuildingId, type Bundle, type EventId, type GoodId, type LenderId } from '../../src/data';
 import {
   allowed, atWork, beds, canBorrow, canBuyDeed, canImprove, canPetition, canPlace, canSend, charterFee, clamp, daysLeft, deedPrice, dispatch, entries, fits, foodDays,
-  freeBeds, going, hasSquare, haul, homeSize, idle, NEXT, now, offer, offers, open, outFrom, places, priceOf, priceToBuild, quote, recipeOf, signed, siting, steps,
-  suggest, usualPrice, vacancies, visitPays, warTax, within,
+  freeBeds, going, hasSquare, haul, homeSize, idle, levy, NEXT, now, offer, offers, open, outFrom, places, priceOf, priceToBuild, quote, recipeOf, signed, siting, steps,
+  suggest, usualPrice, vacancies, visitPays, within,
 } from '../../src/sim';
 import type { Building, Policy, Sim, TripPlan } from '../../src/sim';
 
@@ -251,11 +251,17 @@ export interface Habits {
   policy?: Partial<Policy>;
 }
 
+/** Yes, unless there isn't the money for it, or the food. */
+function reply(sim: Sim, id: EventId): number {
+  const { levy: share = 0, settlers = 0 } = EVENTS[id].choices![0].then ?? {};
+  return (share > 0 && sim.s.coin < levy(sim, share) + 100) || (settlers > 0 && foodDays(sim) < 6) ? 1 : 0;
+}
+
 /** A morning's decisions. Call it once a day, after dawn. */
 export function play(sim: Sim, { borrows = true, policy }: Habits = {}): void {
   const { s } = sim;
   if (s.over) return;
-  if (s.question) dispatch(sim, { t: 'answer', choice: s.question.id === 'tax' && s.coin < warTax(sim) + 100 ? 1 : s.question.id === 'refugees' && foodDays(sim) < 6 ? 1 : 0 });
+  if (s.question) dispatch(sim, { t: 'answer', choice: reply(sim, s.question.id) });
   if (canPetition(sim).ok && (s.coin > charterFee(sim, s.rank + 1) + s.settlers.length * 25 || s.rank === 3)) dispatch(sim, { t: 'charter' });
 
   for (const b of s.buildings) {

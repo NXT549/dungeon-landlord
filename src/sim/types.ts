@@ -300,7 +300,7 @@ export type SimEvent =
   | { t: 'offer'; patron: PatronId }
   | { t: 'kept'; patron: PatronId; reward: number; standing: number }
   | { t: 'broken'; patron: PatronId; penalty: number }
-  | { t: 'event'; id: EventId; town?: TownId; what?: BuildingId }
+  | { t: 'event'; id: EventId; town?: TownId; what?: BuildingId; saved?: boolean; lost?: Bundle }
   | { t: 'eventOver'; id: EventId; town?: TownId }
   | { t: 'borrowed'; lender: LenderId; amount: number }
   | { t: 'repaid'; lender: LenderId }

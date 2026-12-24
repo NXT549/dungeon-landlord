@@ -6,19 +6,33 @@ export interface Settings {
   music: boolean;
   musicVolume: number;
   /** 'auto' follows the operating system's reduced-motion setting. */
-  motion: 'auto' | 'reduced' | 'full';
+  motion: (typeof MOTIONS)[number];
 }
 
+const MOTIONS = ['auto', 'reduced', 'full'] as const;
 const DEFAULTS: Settings = { sound: true, volume: 0.6, music: true, musicVolume: 0.5, motion: 'auto' };
 
-export function loadSettings(): Settings {
+/** Whatever was saved, as long as it makes sense. The sound card won't take a volume of "loud". */
+export function readSettings(text: string | null): Settings {
+  let saved: Record<string, unknown> = {};
   try {
-    const saved = JSON.parse(read(KEYS.settings) ?? '{}') as Partial<Settings>;
-    return { ...DEFAULTS, ...saved };
+    const raw: unknown = JSON.parse(text ?? '{}');
+    if (typeof raw === 'object' && raw !== null) saved = raw as Record<string, unknown>;
   } catch {
-    return { ...DEFAULTS };
+    // Then it's as if they'd never been changed.
   }
+  const flag = (x: unknown, or: boolean): boolean => (typeof x === 'boolean' ? x : or);
+  const level = (x: unknown, or: number): number => (typeof x === 'number' && x >= 0 && x <= 1 ? x : or);
+  return {
+    sound: flag(saved.sound, DEFAULTS.sound),
+    volume: level(saved.volume, DEFAULTS.volume),
+    music: flag(saved.music, DEFAULTS.music),
+    musicVolume: level(saved.musicVolume, DEFAULTS.musicVolume),
+    motion: MOTIONS.find((m) => m === saved.motion) ?? DEFAULTS.motion,
+  };
 }
+
+export const loadSettings = (): Settings => readSettings(read(KEYS.settings));
 
 export const saveSettings = (s: Settings): boolean => write(KEYS.settings, JSON.stringify(s));
 

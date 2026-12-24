@@ -10,6 +10,8 @@ export const KEYS = {
   /** A save that wouldn't open, kept in case somebody can mend it. */
   damaged: `${PREFIX}save.damaged`,
   settings: `${PREFIX}settings`,
+  /** Which window has the game open. */
+  open: `${PREFIX}open`,
 } as const;
 
 export function read(key: string): string | null {

@@ -257,3 +257,50 @@ test('opens the backup when the save is damaged, and says so when both are', asy
   await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByTestId('coin')).toHaveText('600');
 });
+
+test('stands aside for another window, and takes the game back when it’s asked to', async ({ page, context }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = watchConsole(page);
+  await resume(page, village());
+  const day = async (p: Page): Promise<number> => Math.floor((await state(p)).tick / 24);
+  const start = await day(page);
+
+  // The same game, opened again. This one has it now, so that one stops, and doesn't save over it.
+  const other = await context.newPage();
+  await other.goto('./?debug=1');
+  await other.getByRole('button', { name: /Continue/ }).click();
+  const aside = page.getByRole('dialog', { name: 'Open in another window' });
+  await expect(aside).toBeVisible();
+  await shoot(page, 'elsewhere-1280');
+  await skip(other, 20);
+  await other.evaluate(() => window.freehold.game.save());
+  await page.evaluate(() => window.freehold.game.save());
+
+  await aside.getByRole('button', { name: 'Play here instead' }).click();
+  await expect(aside).toBeHidden();
+  expect(await day(page)).toBe(start + 20);
+  await expect(other.getByRole('dialog', { name: 'Open in another window' })).toBeVisible();
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('goes back a little and says so if one of its rules breaks', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await resume(page, village());
+  const before = await colony(page);
+  await page.evaluate(() => {
+    // Nothing a player can press does this.
+    window.freehold.game.sim!.s.settlers[0]!.job = 98_765;
+    window.freehold.game.setSpeed(3);
+  });
+  const dialog = page.getByRole('dialog', { name: 'Something’s gone wrong' });
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await shoot(page, 'fault-1280');
+  await dialog.getByRole('button', { name: 'Copy save code' }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Your save code' })).toHaveValue(/^FH1:/);
+  await dialog.getByRole('button', { name: 'Carry on' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await colony(page)).toBe(before);
+  // And the clock still goes.
+  await page.keyboard.press('Space');
+  await expect.poll(async () => (await state(page)).tick).toBeGreaterThan((JSON.parse(before) as { tick: number }).tick);
+});

@@ -1,7 +1,8 @@
 /** What the world does to you, and when. */
-import { B, EVENTS, EVENT_LIST, LEASES, TOWN_IDS, type EventId, type TownId } from '../data';
-import { OK, at, dayOf, going, hours, no, now, pay, seasonNo, yearOf } from './core';
+import { B, BUILDINGS, EVENTS, EVENT_LIST, LEASES, TOWN_IDS, type Bundle, type EventId, type Outcome, type TownId } from '../data';
+import { OK, at, clamp, dayOf, entries, going, hours, no, now, pay, refresh, seasonNo, take, yearOf } from './core';
 import { standing } from './crown';
+import { house, served } from './homes';
 import { netWorth } from './ledger';
 import { join } from './people';
 import { between, chance, pick, rnd } from './rng';
@@ -41,16 +42,7 @@ export function happen(sim: Sim, id: EventId): void {
   const def = EVENTS[id];
   let town: TownId | undefined;
   if (id === 'embargo') town = pick(s, 'events', TOWN_IDS);
-  if (id === 'fire') {
-    const could = s.buildings.filter((b) => b.level > 0 && !b.hurt && b.todo === 0 && b.what !== 'hall' && b.want > 0);
-    if (could.length === 0) return;
-    const b = pick(s, 'events', could);
-    b.hurt = true;
-    b.batch = null;
-    shareOut(sim);
-    sim.out.push({ t: 'event', id, what: b.what });
-    return;
-  }
+  if (id === 'fire') return burn(sim);
   if (id === 'plague') {
     const well = s.settlers.filter((p) => p.sick === 0);
     for (let n = Math.ceil(s.settlers.length * B.PLAGUE.start); n > 0 && well.length; n--) {
@@ -62,26 +54,47 @@ export function happen(sim: Sim, id: EventId): void {
   sim.out.push({ t: 'event', id, ...(town ? { town } : {}) });
 }
 
-/** What the King thinks you can spare. */
-export const warTax = (sim: Sim): number => Math.max(0, Math.round((netWorth(sim) * B.WAR_TAX) / 5) * 5);
-
-export function answer(sim: Sim, choice: 0 | 1): Result {
+/** Anything with timber in it. A well near enough puts it out. Failing that it's shut, and a store loses whatever there's no longer room for. */
+function burn(sim: Sim): void {
   const { s } = sim;
-  if (!s.question) return no('Nobody’s waiting for an answer.');
-  const { id } = s.question;
-  s.question = null;
-  if (id === 'tax') {
-    if (choice === 0) pay(sim, 'dues', -warTax(sim));
-    else standing(sim, -B.WAR_TAX_STANDING);
-  } else if (id === 'plague' && choice === 0) {
-    // For as long as the plague lasts, however long the decision took.
-    const plague = s.events.find((h) => h.id === 'plague');
-    if (plague) s.events.push({ id: 'quarantine', until: plague.until });
-  } else if (id === 'refugees') {
-    if (choice === 0) {
-      join(sim, B.REFUGEES, dayOf(s.tick));
-      standing(sim, B.REFUGEES_STANDING);
-    } else for (const p of s.settlers) p.mood = Math.max(0, p.mood - B.REFUGEES_MOOD);
+  const could = s.buildings.filter((b) => b.level > 0 && !b.hurt && b.todo === 0 && (BUILDINGS[b.what].goods.timber ?? 0) > 0);
+  if (could.length === 0) return;
+  const b = pick(s, 'events', could);
+  const saved = served(sim, b.at, 'well');
+  const lost: Bundle = {};
+  if (!saved) {
+    b.hurt = true;
+    b.batch = null;
+    refresh(sim);
+    for (const [g, n] of entries(s.stock)) if (n > sim.plan.room) lost[g] = take(sim, g, n - sim.plan.room);
+    house(sim);
+    shareOut(sim);
   }
+  sim.out.push({ t: 'event', id: 'fire', what: b.what, saved, lost });
+}
+
+/** What a share of everything comes to. The King rounds it, to keep it simple. */
+export const levy = (sim: Sim, share: number): number => Math.max(0, Math.round((netWorth(sim) * share) / 5) * 5);
+
+export function answer(sim: Sim, choice: number): Result {
+  const { question } = sim.s;
+  if (!question) return no('Nobody’s waiting for an answer.');
+  const chosen = EVENTS[question.id].choices?.[choice];
+  if (!chosen) return no('That wasn’t one of the answers.');
+  sim.s.question = null;
+  if (chosen.then) befall(sim, chosen.then, question.id);
   return OK;
+}
+
+/** Everything in an outcome, at once. */
+function befall(sim: Sim, o: Outcome, asked: EventId): void {
+  const { s } = sim;
+  if (o.levy) pay(sim, 'dues', -levy(sim, o.levy));
+  if (o.standing) standing(sim, o.standing);
+  if (o.mood) for (const p of s.settlers) p.mood = clamp(p.mood + o.mood, 0, 100);
+  if (o.settlers) join(sim, o.settlers, dayOf(s.tick));
+  if (o.starts) {
+    const until = s.events.find((h) => h.id === asked)?.until ?? s.tick + hours(EVENTS[o.starts].days);
+    s.events.push({ id: o.starts, until });
+  }
 }

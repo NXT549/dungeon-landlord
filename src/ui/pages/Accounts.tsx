@@ -1,11 +1,12 @@
 /** The books: what came in, what went out, what it's all worth, how that's been going, and who's owed. */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import { game } from '../../app/game';
 import { goTo, setUi, ui } from '../../app/store';
 import { B, GOODS, GOOD_LIST, LENDERS, LENDER_LIST, SEASONS, TOWNS, TOWN_LIST, season, type GoodId, type LenderId, type TownId } from '../../data';
 import { LENDER_ART } from '../../render/art/cast';
 import {
-  HEADINGS, HEADING_IDS, alerts, canBorrow, creditLimit, dateOf, dayOf, daysLeft, debt, grown, hasClerks, hours, inDays, lower, mood, netWorth, now, num, offer,
+  HEADINGS, HEADING_IDS, canBorrow, creditLimit, dateOf, dayOf, daysLeft, debt, grown, hasClerks, hours, inDays, lower, mood, netWorth, now, num, offer,
   percent, plural, priceOf, profit, rateFrom, seasonNo, seasonOf, the, total, yearOf,
   type Book, type Line, type Loan, type Sim,
 } from '../../sim';
@@ -524,7 +525,7 @@ export function Accounts({ sim }: { sim: Sim }) {
         options={[
           { id: 'books', name: 'Books' },
           { id: 'charts', name: 'Charts' },
-          { id: 'loans', name: 'Loans', dot: ui.accounts !== 'loans' && alerts(sim).some((a) => a.id.startsWith('loan')) },
+          { id: 'loans', name: 'Loans', dot: ui.accounts !== 'loans' && game.alerts(sim).some((a) => a.id.startsWith('loan')) },
         ]}
         value={ui.accounts}
         set={(accounts) => setUi({ accounts })}

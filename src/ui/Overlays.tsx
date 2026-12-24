@@ -5,7 +5,7 @@ import { game } from '../app/game';
 import { dropNotice, goTo, setUi, ui, type Ui } from '../app/store';
 import { GOALS } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
-import { alerts, hint, num, progress, type Alert, type Sim } from '../sim';
+import { hint, num, progress, type Alert, type Sim } from '../sim';
 import { STEWARD } from '../render/art/cast';
 import { Bust, Meter } from './bits';
 import { pick, togglePause } from './control';
@@ -44,7 +44,7 @@ interface Word {
 /** Everything there is to say, the most pressing first: trouble, then what to do next, then whatever's only worth knowing. */
 function words(sim: Sim): Word[] {
   const { s } = sim;
-  const list = alerts(sim).map((a): Word => ({ id: a.id, how: a.how, picture: <Badge name={mark(a)?.[1] ?? 'trouble'} size={26} />, text: a.text, go: () => follow(a) }));
+  const list = game.alerts(sim).map((a): Word => ({ id: a.id, how: a.how, picture: <Badge name={mark(a)?.[1] ?? 'trouble'} size={26} />, text: a.text, go: () => follow(a) }));
   const next: Word[] = [];
   // It isn't obvious that nothing will happen until somebody says so.
   if (s.tick < 7 && game.speed === 0 && s.buildings.some((b) => b.todo > 0)) {

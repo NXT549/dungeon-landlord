@@ -1,6 +1,7 @@
 /** Plays a whole game and checks every number in it, every day. */
 import { B, GOOD_IDS } from '../../src/data';
 import { HEADING_IDS, priceOf, seasonNo, step, usualPrice, type Sim } from '../../src/sim';
+import { wrong } from '../../src/sim/save';
 import { broken } from './helpers';
 
 export const YEAR = B.DAYS * 4;
@@ -36,7 +37,8 @@ export function run(sim: Sim, years: number, daily?: (sim: Sim) => void): Run {
         written = book();
       }
     }
-    const fault = broken(sim);
+    // Every day of it has to be something the game would open again.
+    const fault = broken(sim) ?? wrong(sim.s);
     if (fault) throw new Error(`Day ${day}: ${fault}`);
     for (const e of sim.out) {
       events.add(e.t === 'event' ? e.id : e.t);

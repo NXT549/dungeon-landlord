@@ -126,9 +126,11 @@ export function canSend(sim: Sim, yard: Building | undefined, plan: TripPlan): R
   if (loadsOf(load) > cartRoom(yard)) return no(`The carts hold ${cartRoom(yard)} loads, and that’s ${num(Math.ceil(loadsOf(load)))}.`);
   if (loadsOf(buy) > cartRoom(yard)) return no(`The carts hold ${cartRoom(yard)} loads, and that’s ${num(Math.ceil(loadsOf(buy)))} to bring back.`);
   if (loadsOf(load) === 0 && loadsOf(buy) === 0) return no('There’s nothing on the carts and nothing to fetch.');
-  if (loadsOf(load) === 0 && plan.purse < 1) return no('They’ll need something to sell or some money to spend.');
+  const purse = Math.floor(plan.purse);
+  if (!Number.isFinite(purse) || purse < 0) return no('That isn’t an amount.');
+  if (loadsOf(load) === 0 && purse < 1) return no('They’ll need something to sell or some money to spend.');
   for (const [g, n] of entries(load)) if (sim.s.stock[g] < n) return no(`You only have ${num(Math.floor(sim.s.stock[g]))} ${lower(GOODS[g].name)}.`);
-  const cost = plan.purse + roadCost(plan.town) + (plan.guards ? B.GUARDS : 0);
+  const cost = purse + roadCost(plan.town) + (plan.guards ? B.GUARDS : 0);
   if (sim.s.coin < 0) return no(EMPTY);
   if (cost > sim.s.coin) return no(`That takes ${num(Math.ceil(cost))} marks up front. You have ${num(Math.floor(sim.s.coin))}.`);
   return OK;
@@ -140,7 +142,7 @@ export function send(sim: Sim, yard: Building | undefined, plan: TripPlan): Resu
   if (!can.ok || !yard) return can;
   const { s } = sim;
   const [load, buy] = [tidy(plan.load), tidy(plan.buy)];
-  const purse = Math.max(0, Math.floor(plan.purse));
+  const purse = Math.floor(plan.purse);
   for (const [g, n] of entries(load)) take(sim, g, n, 'sold');
   pay(sim, 'haulage', -roadCost(plan.town) - (plan.guards ? B.GUARDS : 0));
   pay(sim, 'caravans', -purse);
@@ -340,6 +342,7 @@ export function buyFromVisit(sim: Sim, g: GoodId, n: number): Result {
   if (!((v.wares[g] ?? 0) > 0)) return no(`They haven’t any ${lower(GOODS[g].name)}.`);
   if (space(sim, g) <= 0) return no('There’s no room for it in the stores.');
   const qty = Math.min(n, v.wares[g]!, space(sim, g), canGive(sim, v.town, g));
+  if (qty < 0.01) return no(`They can’t spare any more ${lower(GOODS[g].name)}.`);
   const coin = visitAsks(sim, v, g, qty);
   if (coin > sim.s.coin) return no(`That costs ${num(Math.ceil(coin))} marks. You have ${num(Math.floor(sim.s.coin))}.`);
   put(sim, g, qty, 'bought');

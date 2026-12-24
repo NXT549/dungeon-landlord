@@ -9,7 +9,7 @@ import { B, CHARTERS, EVENTS, LEASES } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { STEWARD } from '../render/art/cast';
 import { CharterPicture } from '../render/charters';
-import { dayOf, inDays, lower, netWorth, num, plural, warTax, yearOf, type Sim } from '../sim';
+import { dayOf, inDays, levy, lower, netWorth, num, plural, yearOf, type Sim } from '../sim';
 import { importCode } from '../sim/save';
 import { Away, Bust, Marks } from './bits';
 import { act, eventBadge, eventText } from './control';
@@ -129,12 +129,12 @@ function QuestionDialog({ sim }: { sim: Sim }) {
             class="choice"
             onClick={() => {
               shut();
-              act({ t: 'answer', choice: i as 0 | 1 });
+              act({ t: 'answer', choice: i });
             }}
           >
             <b>
               {c.label}
-              {q.id === 'tax' && i === 0 && <Marks>{num(warTax(sim))}</Marks>}
+              {c.then?.levy !== undefined && <Marks>{num(levy(sim, c.then.levy))}</Marks>}
             </b>
             <small>{c.text}</small>
           </button>
@@ -270,6 +270,87 @@ function OverDialog({ sim }: { sim: Sim }) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Things that shouldn't happen
+// ---------------------------------------------------------------------------------------------
+
+/** Puts the save on the clipboard, if the browser will let it. */
+function copyCode(): string {
+  const text = game.exportSave();
+  navigator.clipboard?.writeText(text).then(
+    () => notice('good', 'letter', 'Save code copied', 'Paste it somewhere safe.'),
+    () => undefined,
+  );
+  return text;
+}
+
+/** A rule threw. The game is back where it last made sense: see `safely` in game.ts. */
+function FaultDialog({ what, lost }: { what: string; lost: number | null }) {
+  const [code, setCode] = useState('');
+  const done = (): void => {
+    game.fault = null;
+    tidyUi();
+  };
+  return (
+    <Modal title="Something’s gone wrong" badge="trouble">
+      <div class="asked">
+        <Bust art={STEWARD} size={76} />
+        <p>
+          That’s the game’s fault, not yours.{' '}
+          {lost === null
+            ? 'There was no copy of the colony that would open, so we’re back at the title. '
+            : `I’ve stopped the clock and put everything back as it was ${lost < 2 ? 'a moment' : plural(lost, 'second')} ago. `}
+          If it does it again, {lost === null ? '' : 'a save code and '}the words below are what somebody would need to mend it.
+        </p>
+      </div>
+      <p class="soft">{what}</p>
+      {code && <textarea class="code" readOnly value={code} rows={3} onFocus={(e) => e.currentTarget.select()} aria-label="Your save code" />}
+      <div class="buttons end">
+        {lost !== null && (
+          <button type="button" class="btn btn-plain" onClick={() => setCode(copyCode())}>
+            Copy save code
+          </button>
+        )}
+        <button type="button" class="btn btn-main" data-first onClick={done}>
+          Carry on
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+/** The same game is open somewhere else, and two windows would take turns to save over each other. */
+function ElsewhereDialog({ sim }: { sim: Sim }) {
+  return (
+    <Modal title="Open in another window" badge="house">
+      <div class="asked">
+        <Bust art={STEWARD} size={76} />
+        <p>Somebody’s opened a game in another window, so {sim.s.name} is standing still in this one. We can’t both keep the books.</p>
+      </div>
+      <div class="buttons end">
+        <button type="button" class="btn btn-plain" onClick={leave}>
+          Back to the title
+        </button>
+        <button
+          type="button"
+          class="btn btn-main"
+          data-first
+          onClick={() => {
+            try {
+              game.takeBack();
+              tidyUi();
+            } catch (e) {
+              notice('error', 'trouble', message(e, 'That save wouldn’t open.'));
+            }
+          }}
+        >
+          Play here instead
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Settings and saving
 // ---------------------------------------------------------------------------------------------
 
@@ -287,14 +368,7 @@ function SaveTools() {
           type="button"
           class="btn btn-plain"
           disabled={!game.sim}
-          onClick={() => {
-            const text = game.exportSave();
-            setCode(text);
-            navigator.clipboard?.writeText(text).then(
-              () => notice('good', 'letter', 'Save code copied', 'Paste it somewhere safe.'),
-              () => undefined,
-            );
-          }}
+          onClick={() => setCode(copyCode())}
         >
           Copy save code
         </button>
@@ -514,6 +588,8 @@ export function Dialogs() {
       {ui.modal === 'settings' && <SettingsDialog />}
       {ui.modal === 'help' && <HelpDialog />}
       <ConfirmDialog />
+      {game.fault && <FaultDialog {...game.fault} />}
+      {sim && game.elsewhere && <ElsewhereDialog sim={sim} />}
     </>
   );
 }

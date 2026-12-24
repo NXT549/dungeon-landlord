@@ -3,8 +3,8 @@
  * Nothing here makes a game decision. It calls step() and dispatch().
  */
 import { B } from '../data';
-import { create, dispatch, step, wake, type Action, type NewGame, type Result, type Sim, type SimEvent } from '../sim';
-import { exportCode, importCode, pack, recover, unpack, type Recovered } from '../sim/save';
+import { alerts, create, dispatch, step, wake, type Action, type Alert, type NewGame, type Result, type Sim, type SimEvent } from '../sim';
+import { exportCode, importCode, pack, recover, unpack, wrong, type Recovered } from '../sim/save';
 import { anyModal } from './modals';
 import { loadSettings, saveSettings, type Settings } from './settings';
 import { KEYS, read, remove, write } from './storage';
@@ -29,12 +29,24 @@ class Game {
   /** Fraction of an hour since the last step, for anything that should glide from one to the next. */
   frac = 0;
   saveFailed = false;
+  /**
+   * Set when a rule has thrown. The clock is stopped, and the game is back to its last copy, which was this many seconds old. If no
+   * copy would open, that's null, and so is the game.
+   */
+  fault: { what: string; lost: number | null } | null = null;
+  /** Another window has taken the game over. This one stands still, and writes nothing. */
+  elsewhere = false;
   readonly debug = typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === '1';
 
   private last = 0;
   private running = false;
   private lastSave = 0;
   private lastBackup = 0;
+  /** Tells this window from any other. */
+  private readonly me = Math.random().toString(36).slice(2);
+  /** The last copy that was made of this game, whether or not the browser would keep it. */
+  private copy = '';
+  private seen: { sim: Sim; list: Alert[] } | null = null;
   private listeners = new Set<() => void>();
   private sinks = new Set<(events: SimEvent[]) => void>();
 
@@ -55,7 +67,14 @@ class Game {
   }
 
   notify(): void {
+    this.seen = null;
     for (const fn of this.listeners) fn();
+  }
+
+  /** What needs seeing to. Several things ask at every redraw, so it's worked out for the first of them. */
+  alerts(sim: Sim): Alert[] {
+    if (this.seen?.sim !== sim) this.seen = { sim, list: alerts(sim) };
+    return this.seen.list;
   }
 
   private flush(): void {
@@ -97,6 +116,11 @@ class Game {
     this.speed = 0;
     this.gear = 1;
     this.frac = 0;
+    this.fault = null;
+    this.elsewhere = false;
+    this.copy = pack(sim.s, Date.now());
+    // Any other window that has a game open will hear of this, and stop.
+    write(KEYS.open, this.me);
     this.lastSave = Date.now();
     this.lastBackup = Date.now();
     if (!this.running) {
@@ -106,6 +130,7 @@ class Game {
       document.addEventListener('visibilitychange', this.onVisibility);
       addEventListener('pagehide', this.onLeave);
       addEventListener('beforeunload', this.onLeave);
+      addEventListener('storage', this.onStorage);
     }
     this.notify();
   }
@@ -114,6 +139,8 @@ class Game {
   quit(): void {
     this.save();
     this.sim = null;
+    this.fault = null;
+    this.elsewhere = false;
     this.notify();
   }
 
@@ -139,7 +166,7 @@ class Game {
 
   /** Whether time is passing: not while it's paused, over, or there's a dialog in the way. */
   get moving(): boolean {
-    return this.sim !== null && this.speed > 0 && !this.sim.s.over && !anyModal();
+    return this.sim !== null && this.speed > 0 && !this.sim.s.over && !this.elsewhere && !anyModal();
   }
 
   /** Lives through some days all at once. For testing: nothing in the game does this. */
@@ -159,7 +186,9 @@ class Game {
       // One hour at a time: whatever happens in one may pause the game before the next.
       while (this.frac >= 1 && this.moving) {
         this.frac--;
-        step(sim);
+        this.safely(() => step(sim));
+        // If a rule threw, it's a different game now, and a stopped one.
+        if (this.sim !== sim) break;
         this.flush();
       }
       if (!this.moving) this.frac = 0;
@@ -169,15 +198,60 @@ class Game {
     if (sim && Date.now() - this.lastSave > AUTOSAVE_MS) this.save();
   };
 
+  /** Runs some of the rules. Null if one of them threw. */
+  private safely<T>(run: () => T): T | null {
+    try {
+      return run();
+    } catch (e) {
+      this.retreat(e);
+      return null;
+    }
+  }
+
+  /**
+   * Whatever the rules were in the middle of is half done and can't be trusted, so the clock stops and the game goes back to the last
+   * copy of itself. The player is told: see FaultDialog.
+   */
+  private retreat(e: unknown): void {
+    console.error('A rule failed:', e);
+    const { loaded } = recover([this.copy, read(KEYS.save), read(KEYS.backup)]);
+    if (loaded) this.start(wake(loaded.state));
+    else this.sim = null;
+    this.fault = { what: e instanceof Error ? e.message : String(e), lost: loaded && Math.max(0, Math.round((Date.now() - loaded.savedAt) / 1000)) };
+    this.notify();
+  }
+
   /** A hidden tab stands still. Coming back to it, time starts from now. */
   private onVisibility = (): void => {
     if (document.visibilityState === 'hidden') this.save();
-    else this.last = performance.now();
+    else {
+      this.last = performance.now();
+      this.stillMine();
+    }
   };
 
   private onLeave = (): void => {
     this.save();
   };
+
+  /** Browsers tell every other window when one of them writes something down. */
+  private onStorage = (e: StorageEvent): void => {
+    if (e.key === KEYS.open) this.stillMine();
+  };
+
+  /** Whether this window still has the game, and if it doesn't, stands it down. A phone may never have passed the message on. */
+  private stillMine(): boolean {
+    const who = read(KEYS.open);
+    if (!this.sim || this.elsewhere || who === null || who === this.me) return !this.elsewhere;
+    this.elsewhere = true;
+    this.setSpeed(0);
+    return false;
+  }
+
+  /** Carries on here with whatever the other window saved last, and lets that one know. */
+  takeBack(): string | null {
+    return this.continueGame();
+  }
 
   // -------------------------------------------------------------------------------------------
   // Actions
@@ -186,10 +260,10 @@ class Game {
   act(a: Action): Result {
     const { sim } = this;
     if (!sim) return { ok: false, why: 'No game is running.' };
-    const result = dispatch(sim, a);
+    const result = this.safely(() => dispatch(sim, a));
     this.flush();
     this.notify();
-    return result;
+    return result ?? { ok: false, why: 'Something went wrong, so that hasn’t been done.' };
   }
 
   // -------------------------------------------------------------------------------------------
@@ -198,10 +272,16 @@ class Game {
 
   save(): boolean {
     const { sim } = this;
-    if (!sim) return false;
+    if (!sim || !this.stillMine()) return false;
+    const fault = wrong(sim.s);
+    if (fault) {
+      this.retreat(new Error(`The ${fault} didn’t add up.`));
+      return false;
+    }
     const now = Date.now();
     if (now - this.lastBackup > BACKUP_MS) this.backUp(read(KEYS.save));
-    const ok = write(KEYS.save, pack(sim.s, now));
+    this.copy = pack(sim.s, now);
+    const ok = write(KEYS.save, this.copy);
     this.lastSave = now;
     this.saveFailed = !ok;
     return ok;

@@ -6,6 +6,7 @@ import { B, BUILDINGS, CHARTERS, EVENTS, GOODS, GOOD_IDS, GUILDS, LEASES, LENDER
 import { HEXES } from '../hex';
 import { STREAMS } from '../rng';
 import type { Building, Caravan, Contract, GameState, Happening, Loan, Settler } from '../types';
+import { clash } from './mend';
 
 type Test = (x: unknown) => boolean;
 type Json = Record<string, unknown>;
@@ -69,7 +70,7 @@ const game: { [K in keyof Required<GameState>]: Test } = {
   coin: num,
   stock: keyed(GOOD_IDS, more),
   wear: more,
-  orders: (x) => isObject(x) && Object.entries(x).every(([g, o]) => g in GOODS && shape({ keep: whole, sell: flag, buy: flag })(o)),
+  orders: (x) => isObject(x) && Object.entries(x).every(([g, o]) => g in GOODS && shape({ keep: more, sell: flag, buy: flag })(o)),
   policy: shape({ wage: more, rent: more, toll: upTo(1), tariff: upTo(1), provisions: among(B.PROVISIONS) }),
   stalls: list(maybe(among(GUILDS))),
   markets: keyed(markets, keyed(GOOD_IDS, shape({ s: more, f: (x) => more(x) && x !== 0, d: num }))),
@@ -105,6 +106,7 @@ const game: { [K in keyof Required<GameState>]: Test } = {
 /** The first field that isn't what it should be, or null if they all are. */
 export function faulty(s: Json): string | null {
   for (const [key, test] of Object.entries(game)) if (!test(s[key])) return key;
+  if (clash(s as unknown as GameState)) return 'numbering';
   const { buildings, land } = s as unknown as GameState;
   const on = new Set(buildings.map((b) => b.at));
   if (on.size !== buildings.length || buildings.some((b) => land[b.at]!.t === 'water')) return 'buildings';

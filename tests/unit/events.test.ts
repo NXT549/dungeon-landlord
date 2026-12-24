@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { B, BUILDINGS, CHARTERS, EVENTS, EVENT_LIST, GOALS, TOWN_IDS, type EventId } from '../../src/data';
 import {
-  alerts, atWork, canSend, dispatch, draw, foodDays, fuelDays, goals, happen, hint, hours, marketDay, met, news, priceOf, progress, rate, seasonNo, shareOut, step, times,
-  type Sim,
+  alerts, atWork, canSend, dispatch, draw, foodDays, fuelDays, goals, happen, hint, hours, marketDay, met, news, priceOf, progress, rate, refresh, seasonNo, shareOut, step, times,
+  within, type Sim,
 } from '../../src/sim';
-import { built, days, game, ok, stock, why } from './helpers';
+import { broken, built, days, game, ok, stock, why } from './helpers';
 
 const said = (sim: Sim, id: string): string => alerts(sim).find((a) => a.id === id)?.text ?? '';
 
@@ -107,17 +107,55 @@ describe('what it does', () => {
   });
 
   it('burns one building down, never the Hall', () => {
-    for (let seed = 1; seed < 30; seed++) {
+    const seen = new Set<string>();
+    for (let seed = 1; seed < 60; seed++) {
       const sim = game(seed);
       built(sim, 'mill');
+      built(sim, 'storehouse');
       happen(sim, 'fire');
       const burnt = sim.s.buildings.filter((b) => b.hurt);
       expect(burnt).toHaveLength(1);
-      expect(burnt[0]!.what).not.toBe('hall');
+      seen.add(burnt[0]!.what);
       expect(atWork(sim, burnt[0]!.id)).toHaveLength(0);
-      expect(sim.out.at(-1)).toEqual({ t: 'event', id: 'fire', what: burnt[0]!.what });
+      expect(sim.out.at(-1)).toEqual({ t: 'event', id: 'fire', what: burnt[0]!.what, saved: false, lost: {} });
       expect(said(sim, `hurt${burnt[0]!.what}`)).toMatch(/shut until it’s mended/);
+      expect(broken(sim)).toBeNull();
     }
+    expect([...seen].sort()).toEqual(['cottage', 'mill', 'storehouse', 'woodcutter']);
+  });
+
+  /** One of these, and nothing else that would burn. */
+  const only = (what: 'cottage' | 'storehouse'): Sim => {
+    const sim = game();
+    sim.s.buildings = sim.s.buildings.filter((b) => b.what === 'hall' || b.what === what);
+    refresh(sim);
+    if (what === 'storehouse') built(sim, what);
+    shareOut(sim);
+    return sim;
+  };
+
+  it('turns people out of a home, and takes what a store had no other room for', () => {
+    const sim = only('cottage');
+    const housed = sim.s.settlers.filter((p) => p.home !== null).length;
+    happen(sim, 'fire');
+    expect(sim.s.settlers.filter((p) => p.home !== null).length).toBe(housed - BUILDINGS.cottage.beds!);
+
+    const store = only('storehouse');
+    stock(store, { bread: 150, timber: 90 });
+    happen(store, 'fire');
+    expect(store.s.stock).toMatchObject({ bread: 100, timber: 90 });
+    expect(store.out.at(-1)).toMatchObject({ what: 'storehouse', lost: { bread: 50 } });
+  });
+
+  it('is put out by a well, if there’s one near enough', () => {
+    const sim = only('cottage');
+    const home = sim.s.buildings.find((b) => b.what === 'cottage')!;
+    const near = built(sim, 'well');
+    near.at = within(home.at, 2).find((at) => at !== home.at && !sim.plan.at[at] && sim.s.land[at]!.t !== 'water')!;
+    refresh(sim);
+    happen(sim, 'fire');
+    expect(home.hurt).toBe(false);
+    expect(sim.out.at(-1)).toMatchObject({ id: 'fire', what: 'cottage', saved: true });
   });
 
   it('closes a town, and says which', () => {
@@ -138,7 +176,7 @@ describe('somebody at the gate', () => {
     happen(sim, 'refugees');
     ok(sim, { t: 'answer', choice: 0 });
     expect(sim.s.settlers).toHaveLength(13);
-    expect(sim.s.standing).toBe(B.STANDING + B.REFUGEES_STANDING);
+    expect(sim.s.standing).toBe(B.STANDING + EVENTS.refugees.choices![0].then!.standing!);
     expect(said(sim, 'homeless')).toMatch(/5 settlers have nowhere to live/);
   });
 
@@ -148,7 +186,7 @@ describe('somebody at the gate', () => {
     happen(sim, 'refugees');
     expect(said(sim, 'question')).toMatch(/waiting for an answer: 3 days left/);
     ok(sim, { t: 'answer', choice: 1 });
-    expect(sim.s.settlers.map((p) => p.mood)).toEqual(mood.map((m) => m - B.REFUGEES_MOOD));
+    expect(sim.s.settlers.map((p) => p.mood)).toEqual(mood.map((m) => m + EVENTS.refugees.choices![1].then!.mood!));
   });
 
   it('closes the gates for as long as the plague lasts, however late the answer', () => {

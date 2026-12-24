@@ -7,7 +7,7 @@ import { configureMusic, setMood } from '../audio/music';
 import { configureSound, play } from '../audio/sfx';
 import { BUILDINGS, CHARTERS, EVENTS, LENDERS, PATRONS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
 import type { BadgeName } from '../render/art/Badge';
-import { alerts, lower, num, seasonOf, the, yearOf, type Action, type Result, type SimEvent } from '../sim';
+import { lower, num, seasonOf, the, yearOf, type Action, type Result, type SimEvent } from '../sim';
 import { bundle } from './say';
 import { TABS } from './tabs';
 
@@ -156,8 +156,10 @@ function tell(e: SimEvent): void {
     case 'event': {
       const def = EVENTS[e.id];
       // Whoever wants an answer is shown in, and the clock stops while they talk.
+      const text = eventText((e.saved && def.saved) || def.text, e);
+      const lost = e.lost && Object.keys(e.lost).length > 0 ? ` With it went ${bundle(e.lost, (n) => num(Math.ceil(n)))}.` : '';
       if (def.choices) setUi({ modal: 'question' });
-      else notice(def.tone === 'good' ? 'good' : def.tone === 'bad' ? 'bad' : 'news', eventBadge(e.id), def.name, eventText(def.text, e), 12, e.id === 'fire' ? 'build' : undefined);
+      else notice(e.saved || def.tone === 'good' ? 'good' : def.tone === 'bad' ? 'bad' : 'news', eventBadge(e.id), def.name, text + lost, 12, e.id === 'fire' ? 'build' : undefined);
       return play(def.tone === 'good' ? 'arrive' : 'alarm');
     }
     case 'eventOver':
@@ -208,7 +210,7 @@ function tune(): void {
   configureMusic(music, musicVolume);
   if (Date.now() - heard < LISTEN_MS) return;
   heard = Date.now();
-  setMood(game.sim && alerts(game.sim)[0]?.how === 3 ? 'lean' : 'home');
+  setMood(game.sim && game.alerts(game.sim)[0]?.how === 3 ? 'lean' : 'home');
 }
 
 let wired = false;

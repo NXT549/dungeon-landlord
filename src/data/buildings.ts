@@ -115,7 +115,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   well: {
     id: 'well', name: 'Well', group: 'comfort', rank: 0, marks: 35, goods: { stone: 8 }, crew: 2, upkeep: 0.1, hands: 0,
     reach: 2, terrain: OPEN,
-    text: 'Homes within two hexes are more comfortable, and their residents are ill about half as often.',
+    text: 'Homes within two hexes are more comfortable, and their residents are ill about half as often. Anything within two hexes that catches fire is put out.',
   },
   tavern: {
     id: 'tavern', name: 'Tavern', group: 'comfort', rank: 1, marks: 130, goods: { timber: 14, stone: 6 }, crew: 4, upkeep: 1, hands: 1,

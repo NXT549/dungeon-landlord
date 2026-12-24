@@ -154,9 +154,23 @@ export type EventId =
   | 'harvest' | 'frost' | 'drought' | 'tax' | 'plague' | 'quarantine' | 'embargo' | 'bandits' | 'murrain' | 'fire' | 'wedding' | 'fair' | 'refugees'
   | 'mourning';
 
+/** What comes of an answer. Everything in it happens at once. */
+export interface Outcome {
+  /** This share of everything the colony is worth goes to the Crown. */
+  levy?: number;
+  standing?: number;
+  /** Everybody's mood. */
+  mood?: number;
+  /** People who come to stay, beds or no beds. */
+  settlers?: number;
+  /** Something that begins. It's over when whatever was asking is, if that's still going on. */
+  starts?: EventId;
+}
+
 export interface ChoiceDef {
   label: string;
   text: string;
+  then?: Outcome;
 }
 
 export interface EventDef {
@@ -174,6 +188,8 @@ export interface EventDef {
   effects?: Effect[];
   /** What's in the announcement. {town} and {building} are filled in. */
   text: string;
+  /** What's said instead, if something you built stopped it. */
+  saved?: string;
   choices?: [ChoiceDef, ChoiceDef];
 }
 

@@ -13,7 +13,7 @@ import { Heading } from '../render/scenes';
 import { wear } from '../render/seasons';
 import { Paused } from '../render/still';
 import { GOALS } from '../data';
-import { alerts, dayOf, now, type Page, type Sim } from '../sim';
+import { dayOf, now, type Page, type Sim } from '../sim';
 import { Board } from './Board';
 import { wireControls } from './control';
 import { Dialogs } from './Dialogs';
@@ -83,7 +83,7 @@ function Side({ sim }: { sim: Sim }) {
 
 function Tabs({ sim, phone }: { sim: Sim; phone: boolean }) {
   // With the board always in view, so is the message over it.
-  const wants = new Set(phone ? alerts(sim).filter((a) => a.how > 1).map((a) => a.page) : []);
+  const wants = new Set(phone ? game.alerts(sim).filter((a) => a.how > 1).map((a) => a.page) : []);
   const file = filed(sim);
   return (
     <nav class={phone ? 'bottom-tabs' : 'tabs'} aria-label="Pages">

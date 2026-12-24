@@ -8,13 +8,18 @@ import { step } from '../../src/sim';
 
 /** How long this browser takes over a frame. */
 let frame = 16;
+/** What the page was asked to listen out for. */
+const heard: Record<string, (e: object) => void> = {};
+/** What the browser is keeping. */
+const kept = new Map<string, string>();
 const wait = (ms: number): unknown => vi.advanceTimersByTime(ms);
 const hours = (): number => game.sim!.s.tick;
 
 beforeAll(() => {
   vi.useFakeTimers();
   vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: () => undefined });
-  vi.stubGlobal('addEventListener', () => undefined);
+  vi.stubGlobal('addEventListener', (what: string, then: (e: object) => void) => void (heard[what] = then));
+  vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
   vi.stubGlobal('requestAnimationFrame', (draw: (t: number) => void) => setTimeout(() => draw(performance.now()), frame));
 });
 beforeEach(() => {
@@ -70,4 +75,92 @@ test('doesn’t make up for an hour the computer slept through', () => {
   wait(frame + 100);
   // Half a second is the most that any frame counts for.
   expect(hours() - at).toBeLessThanOrEqual((3 * B.TPS) / 2 + 3);
+});
+
+test('goes back to where it last made sense if a rule breaks half-way through an hour', () => {
+  const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  game.setSpeed(3);
+  wait(21_000);
+  const was = JSON.stringify(game.sim!.s);
+  game.save();
+  wait(3000);
+  // Nobody should be able to do this.
+  game.sim!.s.settlers[0]!.job = 98_765;
+  wait(20_000);
+  expect(said).toHaveBeenCalledOnce();
+  expect(game.fault?.what).toMatch(/undefined/);
+  expect(game.fault?.lost).toBeGreaterThan(1);
+  expect(JSON.stringify(game.sim!.s)).toBe(was);
+  expect(game.moving).toBe(false);
+  // It isn't stuck there.
+  game.fault = null;
+  game.setSpeed(3);
+  wait(20_000);
+  expect(game.fault).toBeNull();
+  expect(hours()).toBeGreaterThan((JSON.parse(was) as { tick: number }).tick);
+  said.mockRestore();
+});
+
+test('stands still and writes nothing once another window has the game', () => {
+  game.setSpeed(3);
+  wait(1000);
+  // Its own note of having opened it doesn't count, and nor does anything else that's written down.
+  const claim = kept.get('freehold.open')!;
+  heard.storage!({ key: 'freehold.save' });
+  heard.storage!({ key: 'freehold.open' });
+  expect(game.elsewhere).toBe(false);
+  kept.set('freehold.open', 'the other one');
+  heard.storage!({ key: 'freehold.open' });
+  expect(game.elsewhere).toBe(true);
+  // The other one gets on with it.
+  const theirs = kept.get('freehold.save')!.replace('"name":"Test"', '"name":"Theirs"');
+  kept.set('freehold.save', theirs);
+  const at = hours();
+  game.setSpeed(3);
+  wait(60_000);
+  expect(hours()).toBe(at);
+  expect(game.save()).toBe(false);
+  expect(kept.get('freehold.save')).toBe(theirs);
+  // Asked for back, it's whatever the other one saved last, and the other one hears about it.
+  game.takeBack();
+  expect(game.elsewhere).toBe(false);
+  expect(game.sim!.s.name).toBe('Theirs');
+  expect(kept.get('freehold.open')).toBe(claim);
+});
+
+test('finds out for itself that the game has gone, before it writes over it', () => {
+  // A phone that has put a page to sleep may not pass the message on.
+  kept.set('freehold.open', 'the other one');
+  kept.set('freehold.save', 'theirs');
+  expect(game.save()).toBe(false);
+  expect(game.elsewhere).toBe(true);
+  expect(kept.get('freehold.save')).toBe('theirs');
+});
+
+test('never writes nonsense over a good save', () => {
+  const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  expect(game.save()).toBe(true);
+  const good = kept.get('freehold.save');
+  const { coin } = game.sim!.s;
+  game.sim!.s.coin = NaN;
+  expect(game.save()).toBe(false);
+  expect(kept.get('freehold.save')).toBe(good);
+  expect(game.fault?.what).toMatch(/coin/);
+  expect(game.sim!.s.coin).toBe(coin);
+  said.mockRestore();
+});
+
+test('gives up gracefully if there’s nothing left to go back to', () => {
+  const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const { sim } = game;
+  sim!.s.settlers[0]!.job = 98_765;
+  sim!.s.coin = NaN;
+  // Whatever's kept is spoiled as well.
+  kept.set('freehold.save', '{}');
+  (game as unknown as { copy: string }).copy = 'no';
+  kept.delete('freehold.save.backup');
+  expect(game.save()).toBe(false);
+  expect(game.sim).toBeNull();
+  expect(game.fault?.lost).toBeNull();
+  said.mockRestore();
 });

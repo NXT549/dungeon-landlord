@@ -3,12 +3,14 @@
  * and when. (The time comes from the app: the sim has no clock.)
  *
  * Old saves are brought up to date one version at a time by MIGRATIONS, anything still missing is filled in from a fresh
- * game, and the result is checked field by field before anybody is allowed to play it.
+ * game, and the result is checked field by field before anybody is allowed to play it. Then its parts are made to agree
+ * with each other: see mend.ts.
  */
 import LZString from 'lz-string';
 import { SAVE_VERSION, create } from '../create';
 import type { GameState } from '../types';
 import { faulty, isObject } from './check';
+import { mend } from './mend';
 
 export const GAME_ID = 'freehold';
 /** Codes start with this, so a pasted one can be recognised, or turned away, at a glance. */
@@ -61,8 +63,12 @@ export function migrate(raw: unknown, steps: Migrations = MIGRATIONS, to: number
   fillMissing(state, template());
   const fault = faulty(state);
   if (fault) throw new Error(`That save is damaged. (It’s the ${fault}.)`);
+  mend(state as unknown as GameState);
   return { state: state as unknown as GameState, savedAt: typeof raw.savedAt === 'number' ? raw.savedAt : 0, from };
 }
+
+/** What's wrong with a game that's being played, if anything is. Nothing should ever be, and it's not to be written over a good save. */
+export const wrong = (state: GameState): string | null => faulty(state as unknown as Json);
 
 /** A save as text. */
 export const pack = (state: GameState, savedAt: number): string => JSON.stringify({ game: GAME_ID, v: SAVE_VERSION, savedAt, state });
