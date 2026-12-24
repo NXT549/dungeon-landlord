@@ -1,0 +1,111 @@
+# Audit
+
+What was wrong with Freehold when the overhaul began, in order of how much it matters, and what became of each. A box is ticked when
+the fix is in the game and tested. [REFINE_REPORT.md](REFINE_REPORT.md) says how it went; [DESIGN.md](DESIGN.md) says how the game
+works now.
+
+## Where it started
+
+Commit `13b1ff4`, with a clean tree. Everything passed, so nothing below was found by the existing checks.
+
+| Check | Result |
+|---|---|
+| `npm run typecheck` | 0 errors |
+| `npm run lint` | 0 errors, 0 warnings |
+| `npm test` | 19 files, 244 tests, all pass, 12.5 s |
+| `npm run test:e2e` | 25 tests, all pass, 97 s of browser time |
+| `npm run build` | 117 modules, no warnings. JS 481 kB (171 kB gzipped), CSS 33.9 kB (8.7 kB), font 26.6 kB |
+| `npm audit`, via `npm ci` | 0 vulnerabilities |
+| Console errors while testing | 0 |
+| An hour of game time | 0.08 ms with 19 settlers, 0.15 ms with 96. The worst single hour took 2.8 ms |
+| Turning a page, phone size, CPU slowed 6× | 69 to 718 ms to first paint the first time, 36 to 147 ms after that |
+| A save | 39 kB after a year, 101 kB after nine |
+
+How games went before the overhaul, on the balance players that were already there:
+
+| Player | Lease | Freehold | When | Settlers | Notes |
+|---|---|---|---|---|---|
+| `bot`, 12 games of 9 years | Peppercorn | 12 of 12 | year 4.8 to 7.5 | | Ends with 9,500 to 56,000 marks |
+| | Fair | 12 of 12 | year 5.3 to 7.4 | 91 to 106 | Ends with 8,500 to 56,000 marks |
+| | Hard | 12 of 12 | year 6.3 to 9.1 | 68 to 96 | Ends with 2,300 to 50,000 marks |
+| `steward`, 12 games of 8 years | Peppercorn | 12 of 12 | year 6.2 to 7.6 | | |
+| | Fair | 10 of 12 | year 6.9 to 8.6 | about 62 | |
+| | Hard | 0 of 12 | | | All 12 reach borough |
+| `nobody`, 8 games of 6 years | All three | 0 of 24 | | 0 | Every colony is empty or broke by year 3.9 |
+
+What a year holds, over 12 games of the bot on the fair lease:
+
+| Year | Events | Questions asked of the player | Days with nothing in them, of 48 | Treasury at the end |
+|---|---|---|---|---|
+| 1 | 1.6 | 0.0 | 24 | 550 |
+| 3 | 2.8 | 0.8 | 27 | 1,556 |
+| 5 | 2.6 | 0.8 | 28 | 2,741 |
+| 7 | 2.8 | 0.8 | 30 | 11,777 |
+| 10 | 2.3 | 0.8 | 38 | 50,309 |
+
+## P0: broken
+
+Each was made to happen before it was written down.
+
+- [ ] **P0-1. A caravan's purse can wipe out the treasury.** `send` takes a purse of `NaN`: every check compares against it and none
+      fails, so the treasury becomes `NaN` and the game is over without saying so. A negative purse makes the trip look cheaper than it is.
+- [ ] **P0-2. An order can make a game impossible to open.** `order` takes any finite number to keep, up to `1e300`. The save's own check
+      then calls it damaged, and so is the backup five minutes later.
+- [ ] **P0-3. A damaged save can be opened and then crash.** The check looks at each field alone. A job at a building that isn't there,
+      two buildings with one number, or a batch on a recipe that doesn't exist all pass, and stop the game within the day.
+- [ ] **P0-4. When a rule throws, nobody is told.** The clock carries on from half-way through an hour, and saves the result over the last
+      good game.
+- [ ] **P0-5. Two windows overwrite each other.** Play 20 days in one and look at the other, and the older game is saved on top. The 20
+      days are gone.
+- [ ] **P0-6. The test for odd numbers never sends a caravan.** Its yard has no drivers, so every trip is refused before its numbers are
+      looked at. That's how P0-1 got through.
+- [ ] **P0-7. Settings are read back without being looked at.** A volume of `"loud"` goes straight to the browser's
+      mixer, which throws, and goes on throwing.
+
+## P1: design, fun and balance
+
+The game is well made and good to look at. What it lacks is reasons. These come from the figures above and from playing it.
+
+- [ ] **P1-1. There's one way to play.** Charters are a ladder with one rung at a time. No choice made in year one changes what year four
+      is like, so every colony ends as the same colony.
+- [ ] **P1-2. It hardly ever asks anything.** Three events have a question in them, and one comes up less than once a year. On more than
+      half of all days nothing happens at all, so the game is played at triple speed, waiting.
+- [ ] **P1-3. Trouble is dice.** What a season will bring is drawn on its first night and kept secret until it lands. Guards, a woodpile
+      and a full barn are all in the game, and there's never a reason to pick a day for them.
+- [ ] **P1-4. Money stops meaning anything.** From year seven it piles up by 12,000 marks a year with nothing to buy.
+- [ ] **P1-5. Winning is the end of the ideas.** The freehold comes in year five or six. "Keep playing" leads nowhere, nothing is
+      remembered about a finished game, and the next island plays like the last.
+- [ ] **P1-6. Settlers are interchangeable.** They have names, faces and trades, but nobody is better suited to anything than anybody else,
+      and somebody who has mastered a trade is never mentioned.
+- [ ] **P1-7. So are patrons.** Keep faith with the Baron for five years or let him down every spring: his letters are the same.
+- [ ] **P1-8. Leases differ only in how much they cost.** Same rules, bigger numbers.
+- [ ] **P1-9. The later trades don't care where they stand.** The weaver and the smithy get nothing from their neighbours, and the bakery
+      and brewhouse want one thing each, so laying out a town stops being a puzzle just as there's a town to lay out.
+- [ ] **P1-10. Fire only ever takes a workplace.** DESIGN.md says any building but the Hall. Homes, stores and the market have never burnt.
+
+## P2: looks, controls and feel
+
+- [ ] **P2-1. The island doesn't show the news.** Harsh winter, dry spell, plague and fair are a line of text. The board looks the same.
+- [ ] **P2-2. Money arrives silently.** The day's profit floats up from the Hall for a second and a half. The figure in the top bar changes
+      and nothing about it says why.
+- [ ] **P2-3. Big moments are small.** A charter is a dialog. A finished building is a line in the corner. The colony never celebrates.
+- [ ] **P2-4. Seasons turn without a word** after the first year, though they change what everything costs.
+- [ ] **P2-5. Building three of something on a touch screen** means Build, card, map, "Build here", and back to Build, three times.
+- [ ] **P2-6. The settlers' list is a list of the same settler.** Eighty rows, nearly all reading "Getting by".
+- [ ] **P2-7. The steward runs out of things to say** once the freehold is bought.
+- [ ] **P2-8. There's no sound of the place itself.** Music and effects, but no birds, rain, market or hearth.
+
+## P3: code and speed
+
+- [ ] **P3-1. What a question does is written in code, one `if` for each.** A new one can't be added as data.
+- [ ] **P3-2. Only events can change the rules.** The rules already ask "what does the news do to this?" everywhere. Nothing permanent can
+      answer.
+- [ ] **P3-3. The balance runs print and don't judge.** There's no greedy player looking for a loop to abuse, no hostile one, and nothing
+      fails if smart play stops beating idleness.
+- [ ] **P3-4. The list of alerts is worked out four or five times for every redraw,** ten times a second.
+
+## Not a problem
+
+Looked for, and not there: number drift (every mark is accounted for daily), randomness outside the seed, listeners left behind,
+network calls, `any` in the source, unused modules, or time lost redrawing the board. With 83 settlers at triple speed the running map
+takes 54 ms of script in each second.
