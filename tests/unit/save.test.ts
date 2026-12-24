@@ -1,9 +1,13 @@
+import { readFileSync } from 'node:fs';
 import LZString from 'lz-string';
 import { describe, expect, it } from 'vitest';
-import { SAVE_VERSION, dispatch, step, wake } from '../../src/sim';
+import { B, GOALS, PATRONS } from '../../src/data';
+import { SAVE_VERSION, advertise, call, court, dispatch, drafts, seat, step, wake, type Resolve } from '../../src/sim';
 import { CODE_PREFIX, GAME_ID, exportCode, importCode, migrate, pack, recover, unpack } from '../../src/sim/save';
 import { play } from '../../tools/sim/bot';
+import { seedStreams } from '../../src/sim/rng';
 import { broken, built, days, game, ok, stock } from './helpers';
+import { run } from './run';
 
 /** A game with a bit of everything in it: caravans out, money owed, somebody at the gate. */
 function busy(): ReturnType<typeof game> {
@@ -19,7 +23,17 @@ function busy(): ReturnType<typeof game> {
   ok(sim, { t: 'borrow', lender: 'bardolf', amount: 200 });
   ok(sim, { t: 'send', yard: yard.id, plan: { town: 'wether', load: { wool: 20 }, buy: { grain: 10 }, purse: 20, guards: false, repeat: true } });
   sim.s.events.push({ id: 'embargo', until: sim.s.tick + 100, town: 'ashby' });
-  sim.s.question = { id: 'tax', until: sim.s.tick + 30 };
+  sim.s.callers = [];
+  call(sim, 'tax');
+  call(sim, 'miller');
+  call(sim, 'newyear');
+  sim.s.later = [{ who: 'mother', at: sim.s.tick + 900 }];
+  sim.s.coming = { id: 'frost', at: sim.s.tick + 60, told: true };
+  [sim.s.resolve] = drafts(sim) as [Resolve];
+  advertise(sim);
+  seat(sim, 'cook');
+  ok(sim, { t: 'liberty', id: 'estovers' });
+  court(sim, 'abbess', 5);
   return sim;
 }
 const text = (): string => pack(busy().s, 1234);
@@ -97,6 +111,11 @@ describe('a save that isn’t right', () => {
     ['a caravan to nowhere', 'caravans.0.town', 'atlantis'],
     ['a loan from nobody', 'loans.0.lender', 'nobody'],
     ['a charter too high', 'rank', 9],
+    ['somebody at the door that nobody has heard of', 'callers.0.id', 'milkman'],
+    ['a seat for nobody', 'household.0.id', 'jester'],
+    ['a right that nobody has', 'liberties.0', 'parking'],
+    ['more favour than there is', 'favour.abbess', 900],
+    ['a resolution to do nothing in particular', 'resolve.id', 'jogging'],
   ])('is turned away: %s', (_, path, value) => {
     expect(() => unpack(spoil(path, value))).toThrow(new RegExp(`damaged.*${path.split('.')[0]}`));
   });
@@ -121,7 +140,14 @@ describe('a save that isn’t right', () => {
     ['a king’s ransom for wages', 'policy.wage', 1e9],
     ['a bigger order than there are numbers for', 'orders.bread', { keep: 1e300, sell: true, buy: true }],
     ['more goals than there are', 'goal', 400],
-    ['a question nobody asked', 'question', { id: 'harvest', until: 900 }],
+    ['the same person at the door twice', 'callers', [{ id: 'tax', until: 900 }, { id: 'tax', until: 950 }]],
+    ['somebody at the door who should have gone home', 'callers', [{ id: 'bear', until: 1 }]],
+    ['one of your people at the door, and nobody knows which', 'callers', [{ id: 'miller', until: 900 }]],
+    ['two rights from the same charter', 'liberties', ['pasture', 'estovers', 'pasture']],
+    ['two of the same cook', 'household', [{ id: 'cook', since: 1, unpaid: 0 }, { id: 'cook', since: 2, unpaid: 0 }]],
+    ['more people at the Hall than chairs', 'household', [{ id: 'cook', since: 1, unpaid: 0 }, { id: 'reeve', since: 2, unpaid: 0 }, { id: 'clerk', since: 2, unpaid: 0 }]],
+    ['a cook who wants the job they have', 'candidates', ['cook', 'cook', 'reeve']],
+    ['the same frost twice', 'events', [{ id: 'frost', until: 900 }, { id: 'frost', until: 950 }]],
   ])('is put right, and plays on: %s', (_, path, value) => {
     const { state } = unpack(spoil(path, value));
     const sim = wake(state);
@@ -167,7 +193,7 @@ describe('a save that isn’t right', () => {
 
 describe('an older save', () => {
   it('is brought up one version at a time', () => {
-    const raw = JSON.parse(text()) as { v: number; state: Json };
+    const raw = { ...(JSON.parse(text()) as { state: Json }), v: 1 };
     // As if the treasury used to be called something else, two versions ago.
     raw.state.purse = raw.state.coin;
     delete raw.state.coin;
@@ -191,7 +217,44 @@ describe('an older save', () => {
   });
 
   it('is turned away if nobody wrote the step', () => {
-    expect(() => migrate(JSON.parse(text()), {}, 2)).toThrow(/no way to bring a version 1 save/);
+    expect(() => migrate(JSON.parse(text()), {}, SAVE_VERSION + 1)).toThrow(new RegExp(`no way to bring a version ${SAVE_VERSION} save`));
+  });
+
+  // Saved by the first version that anybody could play, a year and a bit in: a village of 23, the war tax at the door, and refugees on the way.
+  const first = readFileSync(new URL('./saves/v1.txt', import.meta.url), 'utf8');
+
+  it('opens, from the first version there was', () => {
+    const { state: s, from } = importCode(first);
+    expect(from).toBe(1);
+    expect(s).toMatchObject({ v: SAVE_VERSION, name: 'Old Mould', rank: 1, liberties: [], household: [], clauses: [], heirloom: null, resolve: null });
+    expect(s.settlers).toHaveLength(23);
+    // It was the 19th thing on the list, and it's the same thing now.
+    expect(GOALS[s.goal]!.id).toBe('town');
+    // The question's at the door, with as long to go, and whoever was coming still is.
+    expect(s.callers).toEqual([{ id: 'tax', until: s.tick + 72 }]);
+    expect(s.coming).toBeNull();
+    expect(s.later.map((l) => l.who)).toEqual(['landlord', 'refugees']);
+    expect(Object.values(s.favour)).toEqual(Object.keys(PATRONS).map(() => B.FAVOUR.start));
+    // Its dice are its own.
+    expect(s.rng.callers).toBe(seedStreams(s.seed).callers);
+    expect('question' in s).toBe(false);
+  });
+
+  it('plays on, from the first version there was', () => {
+    const { sim, events } = run(wake(importCode(first).state), 1, (at) => play(at));
+    expect(sim.s.over).toBeNull();
+    expect(sim.s.settlers.length).toBeGreaterThan(23);
+    expect(sim.s.liberties.length).toBeGreaterThan(0);
+    expect(events).toContain('caller');
+    expect(unpack(pack(sim.s, 0)).state).toEqual(sim.s);
+  });
+
+  it('asks somebody who only had the freehold left to buy to build something first', () => {
+    const raw = JSON.parse(LZString.decompressFromBase64(first.trim().slice(CODE_PREFIX.length))!) as { state: { goal: number } };
+    for (const [was, now] of [[21, 'great'], [20, 'borough'], [0, 'food'], [22, undefined]] as const) {
+      raw.state.goal = was;
+      expect(GOALS[migrate(structuredClone(raw)).state.goal]?.id).toBe(now);
+    }
   });
 });
 

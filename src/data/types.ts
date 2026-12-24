@@ -50,7 +50,7 @@ export interface TerrainDef {
 
 export type BuildingId =
   | 'hall' | 'cottage' | 'townhouse' | 'storehouse' | 'woodcutter' | 'fishery' | 'farm' | 'sheepfold' | 'quarry' | 'mine' | 'mill' | 'bakery'
-  | 'brewhouse' | 'weaver' | 'smithy' | 'well' | 'tavern' | 'chapel' | 'market' | 'yard' | 'counting';
+  | 'brewhouse' | 'weaver' | 'smithy' | 'well' | 'tavern' | 'chapel' | 'market' | 'yard' | 'counting' | 'minster' | 'guildhall' | 'lighthouse';
 
 export interface RecipeDef {
   name: string;
@@ -77,7 +77,15 @@ export interface NearDef {
   text: string;
 }
 
-export type BuildGroup = 'homes' | 'food' | 'materials' | 'crafts' | 'trade' | 'comfort';
+export type BuildGroup = 'homes' | 'food' | 'materials' | 'crafts' | 'trade' | 'comfort' | 'great';
+
+/** The next thing to do to something that takes years. */
+export interface StageDef {
+  name: string;
+  marks: number;
+  goods: Bundle;
+  crew: number;
+}
 
 export interface BuildingDef {
   id: BuildingId;
@@ -117,6 +125,10 @@ export interface BuildingDef {
   single?: boolean;
   /** What it's for in a few words, if none of its figures says so. */
   does?: string;
+  /** What it does for the whole colony, while there's somebody in it. */
+  effects?: Effect[];
+  /** A great work goes up a stage at a time, and does nothing until the last is done. The first is what it costs to begin. */
+  stages?: StageDef[];
   text: string;
 }
 
@@ -135,43 +147,51 @@ export interface TownDef {
   text: string;
 }
 
-/** Something an event does for as long as it lasts. */
+/** Everything about the rules that something else can change. Each is asked about in one place in the sim. */
+export type Stat =
+  | 'work' | `work.${BuildingId}` // how fast people work, everywhere or in one trade
+  | 'learning' // how fast they get better at it
+  | `demand.${GoodId}` | `supply.${GoodId}` // in every market
+  | 'trade' // how much your own market gets through
+  | 'cut' // what the merchants keep, each way
+  | 'stalls' // what a stall pays
+  | 'fuel' // firewood everyone needs
+  | 'supper' // food everyone needs
+  | 'mood'
+  | 'illness' // the chance of falling ill
+  | 'arrivals' // how many new settlers come
+  | 'rent' // what rents bring in
+  | 'room' // what the stores hold
+  | 'building' // marks to put something up, improve it or mend it
+  | 'crews' // how fast that goes
+  | 'upkeep'
+  | 'road' // time on the road
+  | 'loads' // what a caravan carries
+  | 'duty' // what the towns take
+  | 'robbery' // chance of a caravan being robbed
+  | 'visits' // how often other people's caravans call
+  | 'dues' // what the Crown takes each season
+  | 'rewards' // what a contract pays
+  | 'standing' // what the Crown thinks of you for keeping one
+  | 'interest'
+  | 'seats' // at the Hall
+  | 'omens'; // days' notice of what's coming
+
+/** Something that changes the rules, for as long as whatever brought it is about. */
 export interface Effect {
-  stat:
-    | 'work' | `work.${BuildingId}` // how fast people work, everywhere or in one trade
-    | `demand.${GoodId}` | `supply.${GoodId}` // in every market
-    | 'trade' // how much your own market gets through
-    | 'fuel' // firewood everyone needs
-    | 'road' // time on the road
-    | 'robbery' // chance of a caravan being robbed
-    | 'visits' // how often other people's caravans call
-    | 'mood';
+  stat: Stat;
   mul?: number;
   add?: number;
 }
 
 export type EventId =
-  | 'harvest' | 'frost' | 'drought' | 'tax' | 'plague' | 'quarantine' | 'embargo' | 'bandits' | 'murrain' | 'fire' | 'wedding' | 'fair' | 'refugees'
-  | 'mourning';
-
-/** What comes of an answer. Everything in it happens at once. */
-export interface Outcome {
-  /** This share of everything the colony is worth goes to the Crown. */
-  levy?: number;
-  standing?: number;
-  /** Everybody's mood. */
-  mood?: number;
-  /** People who come to stay, beds or no beds. */
-  settlers?: number;
-  /** Something that begins. It's over when whatever was asking is, if that's still going on. */
-  starts?: EventId;
-}
-
-export interface ChoiceDef {
-  label: string;
-  text: string;
-  then?: Outcome;
-}
+  // What the world does
+  | 'harvest' | 'frost' | 'drought' | 'tax' | 'plague' | 'embargo' | 'bandits' | 'murrain' | 'fire' | 'wedding' | 'fair'
+  // What comes of something else
+  | 'quarantine' | 'mourning'
+  // What comes of whoever called
+  | 'talk' | 'almanac' | 'ballad' | 'barber' | 'bees' | 'blue' | 'closedshop' | 'drill' | 'foulwater' | 'ghost' | 'goslow' | 'holiday' | 'horse'
+  | 'kingsroad' | 'newwheat' | 'philosophy' | 'pilgrims' | 'ram' | 'sleepless' | 'smoke' | 'thistles' | 'undercount' | 'windows';
 
 export interface EventDef {
   id: EventId;
@@ -190,7 +210,122 @@ export interface EventDef {
   text: string;
   /** What's said instead, if something you built stopped it. */
   saved?: string;
-  choices?: [ChoiceDef, ChoiceDef];
+  /** What people say when it's on its way. */
+  omen?: string;
+  /** Whoever comes with it, wanting an answer. */
+  brings?: CallerId;
+}
+
+// ---------------------------------------------------------------------------------------------
+// People who want an answer
+// ---------------------------------------------------------------------------------------------
+
+export type CallerId =
+  | 'landlord' | 'bard' | 'pardoner' | 'alchemist' | 'wreck' | 'spokesman' | 'census' | 'miller' | 'bear' | 'ram' | 'seedsman' | 'hedge' | 'monk'
+  | 'tinkers' | 'surveyor' | 'shipwright' | 'bishop' | 'pot' | 'players' | 'couple' | 'rats' | 'deserters' | 'comet' | 'travellers' | 'pepper'
+  | 'spice' | 'map' | 'well' | 'guild' | 'glazier' | 'almanac' | 'knight' | 'basket' | 'mother' | 'birthday' | 'philosopher' | 'archery'
+  | 'smuggler' | 'beekeeper' | 'barber' | 'refugees' | 'tax' | 'plague' | 'newyear';
+
+/** So much money and so much of some goods. */
+export interface Price {
+  marks: number;
+  goods: Bundle;
+}
+
+/**
+ * What comes of an answer. Everything in it happens at once. Marks, goods and people taken ill are what they'd be in a colony
+ * of ten, and grow with yours: see `scale` in src/sim/outcome.ts. A loss takes what there is, and no more.
+ */
+export interface Outcome {
+  marks?: number;
+  goods?: Bundle;
+  /** This share of everything the colony is worth goes to the Crown. */
+  levy?: number;
+  standing?: number;
+  /** What patrons think of you. */
+  favour?: Partial<Record<PatronId, number>>;
+  /** Everybody's mood, now and for as long as they go on talking about it. */
+  mood?: number;
+  /** People who come to stay, beds or no beds. */
+  settlers?: number;
+  /** People who take to their beds. */
+  ill?: number;
+  /** Hexes that turn out to have been in your lease all along. */
+  land?: number;
+  /** Somebody who takes a seat at the Hall, if there's one free. */
+  hires?: OfficerId;
+  /** Something that begins. It's over when whatever was asking is, if that's still going on. */
+  starts?: EventId;
+  /** Somebody who comes about it later, and in how many days. */
+  later?: { who: CallerId; days: number };
+  /** What there is to say about it afterwards. */
+  says: string;
+}
+
+export interface ChoiceDef {
+  label: string;
+  /** What there is to say for it. What it costs and what it brings are worked out from the figures, so they aren't in here. */
+  text: string;
+  /** It's only mentioned if this is so. */
+  needs?: Condition;
+  /** What it costs, whatever comes of it. It grows with the colony as well. */
+  pays?: Partial<Price>;
+  then: Outcome;
+  /** It might not go to plan: the chance that it does, and what comes of it if it doesn't. */
+  risk?: { odds: number; or: Outcome };
+}
+
+export interface CallerDef {
+  id: CallerId;
+  /** Who's at the door. {who} is one of your settlers. */
+  name: string;
+  /** What they want. */
+  text: string;
+  /** How likely they are to be next, against the others. 0 only comes when sent for. */
+  weight: number;
+  /** They won't come unless all of these are so. */
+  when?: Condition[];
+  seasons?: Season[];
+  /** Once is enough. */
+  once?: boolean;
+  /** Days they'll wait. */
+  waits: number;
+  /** They won't wait to be noticed. */
+  urgent?: boolean;
+  /** Which answer they go away with if they don't get one. The last, unless it says. */
+  silence?: number;
+  choices: ChoiceDef[];
+}
+
+// ---------------------------------------------------------------------------------------------
+// The Hall
+// ---------------------------------------------------------------------------------------------
+
+export type OfficerId =
+  | 'herbalist' | 'almoner' | 'ratcatcher' | 'marshal' | 'mason' | 'reeve' | 'overseer' | 'chapman' | 'herald' | 'cook' | 'clerk' | 'teacher';
+
+/** Somebody who'd take a seat at the Hall, for a wage. */
+export interface OfficerDef {
+  id: OfficerId;
+  /** What they do. */
+  post: string;
+  name: string;
+  /** Marks a day, in a colony that has just started. It goes up with your charters. */
+  wage: number;
+  effects: Effect[];
+  text: string;
+}
+
+export type LibertyId = 'pasture' | 'estovers' | 'sanctuary' | 'piepowder' | 'assize' | 'murage' | 'quittance' | 'frankpledge' | 'burgage';
+
+/** A right that comes with a charter. You choose one of its three, and it's yours for good. */
+export interface LibertyDef {
+  id: LibertyId;
+  name: string;
+  /** The charter it comes with. */
+  rank: number;
+  effects: Effect[];
+  text: string;
 }
 
 export interface CharterDef {
@@ -198,8 +333,11 @@ export interface CharterDef {
   settlers: number;
   standing: number;
   fee: number;
-  /** Stalls your market can let. */
+  /** The Crown wants to see a great work first. */
+  great?: boolean;
+  /** Stalls your market can let, and seats at the Hall. */
   stalls: number;
+  seats: number;
   gives: string[];
   text: string;
 }
@@ -228,6 +366,12 @@ export interface PatronDef {
   wants: GoodId[];
   /** One is picked for each offer. {goods} is what they want. */
   letters: string[];
+  /** Whoever they aren't speaking to, and will hold it against you for obliging. */
+  rival?: PatronId;
+  /** What they do for their friends. */
+  boon: Effect[];
+  /** The same in their own way. */
+  thanks: string;
 }
 
 export type LeaseId = 'peppercorn' | 'fair' | 'hard';
@@ -245,6 +389,59 @@ export interface LeaseDef {
   text: string;
 }
 
+export type ResolveId =
+  | 'bread' | 'ale' | 'cloth' | 'tools' | 'stone' | 'kept' | 'caravans' | 'improved' | 'deeds' | 'joined' | 'content' | 'thrift' | 'alive';
+
+/** Something to have done by next New Year. */
+export interface ResolveDef {
+  id: ResolveId;
+  /** {n} is how many. */
+  title: string;
+  /** What your steward thinks of it. */
+  text: string;
+  /** What's counted: how much a tally goes up by. */
+  count?: string;
+  /** Or what's looked at: everybody's mood, the treasury, or that nobody died. */
+  look?: 'mood' | 'coin' | 'deaths';
+  when?: Condition[];
+  base: number;
+  each: number;
+  step: number;
+  /** What it's worth, in a colony of ten. */
+  marks: number;
+  standing: number;
+}
+
+// ---------------------------------------------------------------------------------------------
+// From one island to the next
+// ---------------------------------------------------------------------------------------------
+
+export type HeirloomId = 'mule' | 'bell' | 'seeds' | 'toolbox' | 'letter' | 'purse' | 'starter' | 'boots' | 'ledger' | 'survey' | 'chair' | 'lantern';
+
+/** Something you can take with you when you hand an island over. The next one starts with it. */
+export interface HeirloomDef {
+  id: HeirloomId;
+  name: string;
+  effects?: Effect[];
+  /** What it comes to on the first morning. */
+  brings?: { marks?: number; goods?: Bundle; standing?: number; land?: number };
+  text: string;
+}
+
+export type ClauseId = 'dry' | 'winter' | 'road' | 'share' | 'opinions' | 'forest' | 'silence';
+
+/** Something extra in the lease, for anybody who found the last one easy. */
+export interface ClauseDef {
+  id: ClauseId;
+  name: string;
+  effects?: Effect[];
+  /** What may not be built. */
+  bans?: BuildingId[];
+  /** What it adds to your renown, as a share. */
+  worth: number;
+  text: string;
+}
+
 /** A test the sim can run against a game. */
 export type Condition =
   | { settlers: number }
@@ -253,7 +450,15 @@ export type Condition =
   | { stock: GoodId; n: number }
   | { count: string; n: number }
   | { rank: number }
-  | { season: number };
+  | { season: number }
+  | { liberties: number }
+  | { officer: OfficerId }
+  /** Seats filled at the Hall, and whether there's one going. */
+  | { household: number }
+  | { seat: true }
+  /** Stages done of a great work. */
+  | { great: number }
+  | { not: Condition };
 
 export interface GoalDef {
   id: string;

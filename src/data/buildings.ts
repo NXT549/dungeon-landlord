@@ -120,7 +120,8 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   tavern: {
     id: 'tavern', name: 'Tavern', group: 'comfort', rank: 1, marks: 130, goods: { timber: 14, stone: 6 }, crew: 4, upkeep: 1, hands: 1,
     reach: 3, terrain: OPEN,
-    text: 'Sells your ale to homes within three hexes. The wages come back by the jug.',
+    effects: [{ stat: 'omens', add: 3 }],
+    text: 'Sells your ale to homes within three hexes. The wages come back by the jug, and the news comes with them, a few days early.',
   },
   chapel: {
     id: 'chapel', name: 'Chapel', group: 'comfort', rank: 2, marks: 260, goods: { timber: 12, stone: 28 }, crew: 7, upkeep: 1.2, hands: 1,
@@ -143,10 +144,46 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
     id: 'counting', name: 'Counting house', group: 'trade', rank: 2, marks: 480, goods: { timber: 16, stone: 30, tools: 4 }, crew: 8, upkeep: 2.5, hands: 2,
     terrain: OPEN, single: true,
     does: 'Cheaper loans and dearer stalls',
+    effects: [{ stat: 'interest', mul: 0.75 }, { stat: 'stalls', mul: 1.5 }],
     text: 'While it’s staffed: interest is a quarter lower, stalls pay half as much again, and the Goldsmiths will see you.',
+  },
+  minster: {
+    id: 'minster', name: 'Minster', group: 'great', rank: 3, marks: 700, goods: { stone: 70, timber: 30 }, crew: 10, upkeep: 4, hands: 0,
+    terrain: OPEN, single: true,
+    stages: [
+      { name: 'The walls', marks: 1100, goods: { stone: 110, timber: 40, tools: 6 }, crew: 14 },
+      { name: 'The spire', marks: 1500, goods: { stone: 60, timber: 60, tools: 10, cloth: 12 }, crew: 16 },
+    ],
+    does: 'Happier people, and more of them',
+    effects: [{ stat: 'mood', add: 8 }, { stat: 'arrivals', mul: 1.4 }, { stat: 'visits', mul: 1.4 }],
+    text: 'A great deal of stone, going up. The Bishop would like it to be slightly taller than anybody else’s.',
+  },
+  guildhall: {
+    id: 'guildhall', name: 'Guildhall', group: 'great', rank: 3, marks: 700, goods: { stone: 50, timber: 50 }, crew: 10, upkeep: 4, hands: 0,
+    terrain: OPEN, single: true,
+    stages: [
+      { name: 'The arcades', marks: 1100, goods: { stone: 90, timber: 60, tools: 8 }, crew: 14 },
+      { name: 'The belfry', marks: 1500, goods: { stone: 50, timber: 50, tools: 12, cloth: 14 }, crew: 16 },
+    ],
+    does: 'A bigger market, and dearer stalls',
+    effects: [{ stat: 'trade', mul: 1.4 }, { stat: 'stalls', mul: 2.5 }, { stat: 'cut', mul: 0.6 }],
+    text: 'Somewhere for the guilds to disagree indoors. The clock will be right, twice a day at least.',
+  },
+  lighthouse: {
+    id: 'lighthouse', name: 'Lighthouse', group: 'great', rank: 3, marks: 700, goods: { stone: 80, timber: 20 }, crew: 10, upkeep: 4, hands: 0,
+    terrain: OPEN, beside: 'water', single: true,
+    stages: [
+      { name: 'The tower', marks: 1100, goods: { stone: 130, timber: 30, tools: 6 }, crew: 14 },
+      { name: 'The lamp', marks: 1500, goods: { stone: 40, timber: 30, tools: 16, cloth: 8, firewood: 60 }, crew: 16 },
+    ],
+    does: 'Quicker caravans that carry more',
+    effects: [{ stat: 'road', mul: 0.75 }, { stat: 'loads', mul: 1.4 }, { stat: 'duty', mul: 0.5 }],
+    text: 'A light that can be seen from Merrowport, where they’ll have to be told it isn’t for them.',
   },
 };
 
 export const BUILDING_LIST = Object.values(BUILDINGS);
+/** The ones that take years, and are only worth it at the end. */
+export const GREAT = BUILDING_LIST.filter((b) => b.stages).map((b) => b.id);
 /** Everything you can put up, in the order the page lists it. The Hall came with the lease. */
 export const BUILDABLE = BUILDING_LIST.filter((b) => b.id !== 'hall');

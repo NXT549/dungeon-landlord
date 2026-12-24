@@ -1,15 +1,16 @@
 /** Who lives here, where they work, how they're taking it, and what they're paid. */
 import { setUi, ui } from '../../app/store';
-import { B, BUILDINGS } from '../../data';
-import { settlerArt } from '../../render/art/cast';
+import { B, BUILDINGS, CHARTERS, OFFICERS, RESOLVES, SEASONS, type OfficerId } from '../../data';
+import { OFFICER_ART, settlerArt } from '../../render/art/cast';
 import {
-  arrivals, clears, grievance, idle, lower, num, open, places, plural, shopPrice, spirits, vacancies, wanted,
+  arrivals, canHire, clears, feeOf, freeSeats, grievance, idle, inDays, lower, now, num, open, places, plural, seated, seats, sentence, shopPrice, spirits, strides, titleOf, vacancies,
+  wanted,
   type Building, type Line, type Policy, type Provisions, type Settler, type Sim,
 } from '../../sim';
-import { Bust, Part, Seg, Stepper, Term } from '../bits';
+import { Bust, Fold, Marks, Meter, Part, Press, Seg, Stepper, Term } from '../bits';
 import { act, pick } from '../control';
 import { Icon } from '../Icon';
-import { status, tenth } from '../say';
+import { marks, soFar, status, tenth } from '../say';
 import { Sum, Tip } from '../Tip';
 import { complaints } from '../TopBar';
 import { Plot } from './Build';
@@ -165,6 +166,118 @@ function Terms({ sim }: { sim: Sim }) {
   );
 }
 
+// ---------------------------------------------------------------------------------------------
+// The Hall
+// ---------------------------------------------------------------------------------------------
+
+/** Somebody with a seat, or who'd like one. */
+function Officer({ sim, id }: { sim: Sim; id: OfficerId }) {
+  const { name, post, effects, text } = OFFICERS[id];
+  const mine = seated(sim, id);
+  const can = canHire(sim, id);
+  const open = ui.officer === id;
+  return (
+    <Fold
+      open={open}
+      flip={() => setUi({ officer: open ? null : id })}
+      picture={<Bust art={OFFICER_ART[id]} size={52} />}
+      name={name}
+      under={
+        <>
+          {post}. {sentence(effects)}
+        </>
+      }
+      end={
+        <small>
+          <Marks>{tenth(feeOf(sim, id))}</Marks> a day
+        </small>
+      }
+    >
+      <p>{text}</p>
+      {mine ? (
+        <Press
+          can
+          go={() =>
+            setUi({
+              confirm: {
+                title: `Let ${name} go?`,
+                text: `They’d be out by supper, and so would what they do for you. Somebody else might not come along until ${nextSeason(sim)}.`,
+                yes: 'Let them go',
+                danger: true,
+                run: () => void act({ t: 'dismiss', who: id }),
+              },
+            })
+          }
+        >
+          Let them go
+        </Press>
+      ) : (
+        <>
+          <Press main can={can.ok} go={() => act({ t: 'hire', who: id })}>
+            Give them a seat
+          </Press>
+          {!can.ok && <p class="soft">{can.why}</p>}
+        </>
+      )}
+    </Fold>
+  );
+}
+
+const nextSeason = (sim: Sim): string => SEASONS[(now(sim) + 1) % 4]!.toLowerCase();
+
+/** How many seats there are, and what's to be done about it. */
+function room(sim: Sim): string {
+  const [all, free] = [seats(sim), freeSeats(sim)];
+  const later = CHARTERS.slice(sim.s.rank + 1).find((c) => c.seats > CHARTERS[sim.s.rank]!.seats);
+  if (all === 0) return sim.s.rank === 0 ? 'There’s a chair at the Hall for somebody useful, and nobody in it. It comes with a village charter.' : 'The lease says that nobody’s to have a seat at the Hall. You’ve only got me.';
+  if (free > 0) return `You’ve ${free === all ? (all === 1 ? 'a seat' : plural(all, 'seat')) : `${plural(free, 'more seat')}`} at the Hall, for whoever’d be the most use.`;
+  return `Every seat at the Hall is taken.${later ? ` There’s another with a ${later.name.toLowerCase()}.` : ''}`;
+}
+
+/** What you said you'd do this year. */
+function Resolution({ sim }: { sim: Sim }) {
+  const r = sim.s.resolve;
+  if (!r) return null;
+  const [has, needs] = strides(sim, r);
+  return (
+    <Part title="This year’s resolution">
+      <p>
+        {titleOf(r)}. {RESOLVES[r.id].text}
+      </p>
+      {needs > 1 && <Meter value={has} max={needs} label={titleOf(r)} />}
+      <p class="soft">
+        {soFar(sim, r)}, with {inDays(sim, r.until)} left. It’s worth {marks(r.marks)} and {r.standing} standing.
+      </p>
+    </Part>
+  );
+}
+
+function Hall({ sim }: { sim: Sim }) {
+  const { household, candidates } = sim.s;
+  return (
+    <>
+      <p class="said">{room(sim)}</p>
+      {household.length > 0 && (
+        <ul class="list">
+          {household.map((o) => (
+            <Officer key={o.id} sim={sim} id={o.id} />
+          ))}
+        </ul>
+      )}
+      {seats(sim) > 0 && candidates.length > 0 && (
+        <Part title="Looking for a place" aside={<small>until {nextSeason(sim)}</small>}>
+          <ul class="list">
+            {candidates.map((id) => (
+              <Officer key={id} sim={sim} id={id} />
+            ))}
+          </ul>
+        </Part>
+      )}
+      <Resolution sim={sim} />
+    </>
+  );
+}
+
 export function People({ sim }: { sim: Sim }) {
   return (
     <>
@@ -174,6 +287,7 @@ export function People({ sim }: { sim: Sim }) {
           { id: 'work', name: 'Jobs' },
           { id: 'settlers', name: 'Settlers' },
           { id: 'terms', name: 'Terms' },
+          { id: 'hall', name: 'The Hall', dot: ui.people !== 'hall' && freeSeats(sim) > 0 && sim.s.candidates.length > 0 },
         ]}
         value={ui.people}
         set={(people) => setUi({ people })}
@@ -181,6 +295,7 @@ export function People({ sim }: { sim: Sim }) {
       {ui.people === 'work' && <Jobs sim={sim} />}
       {ui.people === 'settlers' && <Settlers sim={sim} />}
       {ui.people === 'terms' && <Terms sim={sim} />}
+      {ui.people === 'hall' && <Hall sim={sim} />}
     </>
   );
 }

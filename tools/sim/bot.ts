@@ -3,13 +3,16 @@
  * and sells what's left over. It isn't clever, so a person should do at least as well: that's what makes it useful for
  * judging the balance. The soak tests play with it too.
  */
-import { B, BUILDABLE, BUILDINGS, CHARTERS, EVENTS, GOODS, GOOD_LIST, TOWN_LIST, type BuildingId, type Bundle, type EventId, type GoodId, type LenderId } from '../../src/data';
 import {
-  allowed, atWork, beds, canBorrow, canBuyDeed, canImprove, canPetition, canPlace, canSend, charterFee, clamp, daysLeft, deedPrice, dispatch, entries, fits, foodDays,
-  freeBeds, going, hasSquare, haul, homeSize, idle, levy, NEXT, now, offer, offers, open, outFrom, places, priceOf, priceToBuild, quote, recipeOf, signed, siting, steps,
-  suggest, usualPrice, vacancies, visitPays, within,
+  B, BUILDABLE, BUILDINGS, CHARTERS, EVENTS, GOODS, GOOD_LIST, GREAT, LIBERTY_LIST, TOWN_LIST,
+  type BuildingId, type Bundle, type GoodId, type LenderId, type LibertyId, type OfficerId, type Outcome, type Price,
+} from '../../src/data';
+import {
+  afford, allowed, answers, atWork, beds, canBorrow, canBuyDeed, canHire, canImprove, canPetition, canPlace, canSend, charterFee, clamp, daysLeft, deedPrice, dispatch, entries,
+  fits, foodDays, freeBeds, freeSeats, going, greatWork, hasSquare, haul, homeSize, idle, levy, NEXT, now, offer, offers, open, outFrom, owed, places, priceOf, priceToBuild,
+  priceToImprove, quote, recipeOf, scale, signed, siting, stageOf, steps, suggest, usualPrice, vacancies, visitPays, within,
 } from '../../src/sim';
-import type { Building, Policy, Sim, TripPlan } from '../../src/sim';
+import type { Answer, Building, Policy, Sim, TripPlan } from '../../src/sim';
 
 const average = (n: readonly number[]): number => n.reduce((a, b) => a + b, 0) / n.length;
 const HEXES = B.COLS * B.ROWS;
@@ -78,10 +81,8 @@ const buyable = (sim: Sim, what: BuildingId): number[] => {
     return !BUILDINGS[what].beside || NEXT[at]!.some((n) => land[n]!.t === BUILDINGS[what].beside);
   });
 };
-const cost = (what: BuildingId): number => {
-  const { marks, goods } = priceToBuild(what);
-  return marks + entries(goods).reduce((n, [g, q]) => n + q * GOODS[g].price, 0);
-};
+const priced = ({ marks, goods }: Price): number => marks + entries(goods).reduce((n, [g, q]) => n + q * GOODS[g].price, 0);
+const cost = (sim: Sim, what: BuildingId): number => priced(priceToBuild(sim, what));
 
 /** The best workplace to put up next, on ground that's held or could be bought. */
 function nextWork(sim: Sim): Site | null {
@@ -94,7 +95,7 @@ function nextWork(sim: Sim): Site | null {
       const deed = sim.s.land[at]!.own ? 0 : deedPrice(sim, at);
       for (const recipe of def.pick ? def.recipes.keys() : [0]) {
         const { makes, uses } = yearly(sim, def.id, at, recipe, def.hands);
-        let gain = -def.upkeep - (cost(def.id) + deed) / 40;
+        let gain = -def.upkeep - (cost(sim, def.id) + deed) / 40;
         for (const [g, n] of entries(makes)) {
           const spare = now[g].made - now[g].used;
           // What the colony is short of is worth more than a price: it's the difference between having it and not.
@@ -137,16 +138,50 @@ export function plot(sim: Sim, what: BuildingId): number | undefined {
 
 export const has = (sim: Sim, what: BuildingId): number => sim.s.buildings.filter((b) => b.what === what).length;
 
-/** Buys in whatever a building is short of, as long as it isn't silly money, and puts it up. */
-export function put(sim: Sim, what: BuildingId, at: number | undefined, keep: number): boolean {
-  if (at === undefined || !allowed(sim, what).ok) return false;
-  const { marks, goods } = priceToBuild(what);
+/** Buys in whatever something is short of, as long as it isn't silly money. Whether there's enough now. */
+function gather(sim: Sim, { marks, goods }: Price, keep: number): boolean {
   if (sim.s.coin < marks + keep) return false;
   for (const [g, n] of entries(goods)) {
     const short = Math.ceil(n - sim.s.stock[g]);
     if (short > 0 && (priceOf(sim, 'home', g) > usualPrice('home', g) * 1.8 || !dispatch(sim, { t: 'buy', good: g, qty: short }).ok)) return false;
   }
+  return afford(sim, marks, goods).ok;
+}
+
+/** Puts something up, and buys in what it takes. */
+export function put(sim: Sim, what: BuildingId, at: number | undefined, keep: number): boolean {
+  if (at === undefined || !allowed(sim, what).ok || !gather(sim, priceToBuild(sim, what), keep)) return false;
   return canPlace(sim, what, at).ok && dispatch(sim, { t: 'place', what, at }).ok;
+}
+
+/** What the great work wants next, or nothing if it's under way, finished, or not to be thought of yet. */
+function wants(sim: Sim, choice: readonly BuildingId[]): Price | null {
+  const work = greatWork(sim);
+  if (work) return work.todo > 0 || work.hurt || !stageOf(work) ? null : priceToImprove(sim, work);
+  const what = choice.find((id) => allowed(sim, id).ok);
+  return what ? priceToBuild(sim, what) : null;
+}
+
+/**
+ * Gets on with the great work, a stage at a time. It's too much to buy in a day, so it's bought a little at a time until the
+ * price gets silly, and put by. Somebody has to have somewhere to put it.
+ */
+export function monument(sim: Sim, choice: readonly BuildingId[], keep: number, silly = 1.5): boolean {
+  const price = wants(sim, choice);
+  if (!price || sim.s.coin < price.marks + keep) return false;
+  if (entries(price.goods).some(([, n]) => n > sim.plan.room)) return put(sim, 'storehouse', plot(sim, 'storehouse'), keep);
+  for (const [g, n] of entries(price.goods)) {
+    while (sim.s.stock[g] < n && priceOf(sim, 'home', g) < usualPrice('home', g) * silly) {
+      if (!dispatch(sim, { t: 'buy', good: g, qty: Math.min(5, Math.ceil(n - sim.s.stock[g])) }).ok) break;
+    }
+  }
+  const work = greatWork(sim);
+  if (work) return canImprove(sim, work).ok && dispatch(sim, { t: 'improve', id: work.id }).ok;
+  if (choice.every((what) => plot(sim, what) === undefined)) expand(sim, keep);
+  return choice.some((what) => {
+    const at = plot(sim, what);
+    return at !== undefined && canPlace(sim, what, at).ok && dispatch(sim, { t: 'place', what, at }).ok;
+  });
 }
 
 /** Puts hands where they earn something: nobody works at a glut, or waits for a delivery that isn't coming. */
@@ -178,7 +213,8 @@ function keeps(sim: Sim, g: GoodId): number {
     // Enough to be through the winter by the time it starts.
     firewood: n * (season === 3 ? 6 : season === 2 ? 11 : season === 1 ? 7 : 3),
   };
-  return Math.min(room * 0.9, Math.ceil((base[g] ?? 0) + uses * 4 + promised));
+  const great = sim.s.rank === 3 ? (wants(sim, GREAT)?.goods[g] ?? 0) : 0;
+  return Math.min(room, Math.max(great, Math.min(room * 0.9, Math.ceil((base[g] ?? 0) + uses * 4 + promised))));
 }
 
 function orders(sim: Sim): void {
@@ -249,19 +285,60 @@ export interface Habits {
   borrows?: boolean;
   /** Policies to stick to, whatever happens. */
   policy?: Partial<Policy>;
+  /** Who it would sooner have at the Hall, what it claims, and what it leaves behind, best first. */
+  hires?: readonly OfficerId[];
+  claims?: readonly LibertyId[];
+  raises?: readonly BuildingId[];
 }
 
-/** Yes, unless there isn't the money for it, or the food. */
-function reply(sim: Sim, id: EventId): number {
-  const { levy: share = 0, settlers = 0 } = EVENTS[id].choices![0].then ?? {};
-  return (share > 0 && sim.s.coin < levy(sim, share) + 100) || (settlers > 0 && foodDays(sim) < 6) ? 1 : 0;
+const HIRES: readonly OfficerId[] = ['overseer', 'reeve', 'cook', 'mason', 'chapman', 'clerk', 'marshal', 'almoner', 'herald', 'teacher', 'ratcatcher', 'herbalist'];
+
+/** Roughly what an outcome is worth in marks, to somebody in a hurry. */
+function value(sim: Sim, o: Outcome): number {
+  const big = scale(sim);
+  let n = (o.marks ?? 0) * big + (o.standing ?? 0) * 9 + (o.mood ?? 0) * 3 * big + (o.land ?? 0) * 60 - (o.ill ?? 0) * 14 * big;
+  for (const [g, qty] of entries(o.goods ?? {})) n += qty * big * GOODS[g].price;
+  for (const by of Object.values(o.favour ?? {})) n += by * 12;
+  if (o.levy) n -= sim.s.coin < levy(sim, o.levy) + 100 ? 1e6 : levy(sim, o.levy);
+  if (o.settlers) n += foodDays(sim) < 6 ? -200 : o.settlers * 25;
+  if (o.starts) n += { good: 60, bad: -60, mixed: 0 }[EVENTS[o.starts].tone] * big;
+  if (o.hires) n += 120;
+  if (o.later) n += 60;
+  return n;
+}
+const expected = (sim: Sim, a: Answer): number => {
+  const { then, risk } = a.def;
+  return (risk ? risk.odds * value(sim, then) + (1 - risk.odds) * value(sim, risk.or) : value(sim, then)) - priced(a.price);
+};
+
+/** Sees whoever is at the door, and tells them whatever comes out best on average. */
+function door(sim: Sim): void {
+  for (const c of [...sim.s.callers]) {
+    const could = answers(sim, c).filter((a) => a.can.ok && (a.price.marks === 0 || sim.s.coin > a.price.marks * 3 + 60));
+    // A resolution costs nothing to make.
+    const best = c.drafts?.length ? could[0] : could.sort((a, b) => expected(sim, b) - expected(sim, a))[0];
+    if (best) dispatch(sim, { t: 'answer', who: c.id, choice: best.n });
+  }
+}
+
+/** Claims what it's owed, and fills the chairs. */
+function hall(sim: Sim, hires: readonly OfficerId[], claims: readonly LibertyId[]): void {
+  const due = owed(sim);
+  if (due !== null) {
+    const three = LIBERTY_LIST.filter((l) => l.rank === due);
+    dispatch(sim, { t: 'liberty', id: (three.find((l) => claims.includes(l.id)) ?? three[0]!).id });
+  }
+  if (freeSeats(sim) === 0 || sim.s.coin < 200) return;
+  const next = hires.find((id) => canHire(sim, id).ok);
+  if (next) dispatch(sim, { t: 'hire', who: next });
 }
 
 /** A morning's decisions. Call it once a day, after dawn. */
-export function play(sim: Sim, { borrows = true, policy }: Habits = {}): void {
+export function play(sim: Sim, { borrows = true, policy, hires = HIRES, claims = [], raises = GREAT }: Habits = {}): void {
   const { s } = sim;
   if (s.over) return;
-  if (s.question) dispatch(sim, { t: 'answer', choice: reply(sim, s.question.id) });
+  door(sim);
+  hall(sim, hires, claims);
   if (canPetition(sim).ok && (s.coin > charterFee(sim, s.rank + 1) + s.settlers.length * 25 || s.rank === 3)) dispatch(sim, { t: 'charter' });
 
   for (const b of s.buildings) {
@@ -287,10 +364,10 @@ export function play(sim: Sim, { borrows = true, policy }: Habits = {}): void {
   visitors(sim);
   caravans(sim);
   money(sim, borrows);
-  build(sim);
+  build(sim, raises);
 }
 
-function build(sim: Sim): void {
+function build(sim: Sim, raises: readonly BuildingId[]): void {
   const { s } = sim;
   const n = s.settlers.length;
   const wages = n * s.policy.wage;
@@ -298,6 +375,7 @@ function build(sim: Sim): void {
   const keep = Math.max(30, wages * (now(sim) === 2 ? 4 : 2.5)) + saving;
   if (s.buildings.filter((b) => b.todo > 0).length >= 2 + Math.floor(n / 15)) return;
 
+  if (s.rank === 3 && n >= 50 && monument(sim, raises, keep)) return;
   if (has(sim, 'fishery') === 0 && put(sim, 'fishery', bestFor(sim, 'fishery'), 0)) return;
   if (has(sim, 'market') === 0 && has(sim, 'farm') > 0 && put(sim, 'market', plot(sim, 'market'), keep)) return;
   // Bread needs all three, so it's worth nothing until the last one opens.
@@ -319,7 +397,7 @@ function build(sim: Sim): void {
     const site = nextWork(sim);
     // Somebody with nothing to do still has to eat, so nearly anything is better than idling.
     if (site && site.gain > (hands > 0 ? 1.5 : 4)) {
-      if (site.deed > 0 && s.coin > site.deed + cost(site.what) + keep) dispatch(sim, { t: 'deed', at: site.at });
+      if (site.deed > 0 && s.coin > site.deed + cost(sim, site.what) + keep) dispatch(sim, { t: 'deed', at: site.at });
       if (put(sim, site.what, site.at, keep)) return;
     }
   }

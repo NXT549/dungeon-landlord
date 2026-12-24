@@ -2,10 +2,12 @@
  * What the player is looking at and in the middle of: page, picked building, building in hand, dialogs and notices.
  * None of it is saved, and none of it is game state.
  */
-import type { BuildGroup, BuildingId, GoodId, LenderId, TownId } from '../data';
-import type { Page, TripPlan } from '../sim';
+import type { BuildGroup, BuildingId, CallerId, GoodId, LenderId, OfficerId, PatronId, TownId } from '../data';
+import type { BadgeName } from '../render/art/Badge';
+import type { Sitter } from '../render/art/people';
+import type { Page, SimEvent, TripPlan } from '../sim';
 
-export type ModalId = 'settings' | 'help' | 'question' | 'charter' | 'won' | 'over' | null;
+export type ModalId = 'settings' | 'help' | 'caller' | 'charter' | 'liberty' | 'won' | 'over' | null;
 
 /** Something on the board, or somebody, with their file open. */
 export type Picked = { k: 'hex'; at: number } | { k: 'building'; id: number } | { k: 'settler'; id: number };
@@ -15,12 +17,14 @@ export type NoticeKind = 'good' | 'bad' | 'news' | 'error';
 export interface Notice {
   id: number;
   kind: NoticeKind;
-  /** What's drawn beside it. */
-  badge: string;
+  /** What's drawn beside it: a badge, or whoever it's from. */
+  picture: BadgeName | Sitter;
   title: string;
   text: string;
-  /** The page it's about, which is where clicking it goes. */
+  /** The page it's about, which is where pressing it goes. */
   page?: Page;
+  /** Whatever else pressing it opens. */
+  also?: Partial<Ui>;
   until: number;
 }
 
@@ -39,11 +43,15 @@ export const ui = {
   group: 'food' as BuildGroup,
   /** The building that's open on the Build page. Nothing yet, and it's whatever the steward has in mind. */
   deed: null as BuildingId | 'none' | null,
-  people: 'work' as 'work' | 'settlers' | 'terms',
+  people: 'work' as 'work' | 'settlers' | 'terms' | 'hall',
+  /** Whoever's open in the Hall. */
+  officer: null as OfficerId | null,
   trade: 'market' as 'market' | 'callers' | 'towns' | 'stalls',
   crown: 'contracts' as 'contracts' | 'charters',
   /** The contract that's open on the Crown page. Nothing yet, and it's the most pressing. */
   letter: null as number | 'none' | null,
+  /** The patron who's open under Standing. */
+  patron: null as PatronId | null,
   accounts: 'books' as 'books' | 'charts' | 'loans',
   /** The lender that's open under Loans. */
   lender: null as LenderId | null,
@@ -61,9 +69,15 @@ export const ui = {
   placing: null as BuildingId | null,
   picked: null as Picked | null,
   modal: null as ModalId,
+  /** Whoever has been shown in, or nothing for whoever has waited longest, and what came of the last answer. */
+  caller: null as CallerId | null,
+  said: null as Answered | null,
   confirm: null as Confirm | null,
   notices: [] as Notice[],
 };
+
+/** What somebody said when they'd been answered, and what it comes to. */
+type Answered = Extract<SimEvent, { t: 'answered' }>;
 
 export type Ui = typeof ui;
 
@@ -83,7 +97,7 @@ export function setUi(patch: Partial<Ui>): void {
 /** Opens a page, with nothing in the way of it. */
 export const goTo = (page: Page, also: Partial<Ui> = {}): void => setUi({ page, map: false, picked: null, placing: null, ...also });
 
-export function notice(kind: NoticeKind, badge: string, title: string, text = '', seconds = 5, page?: Page): void {
+export function notice(kind: NoticeKind, picture: Notice['picture'], title: string, text = '', seconds = 5, page?: Page, also?: Partial<Ui>): void {
   const now = Date.now();
   const until = now + seconds * 1000;
   // The same thing twice in a row is noise.
@@ -93,7 +107,7 @@ export function notice(kind: NoticeKind, badge: string, title: string, text = ''
     setUi({});
     return;
   }
-  const notices = [...ui.notices.filter((n) => n.until > now), { id: nextId++, kind, badge, title, text, until, ...(page ? { page } : {}) }];
+  const notices = [...ui.notices.filter((n) => n.until > now), { id: nextId++, kind, picture, title, text, until, ...(page ? { page } : {}), ...(also ? { also } : {}) }];
   setUi({ notices: notices.slice(-4) });
 }
 
@@ -102,6 +116,6 @@ export const dropNotice = (id: number): void => setUi({ notices: ui.notices.filt
 /** Everything as it was before anybody touched it, for a new game or a loaded one. */
 export const tidyUi = (): void =>
   setUi({
-    page: 'build', map: true, group: 'food', deed: null, people: 'work', trade: 'market', crown: 'contracts', letter: null, accounts: 'books', lender: null,
-    good: null, trip: null, placing: null, picked: null, modal: null, confirm: null, notices: [],
+    page: 'build', map: true, group: 'food', deed: null, people: 'work', officer: null, trade: 'market', crown: 'contracts', letter: null, patron: null, accounts: 'books', lender: null,
+    good: null, trip: null, placing: null, picked: null, modal: null, caller: null, said: null, confirm: null, notices: [],
   });

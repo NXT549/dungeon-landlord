@@ -80,6 +80,16 @@
   }
 }
 
+.choice .comes {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+/* Soft type means not yet, as it does on any button. The reason's written under it. */
+.choice.cannot :is(b, .comes) {
+  color: var(--soft);
+}
+
 .choice b {
   display: flex;
   align-items: center;
@@ -98,6 +108,20 @@
 .gives .icon {
   flex: none;
   color: var(--teal);
+}
+
+.upshots {
+  margin-top: 16px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.upshots .bad .icon {
+  color: var(--tomato);
+}
+
+.upshots .mixed .icon {
+  color: var(--soft);
 }
 
 .score {

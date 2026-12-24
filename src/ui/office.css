@@ -56,6 +56,17 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Rights, each with its key. */
+.rights li {
+  display: flex;
+  gap: 12px;
+  padding: 9px 0;
+}
+
+.rights svg {
+  flex: none;
+}
+
 .rungs li {
   display: grid;
   grid-template-columns: 92px minmax(0, 1fr);

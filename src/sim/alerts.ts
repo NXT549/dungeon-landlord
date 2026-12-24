@@ -1,11 +1,12 @@
 /** What needs seeing to, worked out from the state every time and never stored. The worst comes first. */
-import { B, BUILDINGS, FOODS, GOODS, GOOD_LIST, LENDERS, PATRONS, type GoodId } from '../data';
+import { B, BUILDINGS, CALLERS, CHARTERS, EVENTS, FOODS, GOODS, GOOD_LIST, LENDERS, PATRONS, type GoodId } from '../data';
+import { waiting } from './callers';
 import { at, going, now, seasonOf } from './core';
-import { canPetition, daysLeft, inDays, signed } from './crown';
+import { canPetition, daysLeft, inDays, owed, signed } from './crown';
 import { lower, num, plural } from './format';
 import { freeBeds, homeless } from './homes';
 import { lately } from './ledger';
-import { fuelNeed, unfed } from './people';
+import { fuelNeed, portion, unfed } from './people';
 import type { Sim } from './types';
 import { jobless, snag, vacancies, wanted } from './work';
 
@@ -24,7 +25,7 @@ export interface Alert {
 /** Days of supper in the stores, gruel included. */
 export function foodDays(sim: Sim): number {
   const { stock, settlers } = sim.s;
-  return settlers.length ? (FOODS.reduce((n, g) => n + stock[g], 0) + stock.grain / B.GRUEL) / settlers.length : Infinity;
+  return settlers.length ? (FOODS.reduce((n, g) => n + stock[g], 0) + stock.grain / B.GRUEL) / (settlers.length * portion(sim)) : Infinity;
 }
 
 /** Nights of firewood in the stores, looking ahead through whatever season comes next. */
@@ -52,7 +53,9 @@ export function alerts(sim: Sim): Alert[] {
     const days = Math.floor(s.coin / loss);
     add(2, 'losing', `${days < 1 ? 'No money for tomorrow' : `${plural(days, 'day')} of money left`}, and you’re losing ${plural(Math.round(loss), 'mark')} a day.`, 'accounts');
   }
-  if (s.question) add(3, 'question', `Somebody’s waiting for an answer: ${inDays(sim, s.question.until)} left.`, 'crown');
+  for (const c of s.callers) add(CALLERS[c.id].urgent ? 3 : 1, `caller-${c.id}`, waiting(sim, c), 'crown');
+  if (owed(sim) !== null) add(1, 'liberty', `Your ${lower(CHARTERS[owed(sim)!]!.name)} came with a liberty, and you haven’t claimed it.`, 'crown');
+  if (s.coming?.told) add(1, 'omen', `${EVENTS[s.coming.id].name}, by the look of it, in ${inDays(sim, s.coming.at)}.`, 'trade');
 
   const food = foodDays(sim);
   if (food < 1) add(3, 'food', 'There’s no supper in the stores tonight.', 'trade');

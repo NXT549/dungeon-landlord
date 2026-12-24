@@ -1,33 +1,33 @@
 /** A new game: an island, a Hall, eight people and a lease. */
-import { B, GOOD_IDS, LEASES, TOWN_IDS, type GoodId, type LeaseId } from '../data';
+import { B, GOOD_IDS, HEIRLOOMS, LEASES, PATRON_LIST, TOWN_IDS, type ClauseId, type GoodId, type HeirloomId, type LeaseId } from '../data';
 import { fits, raise } from './build';
-import { refresh, survey } from './core';
+import { clamp, entries, hours, refresh, wake } from './core';
 import { NEXT } from './hex';
 import { house } from './homes';
 import { island } from './island';
 import { netWorth } from './ledger';
 import { openMarkets } from './market';
 import { stranger } from './people';
-import { between, seedStreams } from './rng';
+import { between, pick, seedStreams } from './rng';
 import type { Flow, GameState, Sim } from './types';
 import { shareOut, siting } from './work';
 
 /** The version of GameState. Change its shape, and add a migration in save/. */
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface NewGame {
   seed: number;
   lease: LeaseId;
   name: string;
+  /** Small print, and something brought from the last island. */
+  clauses?: readonly ClauseId[];
+  heirloom?: HeirloomId | null;
 }
 
 const noFlow = (): Flow => ({ made: 0, used: 0, bought: 0, sold: 0 });
 const perGood = <T>(of: (g: GoodId) => T): Record<GoodId, T> => Object.fromEntries(GOOD_IDS.map((g) => [g, of(g)])) as Record<GoodId, T>;
 
-/** Wraps a state in what the rules need to run it. */
-export const wake = (s: GameState): Sim => ({ s, out: [], plan: survey(s) });
-
-export function create({ seed, lease, name }: NewGame): Sim {
+export function create({ seed, lease, name, clauses = [], heirloom = null }: NewGame): Sim {
   const rng = seedStreams(seed);
   const { land, hall } = island({ rng });
   const s: GameState = {
@@ -48,7 +48,10 @@ export function create({ seed, lease, name }: NewGame): Sim {
     nextVisit: between({ rng }, 'road', B.VISIT.min, B.VISIT.max) * B.HOURS,
     caravans: [], contracts: [],
     nextOffer: B.OFFER.first * B.HOURS,
-    loans: [], blacklist: 0, rank: 0, standing: B.STANDING, gifts: 0, events: [], coming: null, question: null,
+    loans: [], blacklist: 0, rank: 0, standing: B.STANDING, gifts: 0,
+    favour: Object.fromEntries(PATRON_LIST.map((p) => [p.id, B.FAVOUR.start])) as GameState['favour'],
+    liberties: [], household: [], candidates: [], clauses: [...clauses], heirloom,
+    events: [], coming: null, callers: [], nextCaller: hours(B.CALL.first), later: [{ who: 'landlord', at: hours(B.CALL.landlord) }], resolve: null,
     ledger: { today: {}, yesterday: {}, season: {}, past: [], coin: [LEASES[lease].marks], worth: [], people: [B.SETTLERS], mood: [60] },
     flows: perGood(noFlow),
     pace: perGood(noFlow),
@@ -68,6 +71,7 @@ export function create({ seed, lease, name }: NewGame): Sim {
   const good = (at: number): number => siting(sim, 'woodcutter', at) - sim.plan.walk[at]! * 0.05;
   raise(sim, 'woodcutter', woods.sort((a, b) => good(b) - good(a) || a - b)[0]!, 0);
 
+  if (heirloom) unpack(sim, heirloom);
   for (let i = 0; i < B.SETTLERS; i++) s.settlers.push({ ...stranger(s, 0), coin: B.SAVINGS });
   openMarkets(s);
   refresh(sim);
@@ -75,4 +79,17 @@ export function create({ seed, lease, name }: NewGame): Sim {
   shareOut(sim);
   s.ledger.worth.push(netWorth(sim));
   return sim;
+}
+
+/** What an heirloom comes to on the first morning. What it does after that is in its effects. */
+function unpack({ s }: Sim, id: HeirloomId): void {
+  const { marks = 0, goods = {}, standing = 0, land = 0 } = HEIRLOOMS[id].brings ?? {};
+  s.coin += marks;
+  s.ledger.coin = [s.coin];
+  for (const [g, n] of entries(goods)) s.stock[g] += n;
+  s.standing = clamp(s.standing + standing, 0, 100);
+  for (let i = 0; i < land; i++) {
+    const beside = s.land.flatMap((tile, at) => (!tile.own && tile.t !== 'water' && NEXT[at]!.some((n) => s.land[n]!.own) ? [at] : []));
+    if (beside.length) s.land[pick(s, 'land', beside)]!.own = true;
+  }
 }

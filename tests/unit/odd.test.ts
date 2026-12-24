@@ -1,7 +1,7 @@
 /** Every number anybody can send with an action, replaced by one that nobody should. */
 import { describe, expect, it } from 'vitest';
 import { B } from '../../src/data';
-import { dispatch, shareOut, wake, write, type Action, type GameState, type TripPlan } from '../../src/sim';
+import { call, dispatch, shareOut, wake, write, type Action, type GameState, type TripPlan } from '../../src/sim';
 import { pack, unpack } from '../../src/sim/save';
 import { broken, built, days, game, ok, stock, why } from './helpers';
 
@@ -19,6 +19,7 @@ sim.s.contracts = [{ ...write(sim, true), good: 'timber', qty: 40 }];
 const [letter] = sim.s.contracts;
 ok(sim, { t: 'sign', id: letter!.id });
 ok(sim, { t: 'borrow', lender: 'abbey', amount: 200 });
+call(sim, 'landlord');
 sim.s.visit = { town: 'ashby', until: sim.s.tick + 3 * B.HOURS, wares: { ale: 20, bread: 20 }, room: 50 };
 const office = JSON.stringify(sim.s);
 const [loan] = sim.s.loans;
@@ -51,6 +52,7 @@ const asks: Record<string, [fine: number, ask: (n: number) => Action]> = {
   'goods for a contract': [5, (qty) => ({ t: 'deliver', id: letter!.id, qty })],
   'a loan': [200, (amount) => ({ t: 'borrow', lender: 'bardolf', amount })],
   'a repayment': [20, (amount) => ({ t: 'repay', id: loan!.id, amount })],
+  'an answer': [0, (choice) => ({ t: 'answer', who: 'landlord', choice })],
 };
 
 describe('an odd number', () => {

@@ -74,18 +74,24 @@ Each was made to happen before it was written down.
 
 The game is well made and good to look at. What it lacks is reasons. These come from the figures above and from playing it.
 
-- [ ] **P1-1. There's one way to play.** Charters are a ladder with one rung at a time. No choice made in year one changes what year four
+- [x] **P1-1. There's one way to play.** Charters are a ladder with one rung at a time. No choice made in year one changes what year four
       is like, so every colony ends as the same colony.
-- [ ] **P1-2. It hardly ever asks anything.** Three events have a question in them, and one comes up less than once a year. On more than
+      **Fixed:** a liberty with each charter, one of three, for good; seats at the Hall for four of twelve people; and one great work out
+      of three. Each changes the rules for the rest of the game.
+- [x] **P1-2. It hardly ever asks anything.** Three events have a question in them, and one comes up less than once a year. On more than
       half of all days nothing happens at all, so the game is played at triple speed, waiting.
-- [ ] **P1-3. Trouble is dice.** What a season will bring is drawn on its first night and kept secret until it lands. Guards, a woodpile
+      **Fixed:** forty-four people come to the Hall wanting an answer, one every week or so, and wait outside for it. Three resolutions
+      to choose from each New Year.
+- [x] **P1-3. Trouble is dice.** What a season will bring is drawn on its first night and kept secret until it lands. Guards, a woodpile
       and a full barn are all in the game, and there's never a reason to pick a day for them.
+      **Fixed:** you hear of it three days before, or six with a tavern.
 - [ ] **P1-4. Money stops meaning anything.** From year seven it piles up by 12,000 marks a year with nothing to buy.
 - [ ] **P1-5. Winning is the end of the ideas.** The freehold comes in year five or six. "Keep playing" leads nowhere, nothing is
       remembered about a finished game, and the next island plays like the last.
 - [ ] **P1-6. Settlers are interchangeable.** They have names, faces and trades, but nobody is better suited to anything than anybody else,
       and somebody who has mastered a trade is never mentioned.
-- [ ] **P1-7. So are patrons.** Keep faith with the Baron for five years or let him down every spring: his letters are the same.
+- [x] **P1-7. So are patrons.** Keep faith with the Baron for five years or let him down every spring: his letters are the same.
+      **Fixed:** each has a favour for you and a rival, writes more often to people they like, and does something for a friend.
 - [ ] **P1-8. Leases differ only in how much they cost.** Same rules, bigger numbers.
 - [ ] **P1-9. The later trades don't care where they stand.** The weaver and the smithy get nothing from their neighbours, and the bakery
       and brewhouse want one thing each, so laying out a town stops being a puzzle just as there's a town to lay out.
@@ -108,9 +114,10 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 ## P3: code and speed
 
 - [x] **P3-1. What a question does is written in code, one `if` for each.** A new one can't be added as data.
-      **Fixed:** what comes of an answer is an `Outcome` in `src/data/events.ts`, and one function carries out any of them.
-- [ ] **P3-2. Only events can change the rules.** The rules already ask "what does the news do to this?" everywhere. Nothing permanent can
+      **Fixed:** what comes of an answer is an `Outcome` in `src/data`, and one function carries out any of them.
+- [x] **P3-2. Only events can change the rules.** The rules already ask "what does the news do to this?" everywhere. Nothing permanent can
       answer.
+      **Fixed:** anything can hold effects, and `src/sim/force.ts` adds up whatever's in force. A test measures every effect in the data.
 - [ ] **P3-3. The balance runs print and don't judge.** There's no greedy player looking for a loop to abuse, no hostile one, and nothing
       fails if smart play stops beating idleness.
 - [x] **P3-4. The list of alerts is worked out four or five times for every redraw,** ten times a second.

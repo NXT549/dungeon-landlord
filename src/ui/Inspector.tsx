@@ -1,13 +1,13 @@
 /** The file on whatever has been pressed: a building, somebody, or a bit of ground. */
 import type { ComponentChildren } from 'preact';
 import { setUi, ui } from '../app/store';
-import { B, BUILDABLE, BUILDINGS, CHARTERS, GOODS, SEASONS, TERRAINS, type BuildingId } from '../data';
+import { B, BUILDABLE, BUILDINGS, CHARTERS, GOODS, SEASONS, TERRAINS, type BuildingId, type Price } from '../data';
 import { settlerArt } from '../render/art/cast';
 import { Good } from '../render/art/goods';
 import {
-  afford, allowed, canBuyDeed, canImprove, canMend, comfort, crewOf, dayOf, deedPrice, entries, feeling, fits, jobOf, living, lower, num, output, places, plural,
-  priceToBuild, priceToImprove, priceToMend, rate, recipeOf, salvage, seasonOf, snag, spirits, steps, upkeepOf, wanted, yearOf,
-  type Building, type Line, type Price, type Result, type Settler, type Sim,
+  afford, allowed, canBuyDeed, canImprove, canMend, comfort, crewOf, crewPace, dayOf, deedPrice, entries, feeling, fits, jobOf, living, lower, num, output, places, plural,
+  priceToBuild, priceToImprove, priceToMend, rate, recipeOf, salvage, seasonOf, sentence, snag, spirits, stageOf, steps, upkeepOf, wanted, yearOf,
+  type Building, type Line, type Result, type Settler, type Sim,
 } from '../sim';
 import { Bust, Clears, Cost, Fact, Meter, Part, Press, Stepper, Tick } from './bits';
 import { act, pick } from './control';
@@ -103,8 +103,10 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
   const back = salvage(b);
   const going = b.level > 0 && !b.hurt;
   const pull = b.level === 0 ? 'Call it off' : 'Pull it down';
+  const stage = stageOf(b);
+  const stages = def.stages && def.stages.length + 1;
   return (
-    <File title={def.name} under={def.improves && b.level > 1 ? `${text}. Improved ${b.level === 2 ? 'once' : 'twice'}` : text} wrong={!ok}>
+    <File title={def.name} under={stages && (stage || b.level === 0) ? `${text}. ${b.level} of ${stages} stages done` : def.improves && b.level > 1 ? `${text}. Improved ${b.level === 2 ? 'once' : 'twice'}` : text} wrong={!ok}>
       <div class="file-top">
         <Plot what={b.what} on={sim.s.land[b.at]!.t} level={b.level} stage={b.todo > jobOf(b) * 0.66 ? 0 : b.todo > jobOf(b) * 0.33 ? 1 : 2} variant={b.id} busy={b.todo > 0 && b.level > 0} hurt={b.hurt} />
         <p>{def.text}</p>
@@ -115,14 +117,14 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
           <Meter value={jobOf(b) - b.todo} max={jobOf(b)} label="How far along it is" />
           <p>
             <Tip tip={`One crew comes with the price and works in daylight. Settlers with nothing else to do lend a hand, up to ${B.HELPERS} at each site.`}>
-              About {plural(Math.max(1, Math.ceil(b.todo / (1 + helpers.length))), 'day')} to go
+              About {plural(Math.max(1, Math.ceil(b.todo / crewPace(sim, b))), 'day')} to go
             </Tip>
             , with {helpers.length === 0 ? 'nobody' : plural(helpers.length, 'settler')} helping.
           </p>
         </>
       )}
       {b.hurt && (
-        <Pay main label="Mend it" sim={sim} can={canMend(sim, b)} price={priceToMend(b.what)} go={() => act({ t: 'mend', id: b.id })} note={`It’s shut until then. ${plural(Math.ceil(def.crew * B.REPAIR), 'day')} for one crew.`} />
+        <Pay main label="Mend it" sim={sim} can={canMend(sim, b)} price={priceToMend(sim, b.what)} go={() => act({ t: 'mend', id: b.id })} note={`It’s shut until then. ${plural(Math.ceil(def.crew * B.REPAIR), 'day')} for one crew.`} />
       )}
 
       {going && def.pick && (
@@ -159,8 +161,21 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
             {plural(sim.s.buildings.filter((x) => BUILDINGS[x.what].beds && x.level > 0 && steps(x.at, b.at) <= def.reach!).length, 'home')}
           </Fact>
         )}
-        <Fact name="Upkeep" tip={`Marks, whether or not anybody turns up${b.level === 0 ? ', once it’s open' : ''}. ${def.upkeep} a day for a plain one, and more for each improvement.`}>
-          {tenth(b.level === 0 ? def.upkeep : upkeepOf(b))} a day
+        {def.effects && stages && (
+          <Fact name={going && !stage ? 'What it does' : 'Once it’s finished'} long>
+            {sentence(def.effects)}
+          </Fact>
+        )}
+        <Fact
+          name="Upkeep"
+          tip={() => {
+            const lines: Line[] = [];
+            const n = upkeepOf(sim, b, lines);
+            if (n === 0) return <p>Nothing until it’s {stages ? 'finished' : 'open'}, and then {tenth(def.upkeep)} marks a day.</p>;
+            return <Sum title="Upkeep" lines={lines} total={`${marks(n)} a day`} note={def.improves ? 'Whether or not anybody turns up, and more for each improvement.' : 'Whether or not anybody turns up.'} />;
+          }}
+        >
+          {tenth(upkeepOf(sim, b) || def.upkeep)} a day
         </Fact>
       </dl>
 
@@ -186,12 +201,23 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
       )}
 
       <footer>
+        {stage && going && b.todo === 0 && (
+          <Pay
+            main
+            label={stage.name}
+            sim={sim}
+            can={canImprove(sim, b)}
+            price={priceToImprove(sim, b)}
+            go={() => act({ t: 'improve', id: b.id })}
+            note={`${plural(stage.crew, 'day')} for one crew, and less with help.`}
+          />
+        )}
         {def.improves && going && b.level < B.LEVELS && (
           <Pay
             label="Improve it"
             sim={sim}
             can={canImprove(sim, b)}
-            price={priceToImprove(b.what)}
+            price={priceToImprove(sim, b)}
             go={() => act({ t: 'improve', id: b.id })}
             note={def.recipes ? `${Math.round(B.IMPROVE * 100)}% more an hour, and room for one more hand. It stays open meanwhile.` : def.store ? `Room for ${B.IMPROVE_STORE} more of everything.` : `Room for ${B.CARAVAN_IMPROVE} more loads on the carts.`}
           />
@@ -333,7 +359,7 @@ function HexFile({ sim, at }: { sim: Sim; at: number }) {
         <Part title="What could go here">
           <ul class="list could">
             {could.map((d) => {
-              const price = priceToBuild(d.id);
+              const price = priceToBuild(sim, d.id);
               const worth = prospect(sim, d.id, at);
               return (
                 <li key={d.id}>

@@ -4,8 +4,8 @@ import { B, GOODS, GOOD_LIST, GUILDS, GUILD_LIST, TOWNS, type GoodId, type Guild
 import { GUILD_ART, TOWN_ART } from '../../render/art/cast';
 import { Good } from '../../render/art/goods';
 import {
-  buyCost, buyable, canGive, canTake, dayOf, daysLeft, entries, hasSquare, homeSize, inDays, lasts, lower, num, percent, plural, priceOf, reserve, saleValue, short, space,
-  stallRent, stallsOf, usualPrice, visitAsks, visitPays,
+  buyCost, buyable, canGive, canTake, dayOf, daysLeft, entries, hasSquare, homeSize, inDays, lasts, listed, lower, num, percent, plural, priceOf, reserve, saleValue, short, space,
+  spread, stallRent, stallsOf, usualPrice, visitAsks, visitPays,
   type Line, type Order, type Sim, type Visit,
 } from '../../sim';
 import { Bust, Fact, Fold, Marks, Meter, Press, Seg, Stepper, Term, Tick } from '../bits';
@@ -62,12 +62,12 @@ function Deal({ sim, g }: { sim: Sim; g: GoodId }) {
   const [fetch, cost] = [saleValue(sim, 'home', g, some), buyCost(sim, 'home', g, more)];
   return (
     <div class="deal">
-      <Tip plain tip={() => <Sum title={`Selling ${num(some)}`} lines={workings(each, some, fetch, -B.SPREAD, 'The price falls as they fill up')} total={marks(fetch)} note={`The next one would fetch ${cents(priceOf(sim, 'home', g, some))}.`} />}>
+      <Tip plain tip={() => <Sum title={`Selling ${num(some)}`} lines={workings(each, some, fetch, -spread(sim, 'home'), 'The price falls as they fill up')} total={marks(fetch)} note={`The next one would fetch ${cents(priceOf(sim, 'home', g, some))}.`} />}>
         <Press can={stock[g] >= 1} sum={<Marks>+{tenth(fetch)}</Marks>} go={() => act({ t: 'sell', good: g, qty: some })}>
           Sell {num(some)}
         </Press>
       </Tip>
-      <Tip plain tip={() => <Sum title={`Buying ${num(more)}`} lines={workings(each, more, cost, B.SPREAD, 'The price climbs as they run low')} total={marks(cost)} note={`The next one would cost ${cents(priceOf(sim, 'home', g, -more))}.`} />}>
+      <Tip plain tip={() => <Sum title={`Buying ${num(more)}`} lines={workings(each, more, cost, spread(sim, 'home'), 'The price climbs as they run low')} total={marks(cost)} note={`The next one would cost ${cents(priceOf(sim, 'home', g, -more))}.`} />}>
         <Press can={coin >= cost && fits >= 1} sum={<Marks>−{tenth(cost)}</Marks>} go={() => act({ t: 'buy', good: g, qty: more })}>
           Buy {num(more)}
         </Press>
@@ -118,6 +118,8 @@ const inStores = (sim: Sim, g: GoodId) => () => {
 
 const atMarket = (sim: Sim, g: GoodId) => () => {
   const [price, before, t] = [priceOf(sim, 'home', g), sim.s.prices.home[g].at(-7), sim.s.markets.home[g]];
+  const why: Line[] = [];
+  const cut = spread(sim, 'home', why);
   return (
     <>
       <h4>
@@ -127,7 +129,7 @@ const atMarket = (sim: Sim, g: GoodId) => () => {
         Usually {cents(usualPrice('home', g))}.{before !== undefined && ` A week ago it was ${cents(before)}.`}
       </p>
       <p>
-        Merchants pay {Math.round(B.SPREAD * 100)}% less than that and ask {Math.round(B.SPREAD * 100)}% more. They have {num(Math.round(t.s))} in hand, and like to have {num(Math.round(t.f * B.COVER))}.
+        Merchants pay {tenth(cut * 100)}% less than that and ask {tenth(cut * 100)}% more{why.length > 0 && `, thanks to ${listed(why.map((l) => l.text))}`}. They have {num(Math.round(t.s))} in hand, and like to have {num(Math.round(t.f * B.COVER))}.
       </p>
     </>
   );

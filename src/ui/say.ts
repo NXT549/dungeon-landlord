@@ -1,8 +1,8 @@
 /** Figures and phrases for the interface. The rules bring their own words; these are for everything round them. */
-import { BUILDINGS, GOODS, SEASONS, TERRAINS, type BuildingId, type Bundle } from '../data';
+import { BUILDINGS, GOODS, RESOLVES, SEASONS, TERRAINS, type BuildingId, type Bundle } from '../data';
 import {
-  an, comfort, crewOf, dateOf, deedPrice, entries, forecast, listed, living, lower, num, plural, seasonOf, siting, snag, steps, wanted, yearOf,
-  type Building, type Line, type Sim, type Snag,
+  an, comfort, crewOf, dateOf, deedPrice, entries, forecast, listed, living, lower, num, plural, seasonOf, siting, snag, stageOf, steps, strides, wanted, yearOf,
+  type Building, type Line, type Resolve, type Sim, type Snag,
 } from '../sim';
 
 /** Whole marks, rounded the way a treasurer would. */
@@ -21,6 +21,10 @@ export const signed = (n: number, round = Math.round): string => {
   return v > 0 ? `+${num(v)}` : v < 0 ? `−${num(-v)}` : '0';
 };
 
+/** The working for a share of something, in parts of a hundred. */
+export const hundredths = (lines: readonly Line[]): Line[] =>
+  lines.map((l) => ({ ...l, ...(l.base === undefined ? {} : { base: l.base * 100 }), ...(l.add === undefined ? {} : { add: l.add * 100 }) }));
+
 /** "6 timber and 2 tools". */
 export function bundle(b: Bundle, of: (n: number) => string = num): string {
   return listed(entries(b).map(([g, n]) => `${of(n)} ${lower(GOODS[g].name)}`)) || 'nothing';
@@ -28,6 +32,13 @@ export function bundle(b: Bundle, of: (n: number) => string = num): string {
 
 export const dateText = (tick: number): string => `${SEASONS[seasonOf(tick)]} ${dateOf(tick)}, year ${yearOf(tick)}`;
 export const clockText = (tick: number): string => `${String(tick % 24).padStart(2, '0')}:00`;
+
+/** How a resolution is coming on. */
+export function soFar(sim: Sim, r: Resolve): string {
+  if (RESOLVES[r.id].look === 'deaths') return 'So far, so good';
+  const [has, needs] = strides(sim, r);
+  return `${num(Math.floor(Math.min(has, needs)))} so far`;
+}
 
 /** "a cottage", "an iron mine". */
 export const a = (what: BuildingId): string => an(lower(BUILDINGS[what].name));
@@ -52,8 +63,9 @@ function snagText(k: Snag, b: Building): string {
 export function status(sim: Sim, b: Building): { text: string; ok: boolean; dull?: boolean } {
   const k = snag(sim, b);
   if (k) return { text: snagText(k, b), ok: k.k === 'site' || (k.k === 'nobody' && b.want === 0) };
-  if (b.todo > 0) return { text: 'Being improved', ok: true };
   const def = BUILDINGS[b.what];
+  if (b.todo > 0) return { text: def.stages ? 'Going up' : 'Being improved', ok: true };
+  if (def.stages) return { text: stageOf(b) ? 'Waiting for the next stage' : 'Finished', ok: true };
   if (def.beds) return { text: `${living(sim, b.id).length} of ${def.beds} beds taken`, ok: true };
   const [crew, want] = [crewOf(sim, b.id).length, wanted(b)];
   if (def.hands) return { text: `Working, ${crew} of ${plural(want, 'hand')}`, ok: true, dull: crew === want };
@@ -64,7 +76,7 @@ export function status(sim: Sim, b: Building): { text: string; ok: boolean; dull
 export function hexText(sim: Sim, at: number): string {
   const tile = sim.s.land[at]!;
   const b = sim.plan.at[at];
-  if (b) return `${BUILDINGS[b.what].name}. ${status(sim, b).text}.`;
+  if (b) return `${BUILDINGS[b.what].name}. ${b.what === 'hall' && sim.s.callers.length > 0 ? 'Somebody’s at the door' : status(sim, b).text}.`;
   const name = TERRAINS[tile.t].name;
   if (tile.t === 'water') return `${name}. Not for sale.`;
   return tile.own ? `${name}. Yours, and empty.` : `${name}. Not in your lease: the deed is ${num(deedPrice(sim, at))} marks.`;

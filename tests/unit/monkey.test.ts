@@ -1,6 +1,6 @@
 /** Somebody who presses anything, sensible or not, in the office of somebody who knows what they're doing. */
 import { expect, it } from 'vitest';
-import { BUILDINGS, GOOD_IDS, GUILDS, LENDERS, TOWNS, type Bundle } from '../../src/data';
+import { BUILDINGS, GOOD_IDS, GUILDS, LENDERS, LIBERTIES, TOWNS, type Bundle } from '../../src/data';
 import { HEXES, alerts, dispatch, pay, type Action, type Sim, type TripPlan } from '../../src/sim';
 import { pack, unpack } from '../../src/sim/save';
 import { play } from '../../tools/sim/bot';
@@ -65,7 +65,11 @@ function idea(sim: Sim, rand: Rand): Action {
     () => ({ t: 'gift' }),
     () => ({ t: 'borrow', lender: one(rand, keys(LENDERS)), amount: qty * 20 }),
     () => ({ t: 'repay', id: loan, amount: qty * 10 }),
-    () => ({ t: 'answer', choice: on ? 0 : 1 }),
+    () => ({ t: 'answer', who: one(rand, s.callers)?.id ?? 'bear', choice: Math.floor(rand() * 5) - 1 }),
+    () => ({ t: 'answer', who: one(rand, s.callers)?.id ?? 'bear', choice: on ? 0 : 1 }),
+    () => ({ t: 'liberty', id: one(rand, keys(LIBERTIES)) }),
+    () => ({ t: 'hire', who: one(rand, s.candidates) ?? 'cook' }),
+    () => ({ t: 'dismiss', who: one(rand, s.household)?.id ?? 'cook' }),
     () => ({ t: 'rename', name: one(rand, ['', '   ', 'Mould', 'x'.repeat(200), '<b>&"']) }),
   ];
   return one(rand, ideas)();

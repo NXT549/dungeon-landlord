@@ -2,6 +2,7 @@
 import { B, BUILDINGS, GOODS, GOOD_LIST, TERRAINS, type BuildingId, type GoodId } from '../data';
 import { entries } from './core';
 import { spentOn, upkeepOf } from './build';
+import { times } from './force';
 import { percent, plural } from './format';
 import { priceOf } from './market';
 import { mood } from './people';
@@ -18,8 +19,9 @@ export const HEADINGS: Record<Heading, { name: string; kind: 'in' | 'out' | 'inv
   toll: { name: 'Market toll', kind: 'in', text: 'Your share of what the merchants sell.' },
   tariff: { name: 'Tariffs', kind: 'in', text: 'Your share of what visiting caravans trade.' },
   stalls: { name: 'Stalls', kind: 'in', text: 'Rent from the guilds.' },
-  rewards: { name: 'Your steward', kind: 'in', text: 'Small payments for doing as you were told.' },
+  rewards: { name: 'Your steward', kind: 'in', text: 'Small payments for doing as you were told, or as you said you would.' },
   wages: { name: 'Wages', kind: 'out', text: 'For everybody who worked that day.' },
+  hall: { name: 'The Hall', kind: 'out', text: 'For whoever has a seat at it.' },
   upkeep: { name: 'Upkeep', kind: 'out', text: 'Buildings cost this whether or not anybody turns up.' },
   goods: { name: 'Goods bought', kind: 'out', text: 'From merchants and visiting caravans.' },
   haulage: { name: 'Haulage', kind: 'out', text: 'Drivers, the mule, and guards.' },
@@ -29,6 +31,7 @@ export const HEADINGS: Record<Heading, { name: string; kind: 'in' | 'out' | 'inv
   building: { name: 'Building', kind: 'invest', text: 'Putting things up, improving them and mending them.' },
   land: { name: 'Land', kind: 'invest', text: 'Deeds and clearing.' },
   charters: { name: 'Charters and gifts', kind: 'invest', text: 'Money spent at court.' },
+  callers: { name: 'People at the door', kind: 'invest', text: 'What they gave you, less what you gave them.' },
   loans: { name: 'Loans', kind: 'invest', text: 'Money borrowed, less money paid back.' },
   accrued: { name: 'Interest added to loans', kind: 'invest', text: 'You owe this interest but haven’t handed it over yet, so it comes back in here.' },
 };
@@ -65,7 +68,7 @@ export function clears(sim: Sim, it: Building | BuildingId, lines?: Line[]): num
   for (const [g, n] of entries(r.makes)) add(`${GOODS[g].name}, made`, made * n * priceOf(sim, 'home', g));
   for (const [g, n] of entries(r.uses ?? {})) add(`${GOODS[g].name}, used`, -made * n * priceOf(sim, 'home', g));
   add(`Wages for ${plural(hands, 'hand')}`, -hands * sim.s.policy.wage);
-  add('Upkeep', -(b ? upkeepOf(b) : BUILDINGS[what].upkeep));
+  add('Upkeep', -(b ? upkeepOf(sim, b) : BUILDINGS[what].upkeep * times(sim, 'upkeep')));
   return sum;
 }
 

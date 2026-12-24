@@ -2,11 +2,11 @@
 import { game } from '../app/game';
 import { reducedMotion } from '../app/settings';
 import { setUi } from '../app/store';
-import { B, FOODS, GOODS, SEASONS, SEASON_TEXT } from '../data';
+import { B, EVENTS, FOODS, GOODS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
 import { Dial } from '../render/art/Dial';
 import {
-  HEADINGS, HEADING_IDS, arrivals, beds, dateOf, dayOf, foodDays, freeBeds, fuelDays, fuelNeed, grievance, hourOf, lower, mood, now, num, plural, profit,
-  spirits, yearOf, type Line, type Sim,
+  HEADINGS, HEADING_IDS, arrivals, beds, dateOf, dayOf, daysLeft, doingOf, foodDays, freeBeds, fuelDays, fuelNeed, grievance, hourOf, inDays, lower, mood, now, num, plural, portion,
+  profit, sentence, spirits, yearOf, type Line, type Sim,
 } from '../sim';
 import { Stat } from './bits';
 import { shift, togglePause } from './control';
@@ -16,8 +16,27 @@ import { Sum, Tip } from './Tip';
 
 const YEAR = B.DAYS * 4;
 
+/** Everything that's going on, how much longer for, and what it's doing. */
+const Going = ({ sim }: { sim: Sim }) => (
+  <>
+    {sim.s.events.map((h) => (
+      <p key={h.id}>
+        <b>{EVENTS[h.id].name}</b>
+        {h.town && ` at ${TOWNS[h.town].name}`}, for {plural(daysLeft(sim, h.until), 'more day')}. {sentence(doingOf(h))}
+      </p>
+    ))}
+    {sim.s.coming?.told && (
+      <p>
+        <b>{EVENTS[sim.s.coming.id].name}</b>, by the look of it, in {inDays(sim, sim.s.coming.at)}.
+      </p>
+    )}
+  </>
+);
+
 function When({ sim }: { sim: Sim }) {
-  const { tick } = sim.s;
+  const { tick, events } = sim.s;
+  // Whatever the whole kingdom's talking about is more use than the year.
+  const big = events.filter((h) => EVENTS[h.id].weight > 0).at(-1);
   const n = now(sim);
   const left = B.DAYS - dateOf(tick) + 1;
   return (
@@ -32,6 +51,7 @@ function When({ sim }: { sim: Sim }) {
           <p>
             There’s light enough to work from {B.DAWN[n]}:00 to {B.DAWN[n] + B.DAYLIGHT[n]}:00. {SEASONS[(n + 1) % 4]} is {plural(left, 'day')} away.
           </p>
+          <Going sim={sim} />
         </>
       )}
     >
@@ -40,7 +60,7 @@ function When({ sim }: { sim: Sim }) {
         <b>
           {SEASONS[n]} {dateOf(tick)}
         </b>
-        <small>{game.speed === 0 && !sim.s.over ? 'Paused' : `Year ${yearOf(tick)}`}</small>
+        <small>{game.speed === 0 && !sim.s.over ? 'Paused' : big ? EVENTS[big.id].name : `Year ${yearOf(tick)}`}</small>
       </span>
     </Tip>
   );
@@ -110,7 +130,7 @@ function Larder({ sim }: { sim: Sim }) {
           title="Food in the stores"
           lines={[...FOODS.map((g): Line => ({ text: GOODS[g].name, add: stock[g] })), { text: 'Grain, as gruel', add: stock.grain / B.GRUEL }]}
           total={plural(Math.floor(FOODS.reduce((n, g) => n + stock[g], 0) + stock.grain / B.GRUEL), 'supper')}
-          note={`${plural(settlers.length, 'settler')} eat one each, every evening. Lately you’ve made ${tenth(FOODS.reduce((n, g) => n + sim.s.pace[g].made, 0))} a day.`}
+          note={`${plural(settlers.length, 'settler')} get through ${tenth(settlers.length * portion(sim))} a night. Lately you’ve made ${tenth(FOODS.reduce((n, g) => n + sim.s.pace[g].made, 0))} a day.`}
         />
       )}
     >

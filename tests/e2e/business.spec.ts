@@ -88,8 +88,15 @@ test('gets a charter, keeps a promise, and pays back what it borrowed', async ({
   const charter = page.getByRole('dialog', { name: 'Village charter' });
   await expect(charter).toBeVisible();
   await shoot(page, 'charter-1280');
-  await charter.getByRole('button', { name: 'Very good' }).click();
-  expect((await state(page)).rank).toBe(1);
+  // A liberty comes with it, and it's one of three.
+  await charter.getByRole('button', { name: 'Claim a liberty' }).click();
+  const liberties = page.getByRole('dialog', { name: 'Claim a liberty' });
+  await expect(liberties.locator('.choice')).toHaveCount(3);
+  await shoot(page, 'liberty-1280');
+  await liberties.getByRole('button', { name: /^Estovers/ }).click();
+  await expect(liberties).toBeHidden();
+  await expect(page.locator('.rights li')).toHaveText(/Estovers/);
+  expect(await state(page)).toMatchObject({ rank: 1, liberties: ['estovers'] });
 
   // A letter, open already: signed, five short, made up at the market and sent.
   await partOf(page, 'Contracts');

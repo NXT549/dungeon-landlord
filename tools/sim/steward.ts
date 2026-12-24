@@ -3,11 +3,11 @@
  * and buys in what runs out. It never looks at a price or a policy, and it never plans. If its people starve beside a
  * full store, the list is giving bad advice, and the soak tests hold it to that.
  */
-import { BUILDINGS, CHARTERS, GOALS, GOODS, GOOD_LIST, type BuildingId, type GoodId } from '../../src/data';
+import { BUILDINGS, CHARTERS, GOALS, GOODS, GOOD_LIST, GREAT, LIBERTY_LIST, type BuildingId, type GoodId } from '../../src/data';
 import {
-  alerts, allowed, beds, canImprove, canPetition, dispatch, freeBeds, hasSquare, offers, signed, toward, vacancies, type Sim,
+  alerts, allowed, answers, beds, canHire, canImprove, canPetition, dispatch, freeBeds, greatWork, hasSquare, isGreat, offers, owed, signed, toward, vacancies, type Sim,
 } from '../../src/sim';
-import { bestFor, caravans, has, plot, put } from './bot';
+import { bestFor, caravans, has, monument, plot, put } from './bot';
 
 /** What each good on the list takes, from the ground up. */
 const CHAIN: Partial<Record<GoodId, readonly BuildingId[]>> = {
@@ -34,6 +34,12 @@ function raise(sim: Sim, what: BuildingId): void {
   put(sim, what, at, 0);
 }
 
+/** Whoever is standing nearest. */
+function hireAny(sim: Sim): void {
+  const who = sim.s.candidates.find((id) => canHire(sim, id).ok);
+  if (who) dispatch(sim, { t: 'hire', who });
+}
+
 /** Whatever's next on the list. */
 function list(sim: Sim): void {
   const next = GOALS[sim.s.goal]?.done;
@@ -43,11 +49,19 @@ function list(sim: Sim): void {
   else if ('stock' in next) dispatch(sim, { t: 'buy', good: next.stock, qty: 10 });
   else if ('rank' in next) {
     if (canPetition(sim).ok) dispatch(sim, { t: 'charter' });
+    // Once it's started, it's on the list until it's done.
+    else if (greatWork(sim) && !isGreat(sim) && monument(sim, GREAT, 0, Infinity)) return;
     // Nobody takes on more people when they've just been told they're losing money, or when there are enough already.
     else if (alerts(sim).some((a) => a.id === 'losing' || a.id === 'broke') || sim.s.settlers.length >= CHARTERS[next.rank]!.settlers) return;
     else if (beds(sim) < sim.s.settlers.length + 3) raise(sim, 'cottage');
     else if (vacancies(sim) === 0) raise(sim, TRADES.filter((what) => allowed(sim, what).ok && possible(sim, what)).sort((a, b) => has(sim, a) - has(sim, b))[0]!);
-  } else if ('count' in next && next.count === 'deeds') buyTowards(sim, 'cottage');
+  } else if ('great' in next) {
+    // Every hex is spoken for by now, more often than not.
+    if (!greatWork(sim) && GREAT.every((what) => plot(sim, what) === undefined)) buyTowards(sim, GREAT[0]!);
+    monument(sim, GREAT, 0, Infinity);
+  }
+  else if ('household' in next) hireAny(sim);
+  else if ('count' in next && next.count === 'deeds') buyTowards(sim, 'cottage');
   else if ('count' in next && next.count === 'improved') {
     const first = sim.s.buildings.find((b) => canImprove(sim, b).ok);
     if (first) dispatch(sim, { t: 'improve', id: first.id });
@@ -72,7 +86,14 @@ function remedies(sim: Sim): void {
 export function follow(sim: Sim): void {
   const { s, plan } = sim;
   if (s.over) return;
-  if (s.question) dispatch(sim, { t: 'answer', choice: 0 });
+  // Whatever's on the first button, if there's the money for it.
+  for (const c of [...s.callers]) {
+    const first = answers(sim, c).find((a) => a.can.ok);
+    if (first) dispatch(sim, { t: 'answer', who: c.id, choice: first.n });
+  }
+  const due = owed(sim);
+  if (due !== null) dispatch(sim, { t: 'liberty', id: LIBERTY_LIST.find((l) => l.rank === due)!.id });
+  if (taught(sim, 'seat') && s.coin > 300) hireAny(sim);
   list(sim);
   remedies(sim);
 

@@ -15,7 +15,7 @@ import { Movers } from '../render/board/Movers';
 import { BOARD, centre, hexFrom, wayTo } from '../render/board/geometry';
 import { chartOf } from '../render/board/Sea';
 import { NEXT, canPlace, clamp, colOf, dayOf, deedPrice, entries, fits, hexAt, now, recipeOf, rowOf, suits, toward, within, type Sim } from '../sim';
-import { act, pick } from './control';
+import { act, pick, showIn } from './control';
 import { useSize } from './hooks';
 import { BuildBar } from './BuildBar';
 import { Icon } from './Icon';
@@ -177,6 +177,7 @@ export function Board() {
     const b = sim.plan.at[at];
     // The sea is nobody's file.
     if (at < 0 || chartOf(view.letters).sea[at]) pick(null);
+    else if (b?.what === 'hall' && sim.s.callers.length > 0) showIn();
     else pick(b ? { k: 'building', id: b.id } : { k: 'hex', at });
   };
 

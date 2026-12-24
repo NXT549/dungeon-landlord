@@ -1,18 +1,20 @@
 /** Key presses, and how the game's news becomes notices and sounds. */
 import { game, type Speed } from '../app/game';
 import { anyModal, closeTopModal } from '../app/modals';
-import { goTo, notice, setUi, ui, type Picked } from '../app/store';
+import { goTo, notice, setUi, ui, type Picked, type Ui } from '../app/store';
 import { unlockAudio, wantAudio } from '../audio/context';
 import { configureMusic, setMood } from '../audio/music';
 import { configureSound, play } from '../audio/sfx';
-import { BUILDINGS, CHARTERS, EVENTS, LENDERS, PATRONS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
+import { BUILDINGS, CALLERS, CHARTERS, EVENTS, LENDERS, LIBERTIES, OFFICERS, PATRONS, SEASONS, SEASON_TEXT, TOWNS, type EventId } from '../data';
 import type { BadgeName } from '../render/art/Badge';
-import { lower, num, seasonOf, the, yearOf, type Action, type Result, type SimEvent } from '../sim';
+import { OFFICER_ART, PATRON_ART, STEWARD } from '../render/art/cast';
+import { callerAt, inDays, lower, num, seasonOf, sentence, spoken, the, titleOf, yearOf, type Action, type Result, type SimEvent } from '../sim';
+import { faceOf } from './bits';
 import { bundle } from './say';
 import { TABS } from './tabs';
 
 /** Things that make no noise of their own. */
-const CLICKS = new Set<Action['t']>(['hands', 'first', 'recipe', 'assign', 'order', 'policy', 'stall', 'stay', 'sign', 'decline', 'rename', 'answer']);
+const CLICKS = new Set<Action['t']>(['hands', 'first', 'recipe', 'assign', 'order', 'policy', 'stall', 'stay', 'sign', 'decline', 'rename', 'dismiss']);
 
 /** Runs an action and complains properly if it fails. */
 export function act(a: Action): Result {
@@ -88,15 +90,21 @@ function onClick(e: MouseEvent): void {
 // ---------------------------------------------------------------------------------------------
 
 const SEASON_BADGE: readonly BadgeName[] = ['sheep', 'sun', 'harvest', 'frost'];
-const EVENT_BADGE: Record<string, BadgeName> = {
+const EVENT_BADGE: Record<EventId, BadgeName> = {
   harvest: 'harvest', frost: 'frost', drought: 'sun', tax: 'war', plague: 'ill', quarantine: 'gate', embargo: 'gate', bandits: 'bandit',
-  murrain: 'sheep', fire: 'fire', wedding: 'ring', fair: 'tent', refugees: 'people', mourning: 'mood',
+  murrain: 'sheep', fire: 'fire', wedding: 'ring', fair: 'tent', mourning: 'mood',
+  talk: 'mood', almanac: 'letter', ballad: 'mood', barber: 'ill', bees: 'harvest', blue: 'trade', closedshop: 'trouble', drill: 'war', foulwater: 'ill',
+  ghost: 'house', goslow: 'tools', holiday: 'ring', horse: 'wagon', kingsroad: 'map', newwheat: 'harvest', philosophy: 'goal', pilgrims: 'people',
+  ram: 'sheep', sleepless: 'bed', smoke: 'fuel', thistles: 'harvest', undercount: 'accounts', windows: 'house',
 };
-export const eventBadge = (id: string): BadgeName => EVENT_BADGE[id] ?? 'letter';
+export const eventBadge = (id: EventId): BadgeName => EVENT_BADGE[id];
 
 /** An event's text with the names filled in. */
 export const eventText = (text: string, e: { town?: keyof typeof TOWNS; what?: keyof typeof BUILDINGS }): string =>
   text.replace('{town}', e.town ? TOWNS[e.town].name : 'A town').replace('{building}', e.what ? lower(BUILDINGS[e.what].name) : 'kitchen');
+
+/** Shows somebody in, or whoever ought to be seen first. */
+export const showIn = (caller: Ui['caller'] = null): void => setUi({ modal: 'caller', caller, said: null });
 
 /** How many people everybody knows the names of. */
 const VILLAGE = 20;
@@ -145,25 +153,66 @@ function tell(e: SimEvent): void {
       return play(e.robbed ? 'alarm' : 'coin');
     }
     case 'offer':
-      notice('news', 'letter', `A letter from ${the(PATRONS[e.patron].name)}`, 'There’s a contract in it.', 7, 'crown');
+      notice('news', PATRON_ART[e.patron], `A letter from ${the(PATRONS[e.patron].name)}`, 'There’s a contract in it.', 7, 'crown', { crown: 'contracts' });
       return play('arrive');
     case 'kept':
-      notice('good', 'medal', 'Contract filled', `${PATRONS[e.patron].name} paid ${num(Math.round(e.reward))} marks, and you’ve gained ${e.standing} standing.`, 7, 'crown');
+      notice('good', PATRON_ART[e.patron], 'Contract filled', `${PATRONS[e.patron].name} paid ${num(Math.round(e.reward))} marks, and you’ve gained ${e.standing} standing.`, 7, 'crown', { crown: 'contracts' });
       return play('goal');
     case 'broken':
-      notice('bad', 'letter', 'Contract broken', `${PATRONS[e.patron].name} has fined you ${num(Math.round(e.penalty))} marks and told people.`, 9, 'crown');
+      notice('bad', PATRON_ART[e.patron], 'Contract broken', `${PATRONS[e.patron].name} has fined you ${num(Math.round(e.penalty))} marks and told people.`, 9, 'crown', { crown: 'contracts' });
       return play('alarm');
     case 'event': {
       const def = EVENTS[e.id];
-      // Whoever wants an answer is shown in, and the clock stops while they talk.
       const text = eventText((e.saved && def.saved) || def.text, e);
       const lost = e.lost && Object.keys(e.lost).length > 0 ? ` With it went ${bundle(e.lost, (n) => num(Math.ceil(n)))}.` : '';
-      if (def.choices) setUi({ modal: 'question' });
-      else notice(e.saved || def.tone === 'good' ? 'good' : def.tone === 'bad' ? 'bad' : 'news', eventBadge(e.id), def.name, text + lost, 12, e.id === 'fire' ? 'build' : undefined);
+      // If somebody's come about it, they'll say so themselves.
+      if (!def.brings) notice(e.saved || def.tone === 'good' ? 'good' : def.tone === 'bad' ? 'bad' : 'news', eventBadge(e.id), def.name, text + lost, 12, e.id === 'fire' ? 'build' : undefined);
       return play(def.tone === 'good' ? 'arrive' : 'alarm');
     }
-    case 'eventOver':
-      return notice('news', eventBadge(e.id), `Over: ${lower(EVENTS[e.id].name)}`, '', 5);
+    case 'eventOver': {
+      // A good thing is missed soon enough without anybody saying so, and people have always just stopped talking about something.
+      const { name, tone, weight } = EVENTS[e.id];
+      return e.id === 'talk' || (tone === 'good' && weight === 0) ? undefined : notice('news', eventBadge(e.id), `Over: ${lower(name)}`, '', 5);
+    }
+    case 'omen':
+      notice('news', eventBadge(e.id), `${EVENTS[e.id].name}, by the look of it`, EVENTS[e.id].omen, 12, 'trade');
+      return play('arrive');
+    case 'caller': {
+      const { name, urgent } = CALLERS[e.id];
+      const c = callerAt(sim, e.id);
+      // Hardly anybody is worth stopping the clock for. The rest can wait outside, and say how long.
+      if (urgent) showIn(e.id);
+      else notice('news', faceOf(sim, e), `At the door: ${spoken(name, e)}`, c && `They’ll wait ${inDays(sim, c.until)}.`, 8, undefined, { modal: 'caller', caller: e.id, said: null });
+      return play(urgent ? 'alarm' : 'knock');
+    }
+    case 'answered': {
+      if (e.late) notice('news', faceOf(sim, e), 'They gave up waiting', [e.says, ...e.upshots.map((u) => `${u.text}.`)].join(' '), 9);
+      else setUi({ modal: 'caller', caller: null, said: e });
+      const bad = e.upshots.filter((u) => u.tone === 'bad').length;
+      const good = e.upshots.filter((u) => u.tone === 'good').length;
+      return play(good > bad ? 'coin' : bad > good ? 'lose' : 'click');
+    }
+    case 'liberty':
+      notice('good', 'key', `${LIBERTIES[e.id].name}: it’s yours`, sentence(LIBERTIES[e.id].effects), 7, 'crown', { crown: 'charters' });
+      return play('goal');
+    case 'seated':
+      return play('arrive');
+    case 'unseated': {
+      const { name, post } = OFFICERS[e.id];
+      if (e.unpaid) notice('bad', OFFICER_ART[e.id], `${name} has left`, `Nobody had been paid for days. You’ve no ${lower(post)}.`, 10, 'people', { people: 'hall' });
+      return play(e.unpaid ? 'lose' : 'click');
+    }
+    case 'friend': {
+      const { id, name, boon, thanks } = PATRONS[e.patron];
+      const to = { crown: 'contracts', patron: id } as const;
+      if (e.on) notice('good', PATRON_ART[id], `${name} thinks well of you`, `“${thanks}” ${sentence(boon)}`, 12, 'crown', to);
+      else notice('bad', PATRON_ART[id], `${name} has cooled towards you`, `That’s the end of this: ${lower(sentence(boon))}`, 9, 'crown', to);
+      return play(e.on ? 'goal' : 'lose');
+    }
+    case 'resolved':
+      if (e.kept) notice('good', STEWARD, `Resolution kept: ${lower(titleOf(e))}`, `I’ve crossed it off, twice. That’s ${num(e.marks)} marks and ${e.standing} standing.`, 9);
+      else notice('news', STEWARD, `Not kept: ${lower(titleOf(e))}`, 'I’ve torn the page out. It was only a resolution.', 9);
+      return play(e.kept ? 'goal' : 'click');
     case 'borrowed':
       return play('coin');
     case 'repaid':

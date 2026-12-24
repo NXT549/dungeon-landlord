@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test';
 import type { game } from '../../src/app/game';
 import type * as store from '../../src/app/store';
-import { GOALS } from '../../src/data';
+import { B, GOALS } from '../../src/data';
 import type { drawing } from '../../src/render/spare';
 import { join, pay, write, type GameState, type Sim } from '../../src/sim';
 import { pack } from '../../src/sim/save';
@@ -64,7 +64,7 @@ export function village(): Sim {
   days(sim, 14);
   // Whatever has happened since, this is what there is now. It's on a goal that no test finishes, so nobody's paid for one.
   const goal = GOALS.findIndex((g) => g.id === 'cloth');
-  Object.assign(sim.s, { events: [], coming: null, question: null, visit: null, goal, contracts: [{ ...write(sim, true), good: 'timber', qty: 45 }] });
+  Object.assign(sim.s, { events: [], coming: null, callers: [], later: [], nextCaller: sim.s.tick + 60 * B.HOURS, visit: null, goal, contracts: [{ ...write(sim, true), good: 'timber', qty: 45 }] });
   stock(sim, { bread: 60, fish: 40, timber: 40, firewood: 60, cloth: 40, wool: 30 });
   pay(sim, 'market', 2000 - sim.s.coin);
   sim.out.length = 0;
@@ -85,7 +85,7 @@ export const turnTo = (page: Page, name: string): Promise<void> => page.getByRol
 /** Every page, and the parts it's in. */
 export const PAGES = {
   Build: [],
-  People: ['Jobs', 'Settlers', 'Terms'],
+  People: ['Jobs', 'Settlers', 'Terms', 'The Hall'],
   Trade: ['Market', 'Towns', 'Stalls'],
   Crown: ['Contracts', 'Charters'],
   Accounts: ['Books', 'Charts', 'Loans'],

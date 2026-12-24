@@ -1,6 +1,7 @@
 /** Who works where, how fast, and what comes of it. */
 import { B, BUILDINGS, SEASONS, type BuildingId, type Bundle, type GoodId, type NearDef, type RecipeDef } from '../data';
-import { DUST, entries, now, open, put, space, take, tally, times } from './core';
+import { DUST, entries, now, open, put, space, take, tally } from './core';
+import { times } from './force';
 import { NEXT } from './hex';
 import type { Building, Line, Settler, Sim } from './types';
 
@@ -238,6 +239,7 @@ export function workHour(sim: Sim, b: Building): void {
 /** Evening: hands get better at it, and tools get worse. */
 export function wearOut(sim: Sim): void {
   const { s, plan } = sim;
+  const quick = times(sim, 'learning') / B.SKILL_DAYS;
   let working = 0;
   for (const p of s.settlers) {
     if (p.job === null || p.sick > 0) continue;
@@ -246,7 +248,7 @@ export function wearOut(sim: Sim): void {
       p.trade = what;
       p.skill = 0;
     }
-    p.skill = Math.min(1, p.skill + 1 / B.SKILL_DAYS);
+    p.skill = Math.min(1, p.skill + quick);
     if (BUILDINGS[what].recipes) working++;
   }
   s.wear += working / B.TOOL_DAYS;

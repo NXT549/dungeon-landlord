@@ -1,8 +1,8 @@
 /**
  * Seeded random numbers (mulberry32). Each stream has its own counter in the save, so a new face at the gate can
- * never change what bread costs in Cragfast.
+ * never change what bread costs in Cragfast. Add new ones at the end: a stream's place in the list is part of its seed.
  */
-export const STREAMS = ['land', 'people', 'market', 'events', 'offers', 'road'] as const;
+export const STREAMS = ['land', 'people', 'market', 'events', 'offers', 'road', 'callers', 'hall'] as const;
 export type Stream = (typeof STREAMS)[number];
 export type Streams = Record<Stream, number>;
 

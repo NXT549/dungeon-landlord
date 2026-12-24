@@ -1,29 +1,29 @@
 /** Portraits: drawn in code from a description, in a spare moment or else the first time they're asked for. */
 import { spareMoment } from '../spare';
-import { drawPerson, type PersonArt } from './people';
+import { drawSitter, type Sitter } from './people';
 
-const urls = new Map<PersonArt, string>();
+const urls = new Map<Sitter, string>();
 
 /** A URL for an <img>. */
-export function portraitUrl(art: PersonArt): string {
+export function portraitUrl(art: Sitter): string {
   let url = urls.get(art);
   if (!url) {
-    url = drawPerson(art).toDataURL();
+    url = drawSitter(art).toDataURL();
     urls.set(art, url);
   }
   return url;
 }
 
-const sittings = new Map<PersonArt, Promise<void>>();
+const sittings = new Map<Sitter, Promise<void>>();
 let last = Promise.resolve();
 
 /** Draws a portrait ahead of time, after any others in the queue, so that no page has to wait for its people. */
-export function sitFor(art: PersonArt): Promise<void> {
+export function sitFor(art: Sitter): Promise<void> {
   let sitting = sittings.get(art);
   if (!sitting) {
     sitting = last = last.then(spareMoment).then(async () => {
       if (urls.has(art)) return;
-      const blob = await new Promise<Blob | null>((done) => drawPerson(art).toBlob(done));
+      const blob = await new Promise<Blob | null>((done) => drawSitter(art).toBlob(done));
       if (blob && !urls.has(art)) urls.set(art, URL.createObjectURL(blob));
     });
     sittings.set(art, sitting);

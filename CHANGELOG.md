@@ -10,6 +10,17 @@ A new game, Freehold, took the place of Dungeon Landlord on 2026-12-23. Entries 
 left alone but don't carry over.
 
 ### Added
+- People come to the Hall wanting an answer: forty-four of them, from the last landlord, who's back for his boots, to a bear. They wait
+  outside and never interrupt, apart from the King's collector and news of plague. Each answer says what it costs and what comes of
+  it. (2026-12-24)
+- A liberty with each of the first three charters: one of three, for good. (2026-12-24)
+- Seats at the Hall, one more with each charter, and twelve people who'd like one. Three come looking each season. (2026-12-24)
+- Patrons remember. Keep somebody's contracts and they'll do you favours; their rival takes it personally. (2026-12-24)
+- Great works: a minster, a guildhall or a lighthouse, in three stages. An island has room for one, and the King won't sign the Royal
+  Charter without it. (2026-12-24)
+- Three days' notice of whatever's coming, and more with a tavern. (2026-12-24)
+- New Year resolutions: three to choose from, and something for keeping one. (2026-12-24)
+- Faces for everybody who comes, and for everybody at court. (2026-12-24)
 - The whole simulation, without a screen yet: an island from a seed, settlers with purses and moods, 21 buildings, 12
   goods, five markets on one supply-and-demand engine, caravans both ways, loans, contracts, charters, seasons, 12 kinds
   of trouble and luck, and saves that survive being damaged. (2026-12-22)
@@ -42,6 +53,9 @@ left alone but don't carry over.
   save code to send to somebody. It used to carry on from half-way through an hour, and save that. (2026-12-24)
 
 ### Changed
+- Saves are at version 2. Older ones open as they were, with whoever was waiting for an answer at the door. (2026-12-24)
+- Tooltips name everything that's changing a figure: the news, your rights, whoever's at the Hall, and friends at court. (2026-12-24)
+- When something won't fit in your stores however long you save up for it, the button says so. (2026-12-24)
 - There's far less on the screen at once. (2026-12-23)
   - The map shows the one message that matters most, and a number for how many more there are.
   - Lists show a picture, a name and one figure or two. Press a line and the rest opens under it.
@@ -55,6 +69,8 @@ left alone but don't carry over.
   hasn't been built on Windows yet. (2026-12-23)
 
 ### Fixed
+- A question that opened by itself had its first answer under the keyboard, so somebody reaching for Space to stop the clock could pay
+  a war tax. (2026-12-24)
 - Turning a page could take seconds, and about twenty of them for one player with a touch screen, because the browser drew
   the whole island again, shape by shape, each time it came back into view. The island and the bigger pictures are now
   printed once and kept. In Safari's engine, at a phone's size, the map comes back in 0.2 s where it took up to 2.8.

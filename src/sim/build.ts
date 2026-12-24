@@ -1,38 +1,60 @@
 /** Putting things up, making them better, mending them, pulling them down, and buying the ground they stand on. */
-import { B, BUILDINGS, CHARTERS, TERRAINS, type BuildingId, type Bundle } from '../data';
-import { DUST, OK, afford, entries, no, pay, put, refresh, take, tally } from './core';
+import { B, BUILDINGS, CHARTERS, CLAUSES, TERRAINS, type BuildingId, type Price, type StageDef } from '../data';
+import { DUST, OK, afford, entries, no, pay, put, refresh, spill, take, tally } from './core';
+import { times } from './force';
 import { an, listed, lower, upper } from './format';
 import { NEXT, flood } from './hex';
 import { house } from './homes';
-import type { Building, Result, Sim } from './types';
+import type { Building, Line, Result, Sim } from './types';
 import { places, shareOut } from './work';
 
-export interface Price {
-  marks: number;
-  goods: Bundle;
-}
-
-const share = (what: BuildingId, by: number): Price => ({
-  marks: Math.round(BUILDINGS[what].marks * by),
-  goods: Object.fromEntries(entries(BUILDINGS[what].goods).map(([g, n]) => [g, Math.ceil(n * by)])),
+/** So much of a price. Marks can be argued down. Stone can't. */
+const share = (sim: Sim, { marks, goods }: Price, by: number): Price => ({
+  marks: Math.round(marks * by * times(sim, 'building')),
+  goods: Object.fromEntries(entries(goods).map(([g, n]) => [g, Math.ceil(n * by)])),
 });
 
-export const priceToBuild = (what: BuildingId): Price => share(what, 1);
-export const priceToImprove = (what: BuildingId): Price => share(what, B.IMPROVE_COST);
-export const priceToMend = (what: BuildingId): Price => share(what, B.REPAIR);
-/** What pulling it down brings back. A site that never opened gives back everything. */
+/** What's left to do to a great work, or nothing if it isn't one or there isn't anything. */
+export const stageOf = (b: Pick<Building, 'what' | 'level'>): StageDef | undefined => (b.level > 0 ? BUILDINGS[b.what].stages?.[b.level - 1] : undefined);
+
+export const priceToBuild = (sim: Sim, what: BuildingId): Price => share(sim, BUILDINGS[what], 1);
+export function priceToImprove(sim: Sim, b: Pick<Building, 'what' | 'level'>): Price {
+  const stage = stageOf(b);
+  return stage ? share(sim, stage, 1) : share(sim, BUILDINGS[b.what], B.IMPROVE_COST);
+}
+export const priceToMend = (sim: Sim, what: BuildingId): Price => share(sim, BUILDINGS[what], B.REPAIR);
+/** What pulling it down brings back. A site that never opened gives back everything that was paid for it. */
 export function salvage(b: Building): Price {
-  if (b.level === 0) return priceToBuild(b.what);
   const { marks, goods } = BUILDINGS[b.what];
+  if (b.level === 0) return { marks: b.paid ?? marks, goods };
   return { marks: Math.round(marks * B.SALVAGE_MARKS), goods: Object.fromEntries(entries(goods).map(([g, n]) => [g, Math.floor(n * B.SALVAGE)])) };
 }
 
-/** What it has cost so far, improvements included. */
-export const spentOn = (b: Building): number => BUILDINGS[b.what].marks * (1 + B.IMPROVE_COST * Math.max(0, b.level - 1));
+/** What it has cost so far at the usual price, improvements included. */
+export function spentOn(b: Building): number {
+  const { marks, stages } = BUILDINGS[b.what];
+  const better = Math.max(0, b.level - 1);
+  return stages ? stages.slice(0, better).reduce((n, x) => n + x.marks, marks) : marks * (1 + B.IMPROVE_COST * better);
+}
 /** Crew-days in whatever is being done to it. `todo` counts down from this. */
-export const jobOf = (b: Building): number => BUILDINGS[b.what].crew * (b.hurt ? B.REPAIR : b.level > 0 ? B.IMPROVE_CREW : 1);
+export function jobOf(b: Building): number {
+  const { crew } = BUILDINGS[b.what];
+  return b.hurt ? crew * B.REPAIR : (stageOf(b)?.crew ?? crew * (b.level > 0 ? B.IMPROVE_CREW : 1));
+}
 /** Marks a day just for standing there. */
-export const upkeepOf = (b: Building): number => (b.level === 0 ? 0 : BUILDINGS[b.what].upkeep * (1 + B.IMPROVE_UPKEEP * (b.level - 1)));
+export function upkeepOf(sim: Sim, b: Building, lines?: Line[]): number {
+  const { upkeep, stages } = BUILDINGS[b.what];
+  // Nobody dusts a great work until it's finished.
+  if (b.level === 0 || (stages && stageOf(b))) return 0;
+  const each = upkeep * (stages ? 1 : 1 + B.IMPROVE_UPKEEP * (b.level - 1));
+  lines?.push({ text: BUILDINGS[b.what].name, base: each });
+  return each * times(sim, 'upkeep', lines);
+}
+/** Crew-days a site gets through in a day: one for the crew, one for each of your people helping, and more if somebody's watching. */
+export const crewPace = (sim: Sim, b: Building): number =>
+  (1 + sim.s.settlers.filter((p) => p.site === b.id && p.sick === 0).length) * times(sim, 'crews');
+/** The great work, begun or finished. An island only has the one. */
+export const greatWork = (sim: Sim): Building | undefined => sim.s.buildings.find((b) => BUILDINGS[b.what].stages);
 
 function spend(sim: Sim, { marks, goods }: Price): void {
   pay(sim, 'building', -marks);
@@ -45,6 +67,9 @@ export function allowed(sim: Sim, what: BuildingId): Result {
   if (what === 'hall') return no('One Hall is plenty.');
   if (def.rank > sim.s.rank) return no(`That takes a ${lower(CHARTERS[def.rank]!.name)}.`);
   if (def.single && sim.s.buildings.some((b) => b.what === what)) return no(`You already have a ${lower(def.name)}.`);
+  if (def.stages && greatWork(sim)) return no('One great work is as many as an island can stand.');
+  const clause = sim.s.clauses.find((id) => CLAUSES[id].bans?.includes(what));
+  if (clause) return no(`The lease doesn’t allow it. That’ll be ${lower(CLAUSES[clause].name)}.`);
   return OK;
 }
 
@@ -71,7 +96,7 @@ export function fits(sim: Sim, what: BuildingId, at: number): Result {
 
 export function canPlace(sim: Sim, what: BuildingId, at: number): Result {
   for (const test of [allowed(sim, what), fits(sim, what, at)]) if (!test.ok) return test;
-  const { marks, goods } = priceToBuild(what);
+  const { marks, goods } = priceToBuild(sim, what);
   return afford(sim, marks, goods);
 }
 
@@ -79,8 +104,10 @@ export function canPlace(sim: Sim, what: BuildingId, at: number): Result {
 export function place(sim: Sim, what: BuildingId, at: number): Result {
   const can = canPlace(sim, what, at);
   if (!can.ok) return can;
-  spend(sim, priceToBuild(what));
-  raise(sim, what, at, BUILDINGS[what].crew);
+  const price = priceToBuild(sim, what);
+  spend(sim, price);
+  const b = raise(sim, what, at, BUILDINGS[what].crew);
+  if (price.marks !== BUILDINGS[what].marks) b.paid = price.marks;
   tally(sim, 'placed');
   sim.out.push({ t: 'placed', what });
   shareOut(sim);
@@ -100,19 +127,19 @@ export function raise(sim: Sim, what: BuildingId, at: number, todo: number): Bui
 
 export function canImprove(sim: Sim, b: Building): Result {
   const def = BUILDINGS[b.what];
-  if (!def.improves) return no('There’s nothing to improve on.');
-  if (b.level >= B.LEVELS) return no('It doesn’t get any better than this.');
+  if (!def.improves && !def.stages) return no('There’s nothing to improve on.');
+  if (def.stages ? b.level > 0 && !stageOf(b) : b.level >= B.LEVELS) return no('It doesn’t get any better than this.');
   if (b.hurt) return no('Mend it first.');
   if (b.todo > 0) return no('There’s a crew in there already.');
   if (b.level > sim.s.rank) return no(`That takes a ${lower(CHARTERS[b.level]!.name)}.`);
-  const { marks, goods } = priceToImprove(b.what);
+  const { marks, goods } = priceToImprove(sim, b);
   return afford(sim, marks, goods);
 }
 
 export function improve(sim: Sim, b: Building): Result {
   const can = canImprove(sim, b);
   if (!can.ok) return can;
-  spend(sim, priceToImprove(b.what));
+  spend(sim, priceToImprove(sim, b));
   b.todo = jobOf(b);
   sim.out.push({ t: 'placed', what: b.what });
   shareOut(sim);
@@ -122,14 +149,14 @@ export function improve(sim: Sim, b: Building): Result {
 export function canMend(sim: Sim, b: Building): Result {
   if (!b.hurt) return no('There’s nothing wrong with it.');
   if (b.todo > 0) return no('They’re on it.');
-  const { marks, goods } = priceToMend(b.what);
+  const { marks, goods } = priceToMend(sim, b.what);
   return afford(sim, marks, goods);
 }
 
 export function mend(sim: Sim, b: Building): Result {
   const can = canMend(sim, b);
   if (!can.ok) return can;
-  spend(sim, priceToMend(b.what));
+  spend(sim, priceToMend(sim, b.what));
   b.todo = jobOf(b);
   shareOut(sim);
   return OK;
@@ -143,7 +170,7 @@ export function demolish(sim: Sim, b: Building): Result {
   refresh(sim);
   pay(sim, 'building', marks);
   for (const [g, n] of entries(goods)) put(sim, g, n);
-  for (const g of Object.keys(sim.s.stock) as (keyof typeof sim.s.stock)[]) sim.s.stock[g] = Math.min(sim.s.stock[g], sim.plan.room);
+  spill(sim);
   house(sim);
   shareOut(sim);
   return OK;
@@ -153,8 +180,7 @@ export function demolish(sim: Sim, b: Building): Result {
 export function buildHour(sim: Sim, daylight: number): void {
   for (const b of [...sim.s.buildings]) {
     if (b.todo <= 0) continue;
-    const helpers = sim.s.settlers.filter((p) => p.site === b.id && p.sick === 0).length;
-    b.todo -= (1 + helpers) / daylight;
+    b.todo -= crewPace(sim, b) / daylight;
     if (b.todo <= DUST) finish(sim, b);
   }
 }
@@ -167,6 +193,7 @@ function finish(sim: Sim, b: Building): void {
   } else {
     const full = b.level === 0 || b.want >= places(b);
     b.level++;
+    delete b.paid;
     if (full) b.want = places(b);
     tally(sim, b.level > 1 ? 'improved' : `built.${b.what}`);
     sim.out.push({ t: 'built', what: b.what, level: b.level });

@@ -1,8 +1,10 @@
 /** Your steward's list: one thing at a time, and a small payment for each. */
 import { GOALS, type Condition, type GoalDef } from '../data';
+import { greatWork } from './build';
 import { count, open, pay, seasonNo } from './core';
 import { charterFee } from './crown';
 import { num } from './format';
+import { freeSeats, seated } from './household';
 import type { Sim } from './types';
 
 /** How far along something is: so many out of so many. */
@@ -14,7 +16,13 @@ export function progress(sim: Sim, c: Condition): [number, number] {
   if ('stock' in c) return [s.stock[c.stock], c.n];
   if ('count' in c) return [count(sim, c.count), c.n];
   if ('rank' in c) return [s.rank, c.rank];
-  return [seasonNo(s.tick), c.season];
+  if ('season' in c) return [seasonNo(s.tick), c.season];
+  if ('liberties' in c) return [s.liberties.length, c.liberties];
+  if ('household' in c) return [s.household.length, c.household];
+  if ('officer' in c) return [Number(seated(sim, c.officer)), 1];
+  if ('seat' in c) return [freeSeats(sim), 1];
+  if ('great' in c) return [greatWork(sim)?.level ?? 0, c.great];
+  return [Number(!met(sim, c.not)), 1];
 }
 
 export const met = (sim: Sim, c: Condition): boolean => {

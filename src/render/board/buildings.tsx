@@ -6,6 +6,7 @@ import { C } from '../art/palette';
 import { flecks, scallop } from '../art/strokes';
 import { still } from '../still';
 import { Bakery, Brewhouse, Farm, Fishery, HUB_OF_MILL, Mill, Sails } from './food';
+import { Guildhall, Lighthouse, Minster } from './great';
 import { Chapel, Cottage, Hall, Tavern, Townhouse, Well, type WorksProps } from './homes';
 import { At, Blocks, Crate, Ladder, Logs, Sack } from './parts';
 import { Shade } from './pieces';
@@ -34,6 +35,9 @@ const WORKS: Record<BuildingId, FunctionComponent<WorksProps>> = {
   market: Market,
   yard: Yard,
   counting: Counting,
+  minster: Minster,
+  guildhall: Guildhall,
+  lighthouse: Lighthouse,
 };
 
 /** Where smoke comes from while there's somebody in, from the doorstep. */

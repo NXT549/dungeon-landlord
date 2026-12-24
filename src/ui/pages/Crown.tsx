@@ -1,17 +1,19 @@
 /** Letters from people who matter, what you've promised them, and what the Crown will let you be. */
 import type { ComponentChildren } from 'preact';
 import { setUi, ui } from '../../app/store';
-import { B, CHARTERS, GOODS, LEASES, PATRONS } from '../../data';
+import { B, BUILDINGS, CHARTERS, GOODS, LEASES, LIBERTIES, PATRONS, PATRON_LIST, type PatronDef } from '../../data';
+import { Badge } from '../../render/art/Badge';
 import { PATRON_ART } from '../../render/art/cast';
 import { CharterPicture } from '../../render/charters';
 import {
-  an, buyCost, canGive, canPetition, charterFee, daysLeft, dues, giftPrice, inDays, letter, listed, lower, netWorth, num, offers, plural, saleValue, seasonNo, signed, space, the,
+  an, buyCost, canGive, canPetition, charterFee, daysLeft, dues, friendly, giftPrice, greatWork, inDays, isGreat, letter, listed, lower, netWorth, num, offers, owed, plural,
+  saleValue, seasonNo, sentence, signed, space, stageOf, the,
   type Contract, type Line, type Sim,
 } from '../../sim';
 import { Away, Bust, Fact, Fold, Marks, Meter, Part, Press, Seg } from '../bits';
 import { act } from '../control';
 import { Icon } from '../Icon';
-import { cents, marks, whole } from '../say';
+import { cents, marks, tenth, whole } from '../say';
 import { Sum, Tip } from '../Tip';
 
 const LAST = CHARTERS.length - 1;
@@ -33,6 +35,9 @@ function chances(sim: Sim, c: Contract): string {
   return `${on}, and at this rate you’d have the lot in ${plural(Math.ceil((c.qty - have) / spare), 'day')}.`;
 }
 
+/** Who else will hear about it. */
+const gossip = ({ rival }: PatronDef): string => (rival ? ` ${PATRONS[rival].name} won’t like it.` : '');
+
 /** One that's waiting for an answer. */
 function Offer({ sim, c }: { sim: Sim; c: Contract }) {
   const name = lower(GOODS[c.good].name);
@@ -53,7 +58,10 @@ function Offer({ sim, c }: { sim: Sim; c: Contract }) {
           +{num(c.standing)}
         </Fact>
       </dl>
-      <p class="soft">{chances(sim, c)}</p>
+      <p class="soft">
+        {chances(sim, c)}
+        {gossip(PATRONS[c.patron])}
+      </p>
       <div class="buttons">
         <button type="button" class="btn btn-main" onClick={() => act({ t: 'sign', id: c.id })}>
           Sign it
@@ -123,7 +131,8 @@ function Contracts({ sim }: { sim: Sim }) {
           );
         })}
       </ul>
-      <Favour sim={sim} />
+      <Standing sim={sim} />
+      <Patrons sim={sim} />
     </>
   );
 }
@@ -132,11 +141,11 @@ function Contracts({ sim }: { sim: Sim }) {
 // What the Crown thinks of you
 // ---------------------------------------------------------------------------------------------
 
-function Favour({ sim }: { sim: Sim }) {
+function Standing({ sim }: { sim: Sim }) {
   const { standing, rank, coin } = sim.s;
   const next = CHARTERS[rank + 1];
   const lines: Line[] = [];
-  const owed = dues(sim, lines);
+  const bill = dues(sim, lines);
   const price = giftPrice(sim);
   const left = Math.ceil(((seasonNo(sim.s.tick) + 1) * B.DAYS * B.HOURS - sim.s.tick) / B.HOURS);
   return (
@@ -153,7 +162,7 @@ function Favour({ sim }: { sim: Sim }) {
       {rank < LAST && (
         <p>
           The Crown takes{' '}
-          <Tip tip={() => <Sum title="Dues at the end of the season" lines={lines} total={marks(owed)} note="They take it whether it’s there or not. If it isn’t, you’re overdrawn, and they notice." />}>{marks(owed)} in dues</Tip> in{' '}
+          <Tip tip={() => <Sum title="Dues at the end of the season" lines={lines} total={marks(bill)} note="They take it whether it’s there or not. If it isn’t, you’re overdrawn, and they notice." />}>{marks(bill)} in dues</Tip> in{' '}
           {plural(left, 'day')}.
         </p>
       )}
@@ -166,6 +175,49 @@ function Favour({ sim }: { sim: Sim }) {
     </Part>
   );
 }
+
+/** What a patron thinks of you, in a word or two. */
+const regard = (n: number): string => (n >= B.FAVOUR.friend ? 'Thinks well of you' : n >= 3 ? 'Warming to you' : n >= 1 ? 'Knows your name' : 'Doesn’t care for you');
+
+/** The five who write, and what each of them does for a friend. */
+const Patrons = ({ sim }: { sim: Sim }) => {
+  const friends = PATRON_LIST.filter((p) => friendly(sim, p.id));
+  const { FAVOUR } = B;
+  return (
+    <Part title="Patrons">
+      <p>
+        {friends.length === 0 ? 'Nobody at court would call you a friend yet.' : `${listed(friends.map((p) => p.name))} ${friends.length === 1 ? 'thinks' : 'think'} well of you.`} Keep somebody’s contracts and they’ll do you{' '}
+        <Tip tip={`Favour runs from 0 to ${FAVOUR.most}. A contract kept is worth ${FAVOUR.kept}, and costs you ${FAVOUR.rival} with their rival. Breaking one costs ${FAVOUR.broken}. They forget ${tenth(FAVOUR.fade * 4)} a year, and write more often to people they like. From ${FAVOUR.friend} up, they’re a friend.`}>favours</Tip>.
+      </p>
+      <ul class="list">
+        {PATRON_LIST.map((p) => {
+          const n = sim.s.favour[p.id];
+          return (
+            <Fold
+              key={p.id}
+              open={ui.patron === p.id}
+              flip={() => setUi({ patron: ui.patron === p.id ? null : p.id })}
+              picture={<Bust art={PATRON_ART[p.id]} size={44} />}
+              name={p.name}
+              under={regard(n)}
+              end={<Meter value={n} max={FAVOUR.most} label={`Favour with ${the(p.name)}`} />}
+            >
+              <p>
+                {friendly(sim, p.id) ? `“${p.thanks}”` : `${tenth(n)} out of ${FAVOUR.most}. From ${FAVOUR.friend}, you’d have a friend.`}
+                {p.rival && ` Whatever you do for them, ${the(PATRONS[p.rival].name)} takes personally.`}
+              </p>
+              <dl class="facts">
+                <Fact name={friendly(sim, p.id) ? 'Does for you' : 'Does for a friend'} long>
+                  {sentence(p.boon)}
+                </Fact>
+              </dl>
+            </Fold>
+          );
+        })}
+      </ul>
+    </Part>
+  );
+};
 
 // ---------------------------------------------------------------------------------------------
 // Charters
@@ -181,6 +233,13 @@ const Need = ({ ok, children, has }: { ok: boolean; children: ComponentChildren;
     </small>
   </li>
 );
+
+/** How the great work's coming on, in a few words. */
+function monument(sim: Sim): string {
+  const b = greatWork(sim);
+  if (!b) return 'You haven’t begun one';
+  return `Your ${lower(BUILDINGS[b.what].name)} is ${b.level > 0 && !stageOf(b) ? 'finished' : 'going up'}`;
+}
 
 /** The next one: what it takes, what it's for, and who to make the cheque out to. */
 function Next({ sim }: { sim: Sim }) {
@@ -202,6 +261,11 @@ function Next({ sim }: { sim: Sim }) {
             {num(c.standing)} standing
           </Need>
         )}
+        {c.great && (
+          <Need ok={isGreat(sim)} has={monument(sim)}>
+            A great work
+          </Need>
+        )}
         <Need ok={coin >= fee} has={`You have ${whole(coin)}`}>
           {marks(fee)}
         </Need>
@@ -214,6 +278,33 @@ function Next({ sim }: { sim: Sim }) {
     </section>
   );
 }
+
+/** The rights you've claimed, and the one you haven't got round to. */
+const Liberties = ({ sim }: { sim: Sim }) => {
+  const due = owed(sim);
+  const { liberties } = sim.s;
+  if (due === null && liberties.length === 0) return null;
+  return (
+    <Part title="Liberties">
+      <ul class="list rights">
+        {liberties.map((id) => (
+          <li key={id}>
+            <Badge name="key" size={26} />
+            <Tip tip={`${LIBERTIES[id].text} It came with the ${lower(CHARTERS[LIBERTIES[id].rank]!.name)}.`}>
+              <b>{LIBERTIES[id].name}</b>
+              <small>{sentence(LIBERTIES[id].effects)}</small>
+            </Tip>
+          </li>
+        ))}
+      </ul>
+      {due !== null && (
+        <Press main can go={() => setUi({ modal: 'liberty' })}>
+          Claim one with your {lower(CHARTERS[due]!.name)}
+        </Press>
+      )}
+    </Part>
+  );
+};
 
 function Charters({ sim }: { sim: Sim }) {
   const { rank, won } = sim.s;
@@ -242,6 +333,7 @@ function Charters({ sim }: { sim: Sim }) {
           )}
         </Away>
       )}
+      <Liberties sim={sim} />
       <Part title="Merchant Prince">
         <p>
           {won?.how === 'prince' ? 'You are one. ' : `The other way to win is to be worth ${marks(B.PRINCE)}, when it stops mattering who owns the island. `}
@@ -264,7 +356,7 @@ export function Crown({ sim }: { sim: Sim }) {
         label="Show"
         options={[
           { id: 'contracts', name: 'Contracts', dot: ui.crown !== 'contracts' && signed(sim).some((c) => daysLeft(sim, c.until) <= 5) },
-          { id: 'charters', name: 'Charters', dot: ui.crown !== 'charters' && canPetition(sim).ok },
+          { id: 'charters', name: 'Charters', dot: ui.crown !== 'charters' && (canPetition(sim).ok || owed(sim) !== null) },
         ]}
         value={ui.crown}
         set={(crown) => setUi({ crown })}

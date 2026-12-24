@@ -3,7 +3,7 @@
  * there, say. Each field has already passed its own check, so this is about whether they agree. Anything that can be put right
  * without guessing is. Two things with the same number can't be, and are left for `clash` to find.
  */
-import { B, BUILDINGS, EVENTS, GOALS } from '../../data';
+import { B, BUILDINGS, GOALS, LIBERTIES } from '../../data';
 import { DUST, clamp } from '../core';
 import type { GameState } from '../types';
 
@@ -49,5 +49,13 @@ export function mend(s: GameState): void {
   for (const o of Object.values(s.orders)) o.keep = Math.min(Math.floor(o.keep), B.KEEP_MOST);
 
   s.goal = Math.min(s.goal, GOALS.length);
-  if (s.question && !EVENTS[s.question.id].choices) s.question = null;
+
+  // One of each, and only one liberty to a charter. The first is kept.
+  const once = <T>(list: T[], key: (x: T) => unknown): T[] => list.filter((x, i) => list.findIndex((y) => key(y) === key(x)) === i);
+  s.liberties = once(s.liberties, (id) => LIBERTIES[id].rank);
+  s.household = once(s.household, (o) => o.id);
+  s.candidates = once(s.candidates, (id) => id).filter((id) => !s.household.some((o) => o.id === id));
+  s.callers = once(s.callers, (c) => c.id);
+  s.clauses = once(s.clauses, (id) => id);
+  s.events = once(s.events, (h) => h.id);
 }

@@ -49,7 +49,7 @@ describe('what comes up', () => {
 
   it('happens on the day, and stops when it says', () => {
     const sim = game();
-    sim.s.coming = { id: 'wedding', at: sim.s.tick + 10 };
+    sim.s.coming = { id: 'wedding', at: sim.s.tick + 10, told: true };
     step(sim, 9);
     expect(sim.s.events).toHaveLength(0);
     step(sim);
@@ -170,31 +170,54 @@ describe('what it does', () => {
   });
 });
 
-describe('somebody at the gate', () => {
-  it('brings five people, beds or no beds', () => {
+describe('what’s coming', () => {
+  /** A game with this on its way in ten days, run until somebody has heard. */
+  const heard = (id: EventId, change?: (sim: Sim) => void): number => {
     const sim = game();
-    happen(sim, 'refugees');
-    ok(sim, { t: 'answer', choice: 0 });
-    expect(sim.s.settlers).toHaveLength(13);
-    expect(sim.s.standing).toBe(B.STANDING + EVENTS.refugees.choices![0].then!.standing!);
-    expect(said(sim, 'homeless')).toMatch(/5 settlers have nowhere to live/);
+    change?.(sim);
+    const at = sim.s.tick + hours(10);
+    sim.s.coming = { id, at, told: false };
+    while (sim.s.coming && !sim.s.coming.told) {
+      sim.s.tick++;
+      news(sim);
+    }
+    expect(sim.out.filter((e) => e.t === 'omen')).toEqual([{ t: 'omen', id }]);
+    return (at - sim.s.tick) / B.HOURS;
+  };
+
+  it('is heard of beforehand, and sooner by anybody who listens', () => {
+    expect(heard('frost')).toBe(B.NOTICE);
+    const tavern = (sim: Sim): void => {
+      built(sim, 'tavern').first = true;
+      shareOut(sim);
+    };
+    expect(heard('frost', tavern)).toBe(B.NOTICE + 3);
+    expect(heard('frost', (sim) => void (sim.s.heirloom = 'lantern'))).toBe(B.NOTICE + 3);
   });
 
-  it('or goes away, and people mind', () => {
+  it('is on the steward’s list, and says what it might be', () => {
     const sim = game();
-    const mood = sim.s.settlers.map((p) => p.mood);
-    happen(sim, 'refugees');
-    expect(said(sim, 'question')).toMatch(/waiting for an answer: 3 days left/);
-    ok(sim, { t: 'answer', choice: 1 });
-    expect(sim.s.settlers.map((p) => p.mood)).toEqual(mood.map((m) => m + EVENTS.refugees.choices![1].then!.mood!));
+    sim.s.coming = { id: 'bandits', at: sim.s.tick + hours(3), told: false };
+    expect(said(sim, 'omen')).toBe('');
+    news(sim);
+    expect(said(sim, 'omen')).toContain('3 days');
+    step(sim, hours(3));
+    expect(said(sim, 'omen')).toBe('');
+    expect(sim.s.events.map((e) => e.id)).toContain('bandits');
   });
 
-  it('closes the gates for as long as the plague lasts, however late the answer', () => {
+  it('has something to say for itself before it comes, whatever it is', () => {
+    for (const e of EVENT_LIST.filter((x) => x.weight > 0)) expect(e.omen, e.id).toMatch(/^[^{}]+[.?!”]$/);
+  });
+});
+
+describe('the plague', () => {
+  it('closes the gates for as long as it lasts, however late the answer', () => {
     const sim = game();
     happen(sim, 'plague');
     expect(sim.s.settlers.filter((p) => p.sick > 0)).toHaveLength(Math.ceil(8 * B.PLAGUE.start));
     sim.s.tick += 30;
-    ok(sim, { t: 'answer', choice: 0 });
+    ok(sim, { t: 'answer', who: 'plague', choice: 0 });
     const [plague, gates] = sim.s.events;
     expect(gates).toEqual({ id: 'quarantine', until: plague!.until });
     built(sim, 'cottage');
@@ -337,7 +360,7 @@ it('nobody can order something that isn’t there', () => {
     { t: 'improve', id: 999 }, { t: 'mend', id: 999 }, { t: 'demolish', id: 999 }, { t: 'hands', id: 999, want: 2 }, { t: 'first', id: 999, on: true },
     { t: 'recipe', id: 999, recipe: 1 }, { t: 'assign', who: 999, job: null }, { t: 'assign', who: sim.s.settlers[0]!.id, job: 999 }, { t: 'stay', yard: 999 },
     { t: 'sellVisit', good: 'ale', qty: 1 }, { t: 'buyVisit', good: 'ale', qty: 1 }, { t: 'sign', id: 999 }, { t: 'decline', id: 999 }, { t: 'deliver', id: 999, qty: 1 },
-    { t: 'answer', choice: 0 }, { t: 'clear', at: 999 }, { t: 'deed', at: 999 }, { t: 'repay', id: 999, amount: 5 }, { t: 'stall', n: 99, guild: 'smiths' },
+    { t: 'answer', who: 'bear', choice: 0 }, { t: 'liberty', id: 'pasture' }, { t: 'hire', who: 'cook' }, { t: 'dismiss', who: 'cook' }, { t: 'clear', at: 999 }, { t: 'deed', at: 999 }, { t: 'repay', id: 999, amount: 5 }, { t: 'stall', n: 99, guild: 'smiths' },
   ];
   const was = JSON.stringify(sim.s);
   for (const a of nonsense) expect(why(dispatch(sim, a)), a.t).not.toBe('');

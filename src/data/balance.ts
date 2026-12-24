@@ -178,8 +178,6 @@ export const B = {
   LAND_WORTH: 0.8,
   CREDIT: 0.5,
   CREDIT_MIN: 300,
-  COUNTING_RATE: 0.75,
-  COUNTING_STALLS: 1.5,
   /** What bailiffs give for goods, and seasons nobody lends for afterwards. */
   BAILIFF: 0.6,
   BLACKLIST: 4,
@@ -204,8 +202,25 @@ export const B = {
   /** What it takes to be called a Merchant Prince instead. */
   PRINCE: 30_000,
 
+  /** What a patron thinks of you, out of `most`: where it starts, what a contract kept or broken does to it, and what keeping one does to
+      their rival. It fades every season. From `friend` up they do you favours, and each point makes their letters that much likelier. */
+  FAVOUR: { start: 2, most: 10, friend: 5, kept: 2, rival: 1, broken: 3, fade: 0.25, letters: 0.2 },
+
+  // --- The Hall -------------------------------------------------------------------------------
+  /** How a seat's wage grows with each charter, people to choose from each season, and days anybody works for nothing. */
+  SEATS: { rise: 0.5, choice: 3, patience: 3 },
+  /** Days to the first caller, days from one to the next, and how long to wait if there's somebody at the door already. `again` puts
+      off anybody who's been before. The last landlord comes sooner, whatever else is happening. */
+  CALL: { landlord: 3, first: 9, min: 6, max: 11, wait: 2, again: 3 },
+  /** What's asked and offered is what it would be with ten people about. Goods grow with your people, and marks with them or with what
+      the place is worth, whichever is more. */
+  SCALE: { start: 10, per: 20, worth: 3000 },
+  /** Days people go on talking about something, and the most it can do to anybody's mood. */
+  TALK: 15,
+
   // --- Trouble --------------------------------------------------------------------------------
-  /** Seasons before the first event, and days a messenger waits for an answer. */
+  /** Seasons before the first event, the first and last day of a season that one can come on, and days' notice you get of it. */
   QUIET: 2,
-  ANSWER_DAYS: 3,
+  COMES: { first: 3, last: 9 },
+  NOTICE: 3,
 } as const;

@@ -1,13 +1,14 @@
 /** Small shared pieces: money, goods, portraits, meters, steppers, and the lines that pages are made of. */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { GOODS, type BuildingId, type Bundle, type GoodId } from '../data';
+import { GOODS, type BuildingId, type Bundle, type GoodId, type Price } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { Good } from '../render/art/goods';
 import { portraitUrl } from '../render/art';
-import type { PersonArt } from '../render/art/people';
+import { CALLER_ART, STEWARD, settlerArt } from '../render/art/cast';
+import type { Sitter } from '../render/art/people';
 import { still } from '../render/still';
-import { DUST, clears, entries, lower, num, open, type Building, type Line, type Price, type Sim } from '../sim';
+import { DUST, clears, entries, lower, num, open, type Building, type Caller, type Line, type Sim } from '../sim';
 import { Icon } from './Icon';
 import { signed, whole } from './say';
 import { Sum, Tip } from './Tip';
@@ -89,7 +90,7 @@ export function Clears({ sim, it }: { sim: Sim; it: Building | BuildingId }) {
 
 /** The face and shoulders, out of a full-length portrait: 40 units square, from 12 across and 4 down. */
 const [FX, FY, ACROSS] = [12, 4, 40];
-export const Bust = still<{ art: PersonArt; size?: number }>(({ art, size = 46 }) => (
+export const Bust = still<{ art: Sitter; size?: number }>(({ art, size = 46 }) => (
   <span class="bust" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true">
     <img
       src={portraitUrl(art)}
@@ -99,6 +100,12 @@ export const Bust = still<{ art: PersonArt; size?: number }>(({ art, size = 46 }
     />
   </span>
 ));
+
+/** Whoever's at the door. If it's one of your own people, it's their own face, for as long as they live here. */
+export function faceOf(sim: Sim, { id, who }: Pick<Caller, 'id' | 'who'>): Sitter {
+  const own = who === undefined ? undefined : sim.s.settlers.find((p) => p.name === who);
+  return CALLER_ART[id] ?? (own ? settlerArt(own.look) : STEWARD);
+}
 
 // ---------------------------------------------------------------------------------------------
 // What pages are made of

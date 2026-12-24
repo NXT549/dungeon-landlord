@@ -12,7 +12,7 @@ import {
 import { Away, Fact, Goods, Marks, Press, Seg, Stepper, Term, Tick } from '../bits';
 import { act } from '../control';
 import { Icon } from '../Icon';
-import { a, bundle, cents, dime, marks, signed } from '../say';
+import { a, bundle, cents, dime, hundredths, marks, signed } from '../say';
 import { Sum, Tip } from '../Tip';
 
 const days = (n: number): string => plural(Math.round(n * 10) / 10, 'day');
@@ -168,7 +168,7 @@ const Places = ({ sim, town, set }: { sim: Sim; town: TownId; set: (id: TownId) 
 
 /** What goes, or what comes back. It lists what's worth it, and anything else can be asked for. */
 function Load({ sim, yard, plan, side, set }: { sim: Sim; yard: Building; plan: TripPlan; side: 'load' | 'buy'; set: (patch: Partial<TripPlan>) => void }) {
-  const room = cartRoom(yard);
+  const room = cartRoom(sim, yard);
   const { town } = plan;
   const out = side === 'load';
   const on = plan[side];
@@ -187,7 +187,13 @@ function Load({ sim, yard, plan, side, set }: { sim: Sim; yard: Building; plan: 
     <section class="cargo" aria-label={out ? 'Take' : 'Bring back'}>
       <h4>
         {out ? 'Take' : 'Bring back'}
-        <Tip tip={`The carts hold ${room} loads each way. Timber and ore take two for each, and stone takes three.`}>
+        <Tip
+          tip={() => {
+            const lines: Line[] = [];
+            cartRoom(sim, yard, lines);
+            return <Sum title="Room on the carts" lines={lines} total={plural(room, 'load')} note="Each way. Timber and ore take two for each, and stone takes three." />;
+          }}
+        >
           {num(loadsOf(on))} of {room} loads
         </Tip>
       </h4>
@@ -270,8 +276,30 @@ function Planner({ sim, yard }: { sim: Sim; yard: Building }) {
       <Places sim={sim} town={plan.town} set={(town) => set({ town })} />
       <p>
         {TOWNS[plan.town].text} It’s{' '}
-        <Tip tip={`${TOWNS[plan.town].name} is ${days(TOWNS[plan.town].days)} away on a good road. Winter makes everywhere further.`}>{days(roadDays(sim, plan.town))}</Tip> each way, and they take{' '}
-        <Tip tip={`${percent(B.DUTY)} for strangers. It falls as they get to know you, a point for every ${B.GOODWILL_MARKS} marks of trade. You have ${num(Math.floor(sim.s.goodwill[plan.town]))} points there, out of 100.`}>
+        <Tip
+          tip={() => {
+            const lines: Line[] = [];
+            const n = roadDays(sim, plan.town, lines);
+            return <Sum title={`The road to ${TOWNS[plan.town].name}`} lines={lines} total={days(n)} note="Winter makes everywhere further." />;
+          }}
+        >
+          {days(roadDays(sim, plan.town))}
+        </Tip>{' '}
+        each way, and they take{' '}
+        <Tip
+          tip={() => {
+            const lines: Line[] = [];
+            const n = duty(sim, plan.town, lines);
+            return (
+              <Sum
+                title="Duty, in parts of a hundred"
+                lines={hundredths(lines)}
+                total={percent(n)}
+                note={`It falls as they get to know you, a point for every ${B.GOODWILL_MARKS} marks of trade. You have ${num(Math.floor(sim.s.goodwill[plan.town]))} points there, out of 100.`}
+              />
+            );
+          }}
+        >
           {percent(duty(sim, plan.town))} duty
         </Tip>{' '}
         on what you sell.
@@ -293,7 +321,14 @@ function Planner({ sim, yard }: { sim: Sim; yard: Building }) {
           <Stepper label="Marks to send along" value={plan.purse} min={0} max={Math.max(plan.purse, Math.floor(Math.max(0, sim.s.coin) / 25) * 25)} step={25} show={marks(plan.purse)} set={(purse) => set({ purse })} />
         </Term>
       </ul>
-      <Tip plain tip={`${B.GUARDS} marks. Without them there’s a ${percent(danger(sim))} chance of losing ${percent(B.ROBBED)} of everything on the way.`}>
+      <Tip
+        plain
+        tip={() => {
+          const lines: Line[] = [];
+          const n = danger(sim, lines);
+          return <Sum title="Caravans robbed, in every hundred" lines={hundredths(lines)} total={num(Math.round(n * 100))} note={`One that’s robbed loses ${percent(B.ROBBED)} of everything it’s carrying. Guards cost ${B.GUARDS} marks, and nobody has robbed them yet.`} />;
+        }}
+      >
         <Tick on={plan.guards} set={(guards) => set({ guards })}>
           Guards, for {marks(B.GUARDS)}
         </Tick>

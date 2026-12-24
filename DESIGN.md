@@ -24,7 +24,9 @@ date. The formulas are kept by hand, so where they and `src/sim` disagree, the c
 3. **Winter is a cost.** Autumn is cheap and full, winter is short, dark and hungry. Storage, fuel and credit are
    how you cross it.
 4. **Land is the board.** One building to a hex, so where it stands matters and more land is an investment.
-5. **Deadpan.** The voice is property management. It's a tenancy with sheep.
+5. **No two islands the same.** What you claim, who you seat, whom you please, whom you turn away and what you leave standing
+   all change the rules, and nobody gets to have everything.
+6. **Deadpan.** The voice is property management. It's a tenancy with sheep.
 
 ## Format and look
 
@@ -66,12 +68,13 @@ state and calls `dispatch(sim, action)`, which answers `{ ok: true }` or `{ ok: 
   6 s and a season 72 s. 2× and 3× run more ticks, never longer ones. Pause runs none, and a new game starts paused.
 - **Daylight** is when work happens: 12 hours in spring, 15 in summer, 11 in autumn, 8 in winter.
 - **Each day,** in this order. *Midnight:* markets move, upkeep is paid, interest accrues, debts and deadlines fall
-  due; on the first of a season dues are paid, the accounts are closed and the season's event is drawn. *Dawn:*
-  newcomers arrive, homes and jobs are shared out, caravans call and set off. *Daylight:* every hour things are built
-  and made. *Noon:* standing orders trade. *Eight in the evening:* wages are paid, then settlers pay rent, shop, eat,
-  warm up and make up their minds. Caravans, events and goals are looked at every hour.
-- **Chance** is mulberry32, with a separate stream each for land, people, markets, events, offers and the road, all kept
-  in the save. The same seed and the same actions give the same game, to the last coin.
+  due; on the first of a season dues are paid, the accounts are closed, the season's event is drawn, patrons forget a little and
+  new people come looking for a seat at the Hall. *Dawn:* newcomers arrive, homes and jobs are shared out, caravans call and set
+  off, and somebody may knock. *Daylight:* every hour things are built and made. *Noon:* standing orders trade. *Eight in the
+  evening:* wages are paid, then settlers pay rent, shop, eat, warm up and make up their minds, and the Hall is paid. Caravans,
+  events, callers, the year's resolution and goals are looked at every hour.
+- **Chance** is mulberry32, with a separate stream each for land, people, markets, events, offers, the road, callers and the Hall,
+  all kept in the save. The same seed and the same actions give the same game, to the last coin.
 
 ## State
 
@@ -83,7 +86,10 @@ One plain JSON object, typed and commented in `src/sim/types.ts`:
 | The colony | `land[] buildings[] settlers[] gate coin stock wear policy` |
 | Markets | `markets` (stock, flow and drift of each good in each of five markets), `prices` (96 days each), `orders stalls` |
 | The road | `caravans visit nextVisit goodwill` |
-| The Crown | `rank standing gifts contracts nextOffer events coming question` |
+| The Crown | `rank standing gifts contracts nextOffer favour liberties` |
+| The news | `events` (what's going on, and until when) and `coming` (what's drawn, and whether you've been told) |
+| The Hall | `callers nextCaller later` (who's at the door, who's next, and who said they'd be back), `household candidates resolve` |
+| The lease | `clauses heirloom` |
 | Money | `loans blacklist ledger` (books for the day, the season and 40 seasons past, and daily charts), `flows pace` |
 
 The runtime wrapper `Sim` adds a plan of the board (what's on each hex, walks to the nearest store, room in the stores)
@@ -174,11 +180,14 @@ each idle settler, up to three.
 | Weaver’s loft | Village | 160 | 14 timber, 4 stone | 4 | 1.2 | 2 | 3 wool to 2 cloth per 14 h |
 | Smithy | Market | 240 | 10 timber, 18 stone | 5 | 1.8 | 2 | 3 iron ore, 2 firewood to 2 tools per 18 h; comfort −10 next door |
 | Well |  | 35 | 8 stone | 2 | 0.1 |  | comfort +12 within 2, less illness |
-| Tavern | Village | 130 | 14 timber, 6 stone | 4 | 1 | 1 | serves ale within 3 |
+| Tavern | Village | 130 | 14 timber, 6 stone | 4 | 1 | 1 | serves ale within 3; you hear what’s coming 3 days sooner, while it’s staffed |
 | Chapel | Market | 260 | 12 timber, 28 stone | 7 | 1.2 | 1 | mood +7 within 4 |
 | Market square |  | 90 | 12 timber | 3 | 1 |  | full-sized market, stalls, visiting caravans |
 | Caravan yard | Village | 190 | 20 timber | 4 | 1.5 | 2 | one caravan of 60 loads |
-| Counting house | Market | 480 | 16 timber, 30 stone, 4 tools | 8 | 2.5 | 2 | interest ×0.75, stalls ×1.5, the Goldsmiths |
+| Counting house | Market | 480 | 16 timber, 30 stone, 4 tools | 8 | 2.5 | 2 | interest is 25% less; stalls pay 50% more, while it’s staffed; the Goldsmiths |
+| Minster | Borough | 700 | 70 stone, 30 timber | 10 | 4 |  | +8 mood; 40% more settlers come; other towns’ caravans call 40% more often, once all three stages are done |
+| Guildhall | Borough | 700 | 50 stone, 50 timber | 10 | 4 |  | your market gets through 40% more; stalls pay 2.5 times as much; your merchants keep 40% less for themselves, once all three stages are done |
+| Lighthouse | Borough | 700 | 80 stone, 20 timber | 10 | 4 |  | the road takes 25% less time; caravans carry 40% more; towns charge your caravans 50% less duty, once all three stages are done |
 <!-- /table -->
 
 Workplaces and stores improve twice, for 90% of their price and 60% of their crew-days each time: one more hand and 12%
@@ -210,7 +219,7 @@ Every daylight hour each staffed workplace gains worker-hours:
 
 `Σ hands (0.6 + 0.5 × mood) × (1 + 0.2 × skill) × season × site × cartage × level × tools × events`
 
-- Seasons are in the table of buildings.
+- Seasons are in the table of buildings. *Events* is everything else in force: see "What changes the rules".
 - Skill grows from 0 to 1 over 48 days in the same trade, and starts again in a new one.
 - Without tools in the store everyone works at 80%. Working wears out one tool per 40 worker-days.
 - A batch takes its inputs when it starts and gives its output when its hours are done. It won't start without room.
@@ -348,37 +357,201 @@ means no pay, a penalty of 35% of the reward, and lost standing.
 | Charter | Settlers | Standing | Fee | Gives |
 |---|---|---|---|---|
 | Lease |  |  |  | Fourteen hexes and the benefit of the doubt |
-| Village charter | 14 |  | 200 | Sheepfolds, weavers, brewhouses and taverns. Caravan yards. First improvements. Loans from Bardolf & Sons |
-| Market charter | 26 | 25 | 800 | Iron mines and smithies. Townhouses and a chapel. A counting house, and loans from the Goldsmiths. A third market stall. Second improvements |
-| Borough charter | 42 | 40 | 2,500 | A fourth market stall. Bigger contracts. An audience about the Royal Charter |
-| Royal Charter | 60 | 60 | 10,000 | The freehold |
+| Village charter | 14 |  | 200 | One of three liberties. A seat at the Hall, for somebody useful. Sheepfolds, weavers, brewhouses and taverns. Caravan yards. First improvements. Loans from Bardolf & Sons |
+| Market charter | 26 | 25 | 800 | One of three liberties. A second seat at the Hall. Iron mines and smithies. Townhouses and a chapel. A counting house, and loans from the Goldsmiths. A third market stall. Second improvements |
+| Borough charter | 42 | 40 | 2,500 | One of three liberties. A third seat at the Hall. The right to begin a great work. A fourth market stall. Bigger contracts |
+| Royal Charter | 60 | 60 | 7,000 | The freehold. A fourth seat at the Hall |
 <!-- /table -->
 
-The lease multiplies the fees.
+The lease multiplies the fees. The Royal Charter also takes a finished great work: see below.
+
+**Liberties.** Three come with each of the first three charters, and you claim one. It's for good, and so is not having the others.
+A sensible island has claimed for what it already does; an interesting one, for what it's about to.
+
+<!-- table:liberties -->
+| Liberty | With a | Does |
+|---|---|---|
+| Common of pasture | Village | Farms make 15% more and sheepfolds make 25% more. |
+| Estovers | Village | Woodcutters make 25% more and homes burn 25% less firewood. |
+| Sanctuary | Village | 50% more settlers come and +3 mood. |
+| Court of pie powder | Market | Your market gets through 25% more and your merchants keep 40% less for themselves. |
+| Assize of bread and ale | Market | Bakeries and brewhouses make 25% more and people eat 8% less. |
+| Murage | Market | Building costs 25% less money and upkeep is 25% less. |
+| Quittance of toll | Borough | Towns charge your caravans 75% less duty and caravans carry 25% more. |
+| View of frankpledge | Borough | Everybody gets 8% more done. |
+| Free burgage | Borough | Rents bring in 60% more and +4 mood. |
+<!-- /table -->
+
+**Patrons.** The five who write each have a favour for you, from 0 to 10, starting at 2. A contract kept adds 2, and takes 1 off
+with that patron's rival. A broken one takes 3. It fades by a quarter each season, and somebody who thinks well of you writes more
+often: 20% likelier for each point. At 5 they're a friend, and do this for as long as they stay one:
+
+<!-- table:patrons -->
+| Patron | Rival | For a friend |
+|---|---|---|
+| The Exchequer | The Harbourmaster | Crown dues are 25% less. |
+| The Castellan | Nobody | Your caravans are never robbed. |
+| The Abbess | The Baron | People fall ill 40% less often and +3 mood. |
+| The Baron | The Abbess | Contracts pay 12% more. |
+| The Harbourmaster | The Exchequer | The road takes 12% less time and towns charge your caravans 30% less duty. |
+<!-- /table -->
 
 **Winning:** buy the Royal Charter, or be worth 30,000 marks and be called a Merchant Prince. You can play on.
 **Losing:** 12 days insolvent, or nobody left.
 
+## What changes the rules
+
+There's one mechanism. An **effect** names a stat, and multiplies it or adds to it. The news, liberties, officers, friends at
+court, staffed buildings, finished great works, heirlooms and clauses each hold a list of them, and nothing else in the game
+can change a rule. A rule that can be changed asks for its stat once (`times` and `plus` in `src/sim/force.ts`), so everything in
+force is counted, in one place, with a line in the tooltip for each. The words on every button and card are written from the
+same figures, and a test measures what each effect in the data does to the rule it names.
+
+The stats are: work (everybody's, or one trade's), learning, crews, what building and upkeep cost, room in the stores; mood,
+illness, arrivals, what people burn and eat, rent; the size of your market, the merchants' cut, what stalls pay, demand for and
+supply of any good; the road, loads, duty, robbery, visits; dues, contracts' pay and standing, interest, warning of what's coming,
+and seats at the Hall.
+
+## The Hall
+
+**Seats.** Charters bring one, two, three and then four. Each season three people come looking for a place, and wait until the next.
+They're paid every evening, half as much again with each charter after the first, and leave if they haven't been for three days.
+There are twelve of them and never enough chairs, which is the idea. Some answers to callers are only there if the right one's at
+the table.
+
+<!-- table:officers -->
+| Who | Post | Marks a day | Does |
+|---|---|---|---|
+| Dame Ysolde Crake | Herbalist | 3 | People fall ill 65% less often and +2 mood. |
+| Brother Hob | Almoner | 5 | +6 mood. |
+| Old Perkin | Ratcatcher | 3 | Stores hold 30% more. |
+| Sir Guy de Bray | Marshal | 5 | Caravans are robbed 80% less often and the road takes 15% less time. |
+| Wat Stonor | Mason | 5 | Building costs 15% less money and crews work 50% faster. |
+| Agnes Furlong | Reeve | 5 | Farms and sheepfolds make 18% more. |
+| Crispin Holt | Master of works | 6 | Everybody gets 8% more done and −4 mood. |
+| Silas Penny | Chapman | 5 | Your merchants keep 60% less for themselves and other towns’ caravans call 35% more often. |
+| Fulk Trumpington | Herald | 5 | Contracts bring 50% more standing and contracts pay 8% more. |
+| Mother Gammon | Cook | 5 | People eat 15% less and +2 mood. |
+| Brother Anselm | Clerk | 4 | Crown dues are 40% less and interest is 30% less. |
+| Mistress Quill | Schoolmistress | 4 | People learn a trade 2.5 times as fast. |
+<!-- /table -->
+
+**Callers** come to the door wanting an answer. The last landlord comes on the third day, the next on the ninth or after, and then
+somebody every 6 to 11 days, one at a time, and nobody while the gates are shut. Whoever comes is drawn by weight from everybody
+whose conditions are met, and is a quarter as likely once they've been. They wait outside for a few days, and never interrupt:
+silence is an answer too, and they say which. Only the King's collector and news of plague stop the clock.
+
+What they ask and offer grows with the colony: goods with its people, over ten, and marks with its people or with what it's worth,
+whichever is more. Every button says what it costs and exactly what comes of it, or how often, and is written from the figures
+that the rule uses. Some start things (a ballad, pilgrims, a holiday, a smell) that are effects like any other for as long as
+they last. Being talked about changes everybody's mood for 15 days, less as the days go by.
+
+<!-- table:callers -->
+| Caller | Weight | Comes | Waits | Answers |
+|---|---|---|---|---|
+| The last landlord |  | when there’s a reason | 6 days | 3 |
+| A bard | 3 | 10 settlers | 5 days | 4 |
+| A pardoner, with a box | 3 | 12 settlers | 5 days | 3 |
+| An alchemist | 3 | a village charter | 5 days | 3 |
+| A fisherman, out of breath | 3 | a fishery | 3 days | 3 |
+| A settler, with a list | 3 | 18 settlers | 4 days | 4 |
+| A clerk from the Exchequer | 3 | 14 settlers | 4 days | 3 |
+| Three families of tinkers | 3 | 9 settlers | 4 days | 3 |
+| A settler, with a pot | 3 | 10 settlers | 4 days | 3 |
+| A company of players | 3 | 12 settlers | 4 days | 3 |
+| A settler, holding somebody’s hand | 3 | 12 settlers | 6 days | 3 |
+| Brother Wilfrid, looking up | 2 | 10 settlers; once | 3 days | 4 |
+| An old woman with a map | 3 | 1 deed bought | 4 days | 2 |
+| A philosopher | 2 | 16 settlers | 5 days | 2 |
+| A barber | 2 | 12 settlers | 4 days | 3 |
+| A glazier | 2 | 16 settlers; once | 5 days | 3 |
+| A man with an almanac | 3 | 2 seasons | 4 days | 2 |
+| The Castellan’s sergeant | 2 | a village charter | 5 days | 3 |
+| A man who isn’t here | 3 | a village charter | 3 days | 3 |
+| Nobody, and a basket | 2 | 16 settlers; once | 3 days | 2 |
+| A lady in a very good coat |  | when there’s a reason | 5 days | 2 |
+| A settler, rather pale | 3 | a mill | 5 days | 3 |
+| A man with a ram | 3 | a sheepfold | 4 days | 4 |
+| A seed merchant | 4 | a farm; spring | 4 days | 3 |
+| A settler, on a chair | 3 | a storehouse | 3 days | 3 |
+| A bear | 3 | 15 bread; autumn or winter | 2 days | 4 |
+| A shipwright, in a hurry | 3 | 45 timber | 2 days | 3 |
+| A settler, with a bucket | 3 | a well | 3 days | 4 |
+| A delegation from the guild | 3 | a stall let | 5 days | 3 |
+| A knight, on foot | 3 | a caravan yard | 4 days | 3 |
+| A beekeeper | 3 | a farm; spring or summer | 4 days | 2 |
+| A man with one sack | 2 | a market square; once | 4 days | 3 |
+| A spice merchant |  | when there’s a reason | 5 days | 2 |
+| The Baron’s agent | 3 | 2 deeds bought | 5 days | 3 |
+| A monk, running | 3 | 12 settlers and without a clerk; once | 3 days | 3 |
+| The King’s surveyor | 3 | a village charter; once | 6 days | 3 |
+| The Bishop’s chaplain | 3 | a village charter | 5 days | 4 |
+| Four soldiers, out of uniform | 3 | 4 seasons | 3 days | 4 |
+| Nine people and a goose | 5 | 10 settlers; winter | 2 days | 3 |
+| A royal messenger | 3 | 4 seasons | 6 days | 3 |
+| Five people, and what they own | 4 | 4 seasons | 3 days | 3 |
+| The King’s collector |  | with the news, and stops the clock | 3 days | 2 |
+| Your steward, from across the room |  | with the news, and stops the clock | 3 days | 2 |
+| Your steward, with a clean sheet |  | when there’s a reason | 11 days | 1 |
+<!-- /table -->
+
+**Resolutions.** On the first night of spring your steward has three to choose from, or none. One that's kept in the year pays, in
+marks that grow like a caller's and in standing. One that isn't costs nothing but the look on their face. Nobody's offered one
+they've kept already.
+
+<!-- table:resolutions -->
+| Resolution | Pays | Standing |
+|---|---|---|
+| Bake 100 + 18 a settler loaves | 70 | 3 |
+| Brew 60 + 6 a settler of ale | 75 | 2 |
+| Weave 50 + 2 a settler cloths | 85 | 3 |
+| Forge 40 + 1.4 a settler tools | 95 | 3 |
+| Cut 60 + 3 a settler of stone | 70 | 3 |
+| Keep 3 + 0.03 a settler contracts | 90 | 5 |
+| Send 3 + 0.1 a settler caravans | 85 | 2 |
+| Improve 2 + 0.05 a settler buildings | 80 | 3 |
+| Buy 3 + 0.05 a settler more hexes | 75 | 3 |
+| Take in 5 + 0.12 a settler settlers | 70 | 4 |
+| Get everybody 78% content | 90 | 3 |
+| Put by 300 + 35 a settler marks | 60 | 4 |
+| Get to next New Year without burying anybody | 80 | 5 |
+<!-- /table -->
+
+## Great works
+
+At Borough you can begin one great work, on its own hex, and only ever one. It goes up in three stages over a couple of years, takes
+more stone than a Hall can hold, and does nothing at all until it's done. The King won't sign the Royal Charter without one, so it's
+the bill at the end of the middle game, and choosing which is choosing what sort of place this is.
+
+<!-- table:works -->
+| Great work | To begin it | Then | And last | When it’s done |
+|---|---|---|---|---|
+| Minster | 700 marks, 70 stone, 30 timber, 10 crew-days | The walls: 1,100 marks, 110 stone, 40 timber, 6 tools, 14 crew-days | The spire: 1,500 marks, 60 stone, 60 timber, 10 tools, 12 cloth, 16 crew-days | +8 mood, 40% more settlers come and other towns’ caravans call 40% more often. |
+| Guildhall | 700 marks, 50 stone, 50 timber, 10 crew-days | The arcades: 1,100 marks, 90 stone, 60 timber, 8 tools, 14 crew-days | The belfry: 1,500 marks, 50 stone, 50 timber, 12 tools, 14 cloth, 16 crew-days | Your market gets through 40% more, stalls pay 2.5 times as much and your merchants keep 40% less for themselves. |
+| Lighthouse | 700 marks, 80 stone, 20 timber, 10 crew-days | The tower: 1,100 marks, 130 stone, 30 timber, 6 tools, 14 crew-days | The lamp: 1,500 marks, 40 stone, 30 timber, 16 tools, 8 cloth, 60 firewood, 16 crew-days | The road takes 25% less time, caravans carry 40% more and towns charge your caravans 50% less duty. |
+<!-- /table -->
+
 ## Seasons and shocks
 
 After the first two seasons, each may bring one of these: 50%, 70% or 90% of them do, depending on the lease. Which one
-goes by weight, and the day is drawn in advance. Those with a choice wait three days for an answer, then take the first.
+goes by weight, and the day is drawn in advance. **You hear of it three days before,** whatever it is; a staffed tavern hears three
+days sooner than that, and an almanac five. That's time to fill the stores, hire guards, or sell the wool. War tax and plague
+bring somebody to the door, who waits three days for an answer.
 
 <!-- table:events -->
 | Event | Weight | When | Days | Does |
 |---|---|---|---|---|
-| Bumper harvest | 3 | summer, autumn | 12 | Farms grow half as much again for 12 days. So do everyone else’s, so grain is cheap everywhere. |
-| Harsh winter | 6 | winter | 10 | Homes burn 60% more firewood for 10 days. Roads are slower, the mere is freezing over, and firewood is dear. |
-| Dry spell | 3 | summer | 12 | Farms grow half as much for 12 days, and grain is dear everywhere. Ale is selling well. |
-| War tax | 3 | any season, from year 2 | 16 | The King is having a war and would like you to contribute. Tools, ore and bread are dear for 16 days. **Pay it:** Hand over 8% of what the colony is worth. **Decline:** Keep the money and lose 15 standing. The King has a long memory, and a list. |
-| Plague | 2 | any season, from year 2 | 10 | A fifth of the colony is ill already. It lasts 10 days, and spreads. **Close the gates:** It spreads half as fast. For 10 days no caravan and no settler comes or goes. **Carry on:** Trade as usual. More will fall ill, and somebody may not get up. |
+| Bumper harvest | 3 | summer, autumn | 12 | Farms grow half as much again for 12 days. So do everyone else’s, so grain is cheap everywhere. (farms make 50% more, grain, flour and bread are cheaper) |
+| Harsh winter | 6 | winter | 10 | Homes burn 60% more firewood for 10 days. Roads are slower, the mere is freezing over, and firewood is dear. (fisheries make 40% less, homes burn 60% more firewood, the road takes 40% longer, firewood is dearer) |
+| Dry spell | 3 | summer | 12 | Farms grow half as much for 12 days, and grain is dear everywhere. Ale is selling well. (farms make 50% less, grain, flour and ale are dearer) |
+| War tax | 3 | any season, from year 2 | 16 | The King is having a war. Tools, ore and bread are dear for 16 days, and he’d like a word about money. (tools, bread and iron ore are dearer) |
+| Plague | 2 | any season, from year 2 | 10 | A fifth of the colony is ill already. It lasts 10 days, and spreads. (−8 mood, other towns’ caravans call 50% less often) |
 | Trade embargo | 3 | any season, from year 2 | 18 | One town has closed its gates to foreign trade for 18 days. What it usually sells is dearer everywhere else. |
-| Bandits on the road | 3 | spring, summer, autumn | 12 | For 12 days, 30 caravans in 100 are robbed unless they have guards. |
-| Murrain | 2 | spring, autumn | 12 | The sheep are unwell. Sheepfolds give 40% of the usual wool for 12 days, and everyone else’s do the same, so wool is dear. |
+| Bandits on the road | 3 | spring, summer, autumn | 12 | For 12 days, 30 caravans in 100 are robbed unless they have guards. (26 more caravans in 100 are robbed, other towns’ caravans call 40% less often) |
+| Murrain | 2 | spring, autumn | 12 | The sheep are unwell. Sheepfolds give 40% of the usual wool for 12 days, and everyone else’s do the same, so wool is dear. (sheepfolds make 60% less, wool is dearer) |
 | Fire | 2 | any season |  | One building, never the Hall, is shut until it’s mended |
-| Royal wedding | 3 | any season | 12 | The whole kingdom needs a new coat and a drink. Cloth and ale are dear everywhere for 12 days. |
-| Charter fair | 3 | summer | 8 | Eight days of stalls, visitors and a bear. Your market gets through 60% more, and everyone is in a better mood. |
-| Refugees | 3 | any season, from year 2 |  | Five people are at the gate with everything they own, which is each other. **Let them in:** Five more settlers, beds or no beds. The Crown approves: 3 standing. **Send them on:** Nothing changes, except what people say about you. Mood falls for a while. |
+| Royal wedding | 3 | any season | 12 | The whole kingdom needs a new coat and a drink. Cloth and ale are dear everywhere for 12 days. (ale, cloth and bread are dearer) |
+| Charter fair | 3 | summer | 8 | Eight days of stalls, visitors and a bear. Your market gets through 60% more, and everyone is in a better mood. (your market gets through 60% more, +6 mood, other towns’ caravans call 80% more often) |
 <!-- /table -->
 
 ## Guidance
@@ -401,6 +574,8 @@ A list of goals leads through the game, one at a time, each with a small payment
 | Do the Crown a favour | 60 |
 | Buy some land | 40 |
 | Become a village | 80 |
+| Claim a liberty | 40 |
+| Fill a seat at the Hall | 60 |
 | See out a winter | 80 |
 | Improve something | 60 |
 | Send a caravan | 80 |
@@ -409,6 +584,7 @@ A list of goals leads through the game, one at a time, each with a small payment
 | Become a market town | 200 |
 | Forge 20 tools | 200 |
 | Become a borough | 400 |
+| Get a great work out of the ground | 300 |
 | Buy the freehold |  |
 <!-- /table -->
 
@@ -438,15 +614,18 @@ the window's, and nothing you'd press goes under a notch.
 
 | Page | A line for each | Behind it, and beside it |
 |---|---|---|
-| Build | Building, in six groups: what a day's work makes, or what it's for, and what it costs | What it needs, uses, clears and goes on, and the button that builds it, or why not |
-| People | Workplace: what's wrong, if anything is, and how many hands it gets | Its file. Then a list of the settlers and theirs, and the terms: wages, rent, and what you charge for food and fuel |
+| Build | Building, in seven groups: what a day's work makes, or what it's for, and what it costs | What it needs, uses, clears and goes on, and the button that builds it, or why not |
+| People | Workplace: what's wrong, if anything is, and how many hands it gets | Its file. Then a list of the settlers and theirs; the terms: wages, rent, and what you charge for food and fuel; and the Hall: who has a seat, who'd like one, and this year's resolution |
 | Trade | Good: how much there is, and the price | Buying, selling, standing orders, its pace and a year of its price. Then towns and caravans, stalls and tolls, and a visiting caravan while there is one |
-| Crown | Letter: who it's from, what they want, and how long there is | The contract, signed or not. Below, standing, dues and gifts. Then the next charter, and the other way to win |
+| Crown | Letter: who it's from, what they want, and how long there is | The contract, signed or not. Below, standing, dues and gifts, and what each patron thinks of you. Then the next charter, your liberties, and the other way to win |
 | Accounts | Kind of income or cost: what it came to, by season or by day | What it's all worth. Then the charts, and three lenders, a line each with the terms behind it |
 
 - **Building.** Pick a building and the board is pencilled with what it would make on every hex it could go on. A click
   puts it there; a tap shows it first and a button confirms. If nothing in the lease will take one, the board shows the
   ground that would, what each deed costs, and which to buy first to get there.
+- **Callers** stand outside the Hall with a question mark, and the message over the board says who they are. Press either to see them.
+  The dialog has their face, what they want, and a button for each answer with its price and what comes of it. The keyboard starts
+  on the words and not on a button, so nobody pays a war tax by reaching for Space.
 - **Files.** Press a building, a hex or a settler for everything about them, and everything you can do to them.
 - **Buttons.** Anything that costs or pays marks has the sum on its button. If it can't be done now the button goes pale, and
   says why not when it's pressed.
@@ -557,5 +736,23 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
     said. In a new game on a phone, the map went from 49 words to 21, and the pages from 871 between them to 391. The drawings
     are as detailed as they were, because that's the half the owner asked for more of. The cost is a press more to reach some
     figures. No rule, figure or control was lost, and the browser tests open what's been folded away.
+
+25. **One mechanism for anything that changes a rule.** Only the news could, and each piece of news was an `if` in the code. Now
+    everything that changes a rule holds effects, in the data, and the rules ask for the lot in one place. That's what made it
+    cheap to add liberties, officers, patrons, great works and forty callers at once, and why a tooltip can name each of them. The
+    cost is a pass over whatever's in force each time a rule asks, which is a dozen short lists.
+26. **People ask, and then they wait.** On more than half its days the game used to want nothing from anybody. The easy cure is a
+    dialog every few minutes, which is how games get their players to stop reading. So callers stand outside the Hall, and say how long
+    they've got and what they'll take silence for. Two in forty-four stop the clock, because for those two you'd want it to.
+27. **Every answer says exactly what comes of it,** odds included. Hiding it would make the first game livelier and the third a
+    matter of looking it up. What's left to wonder about is whether you can afford it, and what they'll say.
+28. **You're told what's coming.** Trouble used to be drawn in secret and then land, so the only defence was to be rich. With three days'
+    notice, guards, a full store and a well-timed sale are decisions, and a tavern is worth having for what's said in it.
+29. **Liberties are for good, and there are two you don't get.** A choice that can be undone is a setting.
+30. **The King wants to see something before he signs.** The Royal Charter used to be a matter of waiting for the money. A great work takes
+    everything the colony has learnt to make, all at once, and it's still standing there when you've won.
+31. **Everything that asks for more than your stores can hold says so.** A stage of a great work can need 130 stone, and a Hall holds
+    100. The player who only follows the list sat beside a full store for four years, wondering. Now the reason is on the button, and the
+    list says to put up a storehouse.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

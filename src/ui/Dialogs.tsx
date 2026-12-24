@@ -1,18 +1,21 @@
-/** The dialogs: a question from outside, a new charter, the end of the game, settings and saving, and how it works. */
+/** The dialogs: somebody at the door, a new charter, a liberty to claim, the end of the game, settings and saving, and how it works. */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../app/game';
 import { pushModal } from '../app/modals';
-import { notice, setUi, tidyUi, ui } from '../app/store';
+import { notice, setUi, tidyUi, ui, type Ui } from '../app/store';
 import { unlockAudio } from '../audio/context';
-import { B, CHARTERS, EVENTS, LEASES } from '../data';
+import { B, CALLERS, CHARTERS, LEASES, LIBERTY_LIST } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { STEWARD } from '../render/art/cast';
 import { CharterPicture } from '../render/charters';
-import { dayOf, inDays, levy, lower, netWorth, num, plural, yearOf, type Sim } from '../sim';
+import {
+  answers, callerAt, dayOf, foremost, inDays, lower, netWorth, num, owed, plural, sentence, silent, spoken, yearOf,
+  type Answer, type Caller, type Sim, type Upshot,
+} from '../sim';
 import { importCode } from '../sim/save';
-import { Away, Bust, Marks } from './bits';
-import { act, eventBadge, eventText } from './control';
+import { Away, Bust, Cost, faceOf } from './bits';
+import { act, showIn } from './control';
 import { Icon } from './Icon';
 import { dateText, whole } from './say';
 import { TABS } from './tabs';
@@ -108,41 +111,109 @@ function ConfirmDialog() {
 // Things the game has to say
 // ---------------------------------------------------------------------------------------------
 
-/** Somebody at the gate who won't go away without an answer. */
-function QuestionDialog({ sim }: { sim: Sim }) {
-  const q = sim.s.question;
-  const def = q && EVENTS[q.id];
-  // It may have been settled, or have settled itself, since it was opened.
-  useEffect(() => {
-    if (!q) shut();
-  }, [q]);
-  if (!q || !def?.choices) return null;
-  const about = sim.s.events.find((h) => h.id === q.id);
+/** What comes of an answer: always, or so much of the time. */
+function comes({ odds, then, or }: Answer): string {
+  const say = (list: readonly Upshot[]): string => list.map((u) => u.text).join('. ') || 'Nothing else';
+  if (odds === 1) return `${say(then)}.`;
+  return `${odds === 0.5 ? 'Half the time' : `${Math.round(odds * 100)}% of the time`}: ${say(then)}. Otherwise: ${say(or)}.`;
+}
+
+/** Somebody at the door, and everything they could be told. */
+function Asking({ sim, c }: { sim: Sim; c: Caller }) {
+  const list = answers(sim, c);
+  const silence = list.find((a) => a.n === silent(c)) ?? list.at(-1)!;
   return (
-    <Modal title={def.name} badge={eventBadge(q.id)} onClose={shut}>
-      <p>{eventText(def.text, { town: about?.town })}</p>
+    <Modal title={spoken(CALLERS[c.id].name, c)} onClose={shut}>
+      {/* The keyboard starts here and not on an answer: whoever's pressing Space to stop the clock hasn't decided anything. */}
+      <div class="asked" data-first tabIndex={-1}>
+        <Bust art={faceOf(sim, c)} size={96} />
+        <p>{spoken(CALLERS[c.id].text, c)}</p>
+      </div>
       <div class="choices">
-        {def.choices.map((c, i) => (
-          <button
-            key={c.label}
-            type="button"
-            class="choice"
-            onClick={() => {
-              shut();
-              act({ t: 'answer', choice: i });
-            }}
-          >
+        {list.map((a) => (
+          <button key={a.n} type="button" class={`choice ${a.can.ok ? '' : 'cannot'}`} onClick={() => act({ t: 'answer', who: c.id, choice: a.n })}>
             <b>
-              {c.label}
-              {c.then?.levy !== undefined && <Marks>{num(levy(sim, c.then.levy))}</Marks>}
+              {spoken(a.def.label, c)}
+              <Cost sim={sim} price={a.price} />
             </b>
-            <small>{c.text}</small>
+            <small>{spoken(a.def.text, c)}</small>
+            <small class="comes">{comes(a)}</small>
+            {!a.can.ok && <small class="wont">{a.can.why}</small>}
           </button>
         ))}
       </div>
       <p class="soft">
-        You can close this and think about it. If nobody’s heard from you in {inDays(sim, q.until)}, it’s “{lower(def.choices[0].label)}”.
+        You can close this and think about it. They’ll wait {inDays(sim, c.until)}, and after that it’s “{lower(spoken(silence.def.label, c))}”.
       </p>
+    </Modal>
+  );
+}
+
+const TONES = { good: 'check', bad: 'close', mixed: 'go' } as const;
+const TONE_WORDS = { good: 'Good', bad: 'Bad', mixed: 'Hard to say' } as const;
+
+/** What they said to that, and what came of it. */
+function Answered({ sim, e }: { sim: Sim; e: NonNullable<Ui['said']> }) {
+  const next = foremost(sim);
+  return (
+    <Modal title={spoken(CALLERS[e.id].name, e)} onClose={shut}>
+      <div class="asked">
+        <Bust art={faceOf(sim, e)} size={96} />
+        <p>{e.says}</p>
+      </div>
+      {e.upshots.length > 0 && (
+        <ul class="gives upshots">
+          {e.upshots.map((u) => (
+            <li key={u.text} class={u.tone}>
+              <Icon name={TONES[u.tone]} size={14} />
+              <span>
+                <span class="sr">{TONE_WORDS[u.tone]}: </span>
+                {u.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div class="buttons end">
+        <button type="button" class="btn btn-main" data-first onClick={() => (next ? showIn(next.id) : shut())}>
+          {next ? 'Who’s next?' : 'Very good'}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function CallerDialog({ sim }: { sim: Sim }) {
+  const { said } = ui;
+  const c = (ui.caller && callerAt(sim, ui.caller)) || foremost(sim);
+  // They may have given up, or been answered, since it was opened.
+  const gone = !said && !c;
+  useEffect(() => {
+    if (gone) shut();
+  }, [gone]);
+  if (said) return <Answered key={`said ${said.id}`} sim={sim} e={said} />;
+  return c ? <Asking key={c.id} sim={sim} c={c} /> : null;
+}
+
+/** The three that came with a charter. One's yours, and the other two are nobody's fault but yours. */
+function LibertyDialog({ sim }: { sim: Sim }) {
+  const rank = owed(sim);
+  useEffect(() => {
+    if (rank === null) shut();
+  }, [rank]);
+  if (rank === null) return null;
+  return (
+    <Modal key={rank} title="Claim a liberty" badge="key" onClose={shut}>
+      <p>Your {lower(CHARTERS[rank]!.name)} comes with one of these, and it’s for good. The other two go to somebody else.</p>
+      <div class="choices">
+        {LIBERTY_LIST.filter((l) => l.rank === rank).map((l) => (
+          <button key={l.id} type="button" class="choice" onClick={() => act({ t: 'liberty', id: l.id })}>
+            <b>{l.name}</b>
+            <small>{l.text}</small>
+            <small class="comes">{sentence(l.effects)}</small>
+          </button>
+        ))}
+      </div>
     </Modal>
   );
 }
@@ -166,8 +237,8 @@ function CharterDialog({ sim }: { sim: Sim }) {
         ))}
       </ul>
       <div class="buttons end">
-        <button type="button" class="btn btn-main" onClick={shut}>
-          Very good
+        <button type="button" class="btn btn-main" onClick={() => setUi({ modal: owed(sim) === null ? null : 'liberty' })}>
+          {owed(sim) === null ? 'Very good' : 'Claim a liberty'}
         </button>
       </div>
     </Modal>
@@ -526,11 +597,11 @@ function SettingsDialog() {
 const RULES: [badge: BadgeName, about: string, text: string][] = [
   ['key', 'You lease an island', 'from the Crown. Grow the colony, stay solvent, and buy the island outright with a Royal Charter.'],
   ['build', 'Build', 'on the hexes in your lease. Where a thing goes matters, and the figures on the board say how much. To buy more land, press some just outside the white line.'],
-  ['people', 'Settlers', 'come for beds, wages and work, and leave if they’re miserable. They find their own jobs. You say how many each place gets.'],
-  ['food', 'Every evening', 'they’re paid, and buy a meal and some firewood from your stores. In winter they burn eight times what they do in summer.'],
-  ['sun', 'Seasons', 'matter. Grain grows from spring to autumn, wool comes in spring, and winter days are short.'],
+  ['people', 'Settlers', 'come for beds, wages and work, and leave if they’re miserable. They find their own jobs, and every evening they buy a meal and some firewood from your stores.'],
+  ['sun', 'Seasons', 'matter. Grain grows from spring to autumn, wool comes in spring, and in winter people burn eight times the firewood they do in summer.'],
+  ['letter', 'People come to the door', 'wanting an answer. Each one says what it costs and what comes of it. They’ll wait a few days, and then answer for you.'],
   ['trade', 'Prices', 'answer supply and demand. Whatever you sell gets cheaper, and takes days to recover. What’s cheap here is dear in another town.'],
-  ['crown', 'The Crown', 'sends contracts, collects dues every season, and grants charters. Each charter allows better buildings.'],
+  ['crown', 'The Crown', 'sends contracts, collects dues every season, and grants charters. Each brings better buildings, a liberty to claim, and a seat at the Hall for somebody useful.'],
   ['trouble', 'If the treasury is empty', `for ${B.GRACE} days in a row, the Crown takes the island back. Sell something, or borrow.`],
 ];
 
@@ -581,8 +652,9 @@ export function Dialogs() {
   const { sim } = game;
   return (
     <>
-      {sim && ui.modal === 'question' && <QuestionDialog sim={sim} />}
+      {sim && ui.modal === 'caller' && <CallerDialog sim={sim} />}
       {sim && ui.modal === 'charter' && <CharterDialog sim={sim} />}
+      {sim && ui.modal === 'liberty' && <LibertyDialog sim={sim} />}
       {sim && ui.modal === 'won' && <WonDialog sim={sim} />}
       {sim?.s.over && <OverDialog sim={sim} />}
       {ui.modal === 'settings' && <SettingsDialog />}

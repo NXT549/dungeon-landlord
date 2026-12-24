@@ -8,8 +8,9 @@
  * Buying and selling move the price as they go. What a trade costs is the area under the price from the stock before
  * to the stock after, so one big sale and fifty small ones come to the same.
  */
-import { B, GOODS, GOOD_LIST, TOWNS, TOWN_IDS, type GoodId, type GuildId, type MarketId } from '../data';
-import { EMPTY, OK, clamp, now, no, open, pay, put, space, take, tally, times } from './core';
+import { B, GOODS, GOOD_LIST, TOWNS, TOWN_IDS, type BuildingId, type GoodId, type GuildId, type MarketId } from '../data';
+import { EMPTY, OK, clamp, now, no, open, pay, put, space, take, tally } from './core';
+import { times } from './force';
 import { lower, num } from './format';
 import { rnd } from './rng';
 import type { GameState, Line, Result, Sim, Trade } from './types';
@@ -53,16 +54,19 @@ export function priceOf(sim: Sim, m: MarketId, g: GoodId, more = 0): number {
 export const canTake = (sim: Sim, m: MarketId, g: GoodId): number => Math.max(0, usualStock(trade(sim, m, g)) * B.GLUT - trade(sim, m, g).s);
 export const canGive = (sim: Sim, m: MarketId, g: GoodId): number => Math.max(0, trade(sim, m, g).s * 0.95);
 
+/** What the merchants keep, each way. Your own can be talked down. */
+export const spread = (sim: Sim, m: MarketId, lines?: Line[]): number => B.SPREAD * (m === 'home' ? times(sim, 'cut', lines) : 1);
+
 /** What they'd pay for `n`, all told. */
 export function saleValue(sim: Sim, m: MarketId, g: GoodId, n: number): number {
   const t = trade(sim, m, g);
-  return usualPrice(m, g) * area(t.s, t.s + n, usualStock(t), GOODS[g].elasticity) * (1 - B.SPREAD);
+  return usualPrice(m, g) * area(t.s, t.s + n, usualStock(t), GOODS[g].elasticity) * (1 - spread(sim, m));
 }
 
 /** What they'd ask for `n`, all told. */
 export function buyCost(sim: Sim, m: MarketId, g: GoodId, n: number): number {
   const t = trade(sim, m, g);
-  return usualPrice(m, g) * area(Math.max(0, t.s - n), t.s, usualStock(t), GOODS[g].elasticity) * (1 + B.SPREAD);
+  return usualPrice(m, g) * area(Math.max(0, t.s - n), t.s, usualStock(t), GOODS[g].elasticity) * (1 + spread(sim, m));
 }
 
 /** How many `marks` would buy. Closes in on it, because the price moves. */
@@ -86,8 +90,8 @@ export const carry = (sim: Sim, m: MarketId, g: GoodId, n: number): void => void
 // ---------------------------------------------------------------------------------------------
 
 export const hasSquare = (sim: Sim): boolean => sim.s.buildings.some((b) => b.what === 'market' && open(b));
-/** Somebody has to be in for the counting house to count. */
-export const hasClerks = (sim: Sim): boolean => sim.s.buildings.some((b) => b.what === 'counting' && staffed(sim, b));
+/** Whether there's one with somebody in it. */
+export const manned = (sim: Sim, what: BuildingId): boolean => sim.s.buildings.some((b) => b.what === what && staffed(sim, b));
 
 /** How much your market gets through, against one of size 1. */
 export function homeSize(sim: Sim, lines?: Line[]): number {
@@ -108,7 +112,10 @@ export function homeSize(sim: Sim, lines?: Line[]): number {
 export const stallsOf = (sim: Sim, guild: GuildId): number => (hasSquare(sim) ? sim.s.stalls.filter((g) => g === guild).length : 0);
 
 /** What a stall pays a day. */
-export const stallRent = (sim: Sim): number => B.STALL_RENT * (hasClerks(sim) ? B.COUNTING_STALLS : 1);
+export function stallRent(sim: Sim, lines?: Line[]): number {
+  lines?.push({ text: 'What the guilds agreed to', base: B.STALL_RENT });
+  return B.STALL_RENT * times(sim, 'stalls', lines);
+}
 
 const homeFlow = (sim: Sim, g: GoodId): number => GOODS[g].flow * homeSize(sim) * (1 + B.STALL * stallsOf(sim, GOODS[g].guild));
 

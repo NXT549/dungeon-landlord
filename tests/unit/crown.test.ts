@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { B, CHARTERS, EVENTS, LEASES, PATRONS } from '../../src/data';
+import { B, CALLERS, CHARTERS, LEASES, LIBERTIES, LIBERTY_LIST, PATRONS, PATRON_LIST } from '../../src/data';
 import {
-  answer, charterFee, dispatch, dues, giftPrice, happen, hours, letter, offers, payDues, post, signed, step, levy, win, write, type Contract, type Sim,
+  callerAt, charterFee, court, dispatch, dues, forget, friendly, giftPrice, happen, hours, letter, levy, offers, owed, payDues, post, signed, step, times, win, write, type Contract, type Sim,
 } from '../../src/sim';
-import { days, game, ok, stock, why } from './helpers';
+import { built, days, game, ok, stock, why } from './helpers';
 
 function offered(sim: Sim, change: Partial<Contract> = {}): Contract {
   const c = { ...write(sim), ...change };
@@ -140,6 +140,8 @@ describe('the Crown', () => {
     fill(60);
     expect(say()).toBe('');
     expect(sim.s.won).toBeNull();
+    expect(say()).toMatch(/Finish a great work/);
+    built(sim, 'minster').level = 3;
     expect(say()).toBe('');
     expect(sim.s.won?.how).toBe('charter');
     expect(sim.out.at(-1)).toEqual({ t: 'won', how: 'charter' });
@@ -175,35 +177,123 @@ describe('the Crown', () => {
     expect(sim.s.won?.how).toBe('prince');
   });
 
+  it('gives one liberty with each of three charters, and no second helpings', () => {
+    const sim = game();
+    expect(owed(sim)).toBeNull();
+    expect(why(dispatch(sim, { t: 'liberty', id: 'estovers' }))).toMatch(/comes with a village charter/);
+    sim.s.rank = 1;
+    expect(owed(sim)).toBe(1);
+    ok(sim, { t: 'liberty', id: 'estovers' });
+    expect(owed(sim)).toBeNull();
+    expect(times(sim, 'work.woodcutter')).toBe(1.25);
+    for (const id of ['pasture', 'estovers'] as const) expect(why(dispatch(sim, { t: 'liberty', id }))).toMatch(/You’ve had yours/);
+    // Two charters at once are two liberties, the older first.
+    sim.s.rank = 3;
+    expect(owed(sim)).toBe(2);
+    ok(sim, { t: 'liberty', id: 'burgage' });
+    expect(owed(sim)).toBe(2);
+    ok(sim, { t: 'liberty', id: 'murage' });
+    expect(owed(sim)).toBeNull();
+    sim.s.rank = 4;
+    expect(owed(sim)).toBeNull();
+    for (const r of [1, 2, 3]) expect(LIBERTY_LIST.filter((l) => l.rank === r)).toHaveLength(3);
+    expect(sim.s.liberties.map((id) => LIBERTIES[id].rank).sort()).toEqual([1, 2, 3]);
+  });
+
   it('takes war tax, or takes offence', () => {
     const [pays, wont] = [game(), game()];
     for (const sim of [pays, wont]) happen(sim, 'tax');
-    const [pay, refuse] = EVENTS.tax.choices!;
-    const tax = levy(pays, pay.then!.levy!);
+    const [pay, refuse] = CALLERS.tax.choices;
+    const tax = levy(pays, pay!.then.levy!);
     expect(tax).toBeGreaterThan(0);
-    expect(answer(pays, 0).ok).toBe(true);
+    ok(pays, { t: 'answer', who: 'tax', choice: 0 });
     expect(pays.s.coin).toBe(600 - tax);
-    ok(wont, { t: 'answer', choice: 1 });
+    ok(wont, { t: 'answer', who: 'tax', choice: 1 });
     expect(wont.s.coin).toBe(600);
-    expect(wont.s.standing).toBe(B.STANDING + refuse.then!.standing!);
-    expect(why(answer(wont, 1))).toMatch(/Nobody’s waiting/);
-  });
-
-  it('only takes the answers it asked for', () => {
-    const sim = game();
-    happen(sim, 'tax');
-    for (const choice of [-1, 2, 0.5, NaN]) expect(why(answer(sim, choice))).toMatch(/one of the answers/);
-    expect(sim.s.question).not.toBeNull();
-    expect(sim.s.coin).toBe(600);
+    expect(wont.s.standing).toBe(B.STANDING + refuse!.then.standing!);
+    expect(why(dispatch(wont, { t: 'answer', who: 'tax', choice: 1 }))).toMatch(/They’ve gone/);
   });
 
   it('takes silence for a yes', () => {
     const sim = game();
     sim.s.tick = hours(100);
     happen(sim, 'tax');
-    const { until } = sim.s.question!;
+    const { until } = callerAt(sim, 'tax')!;
     step(sim, until - sim.s.tick);
-    expect(sim.s.question).toBeNull();
+    expect(callerAt(sim, 'tax')).toBeUndefined();
     expect(sim.s.ledger.today.dues ?? sim.s.ledger.yesterday.dues).toBeLessThan(0);
+  });
+});
+
+describe('a patron', () => {
+  /** Signs something for them and sees it through, or doesn't. */
+  function promise(sim: Sim, patron: Contract['patron'], keeps: boolean): void {
+    const c = offered(sim, { patron, good: 'timber', qty: 5, days: 2 });
+    ok(sim, { t: 'sign', id: c.id });
+    if (keeps) {
+      sim.s.stock.timber = 5;
+      ok(sim, { t: 'deliver', id: c.id, qty: 5 });
+    } else {
+      sim.s.tick = c.until;
+      sim.s.nextOffer = Infinity;
+      post(sim);
+    }
+  }
+
+  it('remembers a contract kept, and so does whoever they aren’t speaking to', () => {
+    const { start, kept, rival } = B.FAVOUR;
+    for (const p of PATRON_LIST) {
+      const sim = game();
+      promise(sim, p.id, true);
+      for (const { id } of PATRON_LIST) expect(sim.s.favour[id], `${id}, after ${p.id}`).toBe(start + (id === p.id ? kept : id === p.rival ? -rival : 0));
+      // It cuts both ways.
+      if (p.rival) expect(PATRONS[p.rival].rival).toBe(p.id);
+    }
+  });
+
+  it('remembers one broken for longer', () => {
+    const sim = game();
+    court(sim, 'castellan', 4);
+    promise(sim, 'castellan', false);
+    expect(sim.s.favour.castellan).toBe(B.FAVOUR.start + 4 - B.FAVOUR.broken);
+    promise(sim, 'castellan', false);
+    promise(sim, 'castellan', false);
+    expect(sim.s.favour.castellan).toBe(0);
+  });
+
+  it('does something for a friend, says so, and stops when they aren’t one', () => {
+    const sim = game();
+    const was = dues(sim);
+    court(sim, 'exchequer', B.FAVOUR.friend - B.FAVOUR.start - 0.5);
+    expect(friendly(sim, 'exchequer')).toBe(false);
+    expect(dues(sim)).toBe(was);
+    court(sim, 'exchequer', 0.5);
+    expect(friendly(sim, 'exchequer')).toBe(true);
+    expect(dues(sim)).toBe(Math.round(was * 0.75));
+    // They've other people to think about, and it doesn't take them long.
+    forget(sim);
+    expect(friendly(sim, 'exchequer')).toBe(false);
+    expect(dues(sim)).toBe(was);
+    expect(sim.out.filter((e) => e.t === 'friend')).toEqual([{ t: 'friend', patron: 'exchequer', on: true }, { t: 'friend', patron: 'exchequer', on: false }]);
+  });
+
+  it('writes more often to somebody they like', () => {
+    const share = (favour: number): number => {
+      const sim = game();
+      sim.s.favour.castellan = favour;
+      let n = 0;
+      for (let i = 0; i < 1500; i++) if (write(sim).patron === 'castellan') n++;
+      return n / 1500;
+    };
+    expect(share(B.FAVOUR.most)).toBeGreaterThan(share(0) * 1.8);
+    expect(share(0)).toBeGreaterThan(0.05);
+  });
+
+  it('can only like you so much, or so little', () => {
+    const sim = game();
+    court(sim, 'baron', 99);
+    expect(sim.s.favour.baron).toBe(B.FAVOUR.most);
+    court(sim, 'baron', -99);
+    expect(sim.s.favour.baron).toBe(0);
   });
 });

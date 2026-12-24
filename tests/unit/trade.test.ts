@@ -63,7 +63,7 @@ describe('a caravan', () => {
   it('holds so many loads, both ways', () => {
     const { sim, y } = yard();
     stock(sim, { stone: 90, wool: 90 });
-    expect(cartRoom(y)).toBe(60);
+    expect(cartRoom(sim, y)).toBe(60);
     expect(loadsOf({ stone: 20 })).toBe(60);
     const say = (plan: TripPlan): string => why(canSend(sim, y, plan));
     expect(say(trip('ashby', { stone: 21 }))).toMatch(/hold 60 loads, and that’s 63/);

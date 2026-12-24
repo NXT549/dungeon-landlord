@@ -251,6 +251,11 @@
   font-weight: 700;
 }
 
+/* Great works stick up a long way. */
+.tall > li {
+  padding-top: 16px;
+}
+
 /* The hex it sits on, cut out of the board. */
 .plot {
   flex: none;

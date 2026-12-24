@@ -6,7 +6,7 @@ import { reducedMotion } from '../app/settings';
 import { goTo, setUi, ui } from '../app/store';
 import { sitFor } from '../render/art';
 import { Badge } from '../render/art/Badge';
-import { STEWARD, settlerArt } from '../render/art/cast';
+import { OFFICER_ART, STEWARD, settlerArt } from '../render/art/cast';
 import { Textures } from '../render/art/Textures';
 import { Season } from '../render/Print';
 import { Heading } from '../render/scenes';
@@ -14,6 +14,7 @@ import { wear } from '../render/seasons';
 import { Paused } from '../render/still';
 import { GOALS } from '../data';
 import { dayOf, now, type Page, type Sim } from '../sim';
+import { faceOf } from './bits';
 import { Board } from './Board';
 import { wireControls } from './control';
 import { Dialogs } from './Dialogs';
@@ -166,6 +167,12 @@ export function App() {
     void sitFor(STEWARD);
     for (const p of sim?.s.settlers ?? []) void sitFor(settlerArt(p.look));
   }, [sim, crowd]);
+  const callers = sim ? [...sim.s.callers.map((c) => c.id), ...sim.s.candidates].join() : '';
+  useEffect(() => {
+    if (!sim) return;
+    for (const c of sim.s.callers) void sitFor(faceOf(sim, c));
+    for (const id of [...sim.s.household.map((o) => o.id), ...sim.s.candidates]) void sitFor(OFFICER_ART[id]);
+  }, [sim, callers]);
   return (
     <Season.Provider value={season}>
       <Textures />

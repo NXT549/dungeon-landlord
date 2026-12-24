@@ -2,13 +2,17 @@
  * Everything a player can do. The interface sends one of these and gets back either "done" or a reason why not, in
  * words it can show as they are. Nothing else changes a game from outside.
  */
-import { B, BUILDINGS, GOODS, GUILDS, LENDERS, TOWNS, type BuildingId, type GoodId, type GuildId, type LenderId } from '../data';
+import {
+  B, BUILDINGS, CALLERS, GOODS, GUILDS, LENDERS, LIBERTIES, OFFICERS, TOWNS,
+  type BuildingId, type CallerId, type GoodId, type GuildId, type LenderId, type LibertyId, type OfficerId,
+} from '../data';
 import { buyDeed, clear, demolish, improve, mend, place } from './build';
+import { answer } from './callers';
 import { OK, clamp, no, tally, watched } from './core';
-import { decline, deliver, gift, petition, sign } from './crown';
-import { answer } from './events';
+import { claim, decline, deliver, gift, petition, sign } from './crown';
 import { lower } from './format';
 import { goals } from './goals';
+import { dismiss, hire } from './household';
 import { borrow, repay } from './loans';
 import { buy, hasSquare, sell } from './market';
 import { buyFromVisit, sellToVisit, send } from './trade';
@@ -42,7 +46,10 @@ export type Action =
   | { t: 'gift' }
   | { t: 'borrow'; lender: LenderId; amount: number }
   | { t: 'repay'; id: number; amount: number }
-  | { t: 'answer'; choice: number }
+  | { t: 'answer'; who: CallerId; choice: number }
+  | { t: 'liberty'; id: LibertyId }
+  | { t: 'hire'; who: OfficerId }
+  | { t: 'dismiss'; who: OfficerId }
   | { t: 'rename'; name: string };
 
 export function dispatch(sim: Sim, a: Action): Result {
@@ -97,7 +104,10 @@ function act(sim: Sim, a: Action): Result {
     case 'gift': return gift(sim);
     case 'borrow': return a.lender in LENDERS ? borrow(sim, a.lender, Math.floor(a.amount)) : no(GONE);
     case 'repay': return repay(sim, a.id, a.amount);
-    case 'answer': return answer(sim, a.choice);
+    case 'answer': return a.who in CALLERS ? answer(sim, a.who, a.choice) : no(GONE);
+    case 'liberty': return a.id in LIBERTIES ? claim(sim, a.id) : no(GONE);
+    case 'hire': return a.who in OFFICERS ? hire(sim, a.who) : no(GONE);
+    case 'dismiss': return a.who in OFFICERS ? dismiss(sim, a.who) : no(GONE);
     case 'rename': {
       const name = a.name.trim().slice(0, 24);
       if (!name) return no('It has to be called something.');

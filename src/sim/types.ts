@@ -2,7 +2,9 @@
  * The state of a game: one plain JSON object. Everything else is worked out from it. Days and hours count from 0, the
  * hour the lease was signed.
  */
-import type { BuildingId, Bundle, EventId, GoodId, GuildId, LeaseId, LenderId, MarketId, PatronId, TerrainId, TownId } from '../data/types';
+import type {
+  BuildingId, Bundle, CallerId, ClauseId, EventId, GoodId, GuildId, HeirloomId, LeaseId, LenderId, LibertyId, MarketId, OfficerId, PatronId, ResolveId, TerrainId, TownId,
+} from '../data/types';
 import type { Streams } from './rng';
 
 export interface Tile {
@@ -22,6 +24,8 @@ export interface Building {
   todo: number;
   /** Shut by fire until it's mended. */
   hurt: boolean;
+  /** What a site cost, if it wasn't the usual price. Pulling it down gives that back, and not a mark more. */
+  paid?: number;
   /** Hands you want in it. */
   want: number;
   /** Fills its places before the others. */
@@ -177,20 +181,46 @@ export interface Happening {
   /** The hour it's over. */
   until: number;
   town?: TownId;
+  /** How many times over its effects count, if it isn't once. */
+  by?: number;
 }
 
-/** Somebody at the gate who wants an answer. */
-export interface Question {
-  id: EventId;
-  /** The hour they give up and take the first answer. */
+/** Something you've said you'll have done by next New Year. */
+export interface Resolve {
+  id: ResolveId;
+  /** How many, and what the tally stood at when you said so. */
+  n: number;
+  from: number;
+  /** What it pays, and the hour it's too late. */
+  marks: number;
+  standing: number;
   until: number;
+}
+
+/** Somebody at the door of the Hall who wants an answer. */
+export interface Caller {
+  id: CallerId;
+  /** The hour they give up, and take the answer that costs least. */
+  until: number;
+  /** Which of your own people it is, if it's one of them. */
+  who?: string;
+  /** What there is to choose from, if that was only drawn up on the night. */
+  drafts?: Resolve[];
+}
+
+/** Somebody with a seat at the Hall. */
+export interface Seat {
+  id: OfficerId;
+  /** The day they took it, and nights in a row since then that they weren't paid. */
+  since: number;
+  unpaid: number;
 }
 
 /** Where money comes from and goes to. Everything that touches the treasury is filed under one of these. */
 export type Heading =
   | 'shop' | 'market' | 'caravans' | 'contracts' | 'rent' | 'toll' | 'tariff' | 'stalls' | 'rewards'
-  | 'wages' | 'upkeep' | 'goods' | 'haulage' | 'interest' | 'dues' | 'losses'
-  | 'building' | 'land' | 'charters' | 'loans'
+  | 'wages' | 'hall' | 'upkeep' | 'goods' | 'haulage' | 'interest' | 'dues' | 'losses'
+  | 'building' | 'land' | 'charters' | 'callers' | 'loans'
   /** Interest is added to a loan, not taken from the treasury. This puts it back, so the books balance. */
   | 'accrued';
 /** Money in is positive, money out negative. */
@@ -264,10 +294,24 @@ export interface GameState {
   standing: number;
   /** Gifts sent to court, which cost more each time. */
   gifts: number;
+  /** What each patron thinks of you, 0 to 10. */
+  favour: Record<PatronId, number>;
+  /** Rights you've claimed, one with each charter up to borough. */
+  liberties: LibertyId[];
+  /** Who has a seat at the Hall, and who'd take one this season. */
+  household: Seat[];
+  candidates: OfficerId[];
+  /** What came with the lease: small print, and something from the last island. */
+  clauses: ClauseId[];
+  heirloom: HeirloomId | null;
   events: Happening[];
-  /** What's coming this season, and when. The player isn't told. */
-  coming: { id: EventId; at: number } | null;
-  question: Question | null;
+  /** What's coming this season, when, and whether anybody has mentioned it. */
+  coming: { id: EventId; at: number; told: boolean } | null;
+  /** Who's at the door, the hour somebody else may come, and anybody who said they'd be back. */
+  callers: Caller[];
+  nextCaller: number;
+  later: { who: CallerId; at: number }[];
+  resolve: Resolve | null;
   ledger: Ledger;
   flows: Record<GoodId, Flow>;
   /** The same, smoothed over the last few days. */
@@ -281,6 +325,13 @@ export interface GameState {
   over: 'broke' | 'empty' | null;
   /** The day it was won, and how. Play goes on. */
   won: { day: number; how: 'charter' | 'prince' } | null;
+}
+
+/** One thing that comes of an answer, in words. */
+export interface Upshot {
+  text: string;
+  /** Good for you, bad for you, or a matter of opinion. */
+  tone: 'good' | 'bad' | 'mixed';
 }
 
 /** Something the interface might want to mention. The game never depends on it. */
@@ -302,6 +353,17 @@ export type SimEvent =
   | { t: 'broken'; patron: PatronId; penalty: number }
   | { t: 'event'; id: EventId; town?: TownId; what?: BuildingId; saved?: boolean; lost?: Bundle }
   | { t: 'eventOver'; id: EventId; town?: TownId }
+  /** What people say is coming, a few days before it does. */
+  | { t: 'omen'; id: EventId }
+  | { t: 'caller'; id: CallerId; who?: string }
+  /** What was said, and what came of it. `late` if nobody got round to saying it. */
+  | { t: 'answered'; id: CallerId; who?: string; says: string; upshots: Upshot[]; late: boolean }
+  | { t: 'liberty'; id: LibertyId }
+  | { t: 'seated'; id: OfficerId }
+  | { t: 'unseated'; id: OfficerId; unpaid: boolean }
+  /** A patron who has begun, or stopped, doing you favours. */
+  | { t: 'friend'; patron: PatronId; on: boolean }
+  | { t: 'resolved'; id: ResolveId; n: number; kept: boolean; marks: number; standing: number }
   | { t: 'borrowed'; lender: LenderId; amount: number }
   | { t: 'repaid'; lender: LenderId }
   | { t: 'defaulted'; lender: LenderId; short: number }
@@ -324,6 +386,8 @@ export interface Plan {
   /** How much of each good the stores hold. */
   room: number;
   parcels: number;
+  /** Open buildings that do something for the whole colony, the same sort together. */
+  grants: Building[];
 }
 
 /** A running game. */

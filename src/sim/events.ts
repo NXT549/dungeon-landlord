@@ -1,15 +1,14 @@
 /** What the world does to you, and when. */
-import { B, BUILDINGS, EVENTS, EVENT_LIST, LEASES, TOWN_IDS, type Bundle, type EventId, type Outcome, type TownId } from '../data';
-import { OK, at, clamp, dayOf, entries, going, hours, no, now, pay, refresh, seasonNo, take, yearOf } from './core';
-import { standing } from './crown';
+import { B, BUILDINGS, EVENTS, EVENT_LIST, LEASES, TOWN_IDS, type Bundle, type EventId, type TownId } from '../data';
+import { call } from './callers';
+import { at, going, hours, now, refresh, seasonNo, spill, yearOf } from './core';
+import { plus } from './force';
 import { house, served } from './homes';
-import { netWorth } from './ledger';
-import { join } from './people';
 import { between, chance, pick, rnd } from './rng';
-import type { Result, Sim } from './types';
+import type { Sim } from './types';
 import { shareOut } from './work';
 
-/** The first night of a season: whether anything happens in it, what, and which day. Drawn now, kept quiet. */
+/** The first night of a season: whether anything happens in it, what, and which day. */
 export function draw(sim: Sim): void {
   const { s } = sim;
   s.coming = null;
@@ -17,12 +16,26 @@ export function draw(sim: Sim): void {
   const fits = EVENT_LIST.filter((e) => e.weight > 0 && e.year <= yearOf(s.tick) && e.seasons.includes(now(sim)) && !going(sim, e.id));
   let roll = rnd(s, 'events') * fits.reduce((n, e) => n + e.weight, 0);
   const got = fits.find((e) => (roll -= e.weight) < 0) ?? fits[0];
-  if (got) s.coming = { id: got.id, at: at(s.tick, between(s, 'events', 0, B.DAYS - 5), 9) };
+  if (got) s.coming = { id: got.id, at: at(s.tick, between(s, 'events', B.COMES.first, B.COMES.last), 9), told: false };
 }
 
-/** Every hour: whether today's the day, and whether anything has run its course. */
+/** Days before something happens that you hear about it. It takes somebody who listens. */
+export const notice = (sim: Sim): number => B.NOTICE + plus(sim, 'omens');
+
+/** Something goes on until then. If it's going on already, it goes on longer. */
+export function begin(sim: Sim, id: EventId, until: number, town?: TownId): void {
+  const already = sim.s.events.find((h) => h.id === id);
+  if (already) already.until = Math.max(already.until, until);
+  else sim.s.events.push({ id, until, ...(town ? { town } : {}) });
+}
+
+/** Every hour: whether today's the day, whether anybody has heard, and whether anything has run its course. */
 export function news(sim: Sim): void {
   const { s } = sim;
+  if (s.coming && !s.coming.told && s.tick >= s.coming.at - hours(notice(sim))) {
+    s.coming.told = true;
+    sim.out.push({ t: 'omen', id: s.coming.id });
+  }
   if (s.coming && s.tick >= s.coming.at) {
     const { id } = s.coming;
     s.coming = null;
@@ -33,8 +46,6 @@ export function news(sim: Sim): void {
     s.events = s.events.filter((x) => x !== h);
     sim.out.push({ t: 'eventOver', id: h.id, town: h.town });
   }
-  // Silence is taken for a yes.
-  if (s.question && s.tick >= s.question.until) answer(sim, 0);
 }
 
 export function happen(sim: Sim, id: EventId): void {
@@ -49,9 +60,9 @@ export function happen(sim: Sim, id: EventId): void {
       well.splice(Math.floor(rnd(s, 'events') * well.length), 1)[0]!.sick = B.SICK_DAYS;
     }
   }
-  if (def.days > 0) s.events.push({ id, until: s.tick + hours(def.days), ...(town ? { town } : {}) });
-  if (def.choices) s.question = { id, until: s.tick + hours(B.ANSWER_DAYS) };
+  if (def.days > 0) begin(sim, id, s.tick + hours(def.days), town);
   sim.out.push({ t: 'event', id, ...(town ? { town } : {}) });
+  if (def.brings) call(sim, def.brings);
 }
 
 /** Anything with timber in it. A well near enough puts it out. Failing that it's shut, and a store loses whatever there's no longer room for. */
@@ -61,40 +72,14 @@ function burn(sim: Sim): void {
   if (could.length === 0) return;
   const b = pick(s, 'events', could);
   const saved = served(sim, b.at, 'well');
-  const lost: Bundle = {};
+  let lost: Bundle = {};
   if (!saved) {
     b.hurt = true;
     b.batch = null;
     refresh(sim);
-    for (const [g, n] of entries(s.stock)) if (n > sim.plan.room) lost[g] = take(sim, g, n - sim.plan.room);
+    lost = spill(sim);
     house(sim);
     shareOut(sim);
   }
   sim.out.push({ t: 'event', id: 'fire', what: b.what, saved, lost });
-}
-
-/** What a share of everything comes to. The King rounds it, to keep it simple. */
-export const levy = (sim: Sim, share: number): number => Math.max(0, Math.round((netWorth(sim) * share) / 5) * 5);
-
-export function answer(sim: Sim, choice: number): Result {
-  const { question } = sim.s;
-  if (!question) return no('Nobody’s waiting for an answer.');
-  const chosen = EVENTS[question.id].choices?.[choice];
-  if (!chosen) return no('That wasn’t one of the answers.');
-  sim.s.question = null;
-  if (chosen.then) befall(sim, chosen.then, question.id);
-  return OK;
-}
-
-/** Everything in an outcome, at once. */
-function befall(sim: Sim, o: Outcome, asked: EventId): void {
-  const { s } = sim;
-  if (o.levy) pay(sim, 'dues', -levy(sim, o.levy));
-  if (o.standing) standing(sim, o.standing);
-  if (o.mood) for (const p of s.settlers) p.mood = clamp(p.mood + o.mood, 0, 100);
-  if (o.settlers) join(sim, o.settlers, dayOf(s.tick));
-  if (o.starts) {
-    const until = s.events.find((h) => h.id === asked)?.until ?? s.tick + hours(EVENTS[o.starts].days);
-    s.events.push({ id: o.starts, until });
-  }
 }

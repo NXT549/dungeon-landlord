@@ -14,7 +14,7 @@ import { Sum, Tip } from './Tip';
 /** A building on its own, on a bit of card. */
 const Model = still<{ what: BuildingId }>(({ what }) => (
   <Print name={`model ${what}`} class="model" viewBox="-37 -43 74 60">
-    <Works what={what} level={1} variant={1} sails />
+    <Works what={what} level={BUILDINGS[what].stages ? 3 : 1} variant={1} sails />
   </Print>
 ));
 
@@ -29,7 +29,7 @@ function first(sim: Sim, what: BuildingId): string {
 
 export function BuildBar({ bar, sim, what, at, build }: { bar: Ref<HTMLDivElement>; sim: Sim; what: BuildingId; at: number; build: () => void }) {
   const def = BUILDINGS[what];
-  const price = priceToBuild(what);
+  const price = priceToBuild(sim, what);
   const money = afford(sim, price.marks, price.goods);
   const can = at >= 0 ? canPlace(sim, what, at) : money;
   const worth = at >= 0 && can.ok ? prospect(sim, what, at) : null;

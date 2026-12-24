@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { B, GOOD_IDS, LENDERS } from '../../src/data';
+import { B, BUILDINGS, GOOD_IDS, LENDERS, type BuildingId, type Stat } from '../../src/data';
 import {
   HEADING_IDS, canBorrow, clears, closeDay, collect, creditLimit, debt, dispatch, grown, hours, interest, lately, netWorth, offer, output, pay, priceOf,
   profit, shareOut, step, total, upkeepOf, type Book, type Line, type Sim,
@@ -8,6 +8,9 @@ import { built, days, game, ok, stock, why } from './helpers';
 
 /** The books say what the treasury says: every mark in or out has a heading. */
 const sum = (book: Book): number => HEADING_IDS.reduce((n, h) => n + (book[h] ?? 0), 0);
+
+/** What a building says it does to something. */
+const effect = (what: BuildingId, stat: Stat): number => BUILDINGS[what].effects!.find((e) => e.stat === stat)!.mul!;
 
 /** Holds a colony's trade still, so that only money moves. */
 function quiet(): Sim {
@@ -85,7 +88,7 @@ describe('the books', () => {
     const n = clears(sim, bakery, lines)!;
     expect(lines.reduce((sum, l) => sum + l.add!, 0)).toBeCloseTo(n, 9);
     const at = (g: 'bread' | 'flour' | 'firewood'): number => priceOf(sim, 'home', g);
-    expect(n).toBeCloseTo(output(sim, bakery).bread! * (at('bread') - 0.6 * at('flour') - 0.1 * at('firewood')) - 2 * sim.s.policy.wage - upkeepOf(bakery), 9);
+    expect(n).toBeCloseTo(output(sim, bakery).bread! * (at('bread') - 0.6 * at('flour') - 0.1 * at('firewood')) - 2 * sim.s.policy.wage - upkeepOf(sim, bakery), 9);
     // Everybody else's bread counts against it, and so do better wages.
     sim.s.markets.home.bread.s *= 4;
     const glut = clears(sim, bakery)!;
@@ -100,9 +103,9 @@ describe('the books', () => {
   it('charge upkeep, and more for better buildings', () => {
     const sim = quiet();
     const b = built(sim, 'mine');
-    const was = upkeepOf(b);
+    const was = upkeepOf(sim, b);
     b.level = 3;
-    expect(upkeepOf(b)).toBe(was * 2);
+    expect(upkeepOf(sim, b)).toBe(was * 2);
   });
 });
 
@@ -138,7 +141,7 @@ describe('a loan', () => {
     sim.s.buildings.at(-1)!.first = true;
     ok(sim, { t: 'hands', id: sim.s.buildings.at(-1)!.id, want: 1 });
     for (let d = 0; d < B.DAYS; d++) interest(sim);
-    expect(debt(sim)).toBeCloseTo(300 * (1 + LENDERS.abbey.rate * B.COUNTING_RATE), 6);
+    expect(debt(sim)).toBeCloseTo(300 * (1 + LENDERS.abbey.rate * effect('counting', 'interest')), 6);
   });
 
   it('is limited by what the colony is worth', () => {

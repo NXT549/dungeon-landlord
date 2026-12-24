@@ -10,6 +10,7 @@ export type Sound =
   | 'place' // a site pegged out
   | 'built' // and finished
   | 'arrive' // somebody new at the gate
+  | 'knock' // or at the door
   | 'caravan' // off down the road, or back up it
   | 'goal'
   | 'charter'
@@ -27,7 +28,7 @@ let volume = 0.6;
 const lastPlayed = new Map<Sound, number>();
 
 /** Quietest time between two of the same, in ms, so a burst of events is one noise. */
-const GAP: Partial<Record<Sound, number>> = { click: 30, coin: 90, spend: 80, place: 60, built: 300, arrive: 500, caravan: 400, goal: 200, error: 150 };
+const GAP: Partial<Record<Sound, number>> = { click: 30, coin: 90, spend: 80, place: 60, built: 300, arrive: 500, knock: 900, caravan: 400, goal: 200, error: 150 };
 
 export function configureSound(on: boolean, vol: number): void {
   enabled = on;
@@ -115,6 +116,13 @@ export function play(sound: Sound): void {
     case 'arrive':
       tone(440, 0.1, 'triangle', 0.07);
       tone(587, 0.16, 'triangle', 0.07, 0.1);
+      break;
+    case 'knock':
+      // Three on a thick door, and the last one harder.
+      [0, 0.17, 0.36].forEach((at, i) => {
+        tone(170, 0.09, 'sine', i === 2 ? 0.24 : 0.17, at, 85);
+        noise(0.05, 0.1, 'lowpass', 900, at);
+      });
       break;
     case 'caravan':
       // Hooves, over a bridge.

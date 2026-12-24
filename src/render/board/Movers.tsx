@@ -4,8 +4,8 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { BUILDINGS, type BuildingId, type GoodId, type TownId } from '../../data';
-import { dayOf, entries, flood, jobOf, living, now, open, profit, recipeOf, snag, wanted, type Building, type Caravan, type Sim } from '../../sim';
+import { BUILDINGS, CALLERS, type BuildingId, type GoodId, type TownId } from '../../data';
+import { dayOf, entries, flood, foremost, jobOf, living, now, open, profit, recipeOf, snag, wanted, type Building, type Caravan, type Sim } from '../../sim';
 import { GoodMark } from '../art/goods';
 import { Line } from '../art/Line';
 import { C } from '../art/palette';
@@ -258,6 +258,22 @@ const Visitor = still<{ x: number; y: number; town: TownId }>(({ x, y, town }) =
   </Bit>
 ));
 
+/** Somebody outside the Hall with something to ask, and a hat to hold while they're asking it. */
+const Caller = still<{ x: number; y: number; coat: string; urgent: boolean }>(({ x, y, coat, urgent }) => (
+  <>
+    <Bit x={x} y={y}>
+      <g class="arrive">
+        <Pawn c={coat} hat="hood" />
+      </g>
+    </Bit>
+    <Bit x={x - 1} y={y - 13} motion="beckon">
+      <path d="M-6.5-14h13v11H1.5L0 0l-2.5-3h-4z" fill={C.ink} fill-opacity="0.28" transform="translate(1.2 1.4)" />
+      <path d="M-6.5-14h13v11H1.5L0 0l-2.5-3h-4z" fill={urgent ? C.red : C.paper} stroke={C.ink} stroke-width="1.1" stroke-linejoin="round" />
+      <text x="0" y="-5.2" font-size="10" font-weight="800" text-anchor="middle" fill={urgent ? C.paper : C.red}>{urgent ? '!' : '?'}</text>
+    </Bit>
+  </>
+));
+
 // ---------------------------------------------------------------------------------------------
 // News
 // ---------------------------------------------------------------------------------------------
@@ -382,6 +398,7 @@ export function Movers({ sim, frac, road, moving, tracks, quiet = false }: Mover
   };
   const [hx, hy] = foot(hall.at);
   const [sx, sy] = foot(square.at);
+  const caller = quiet ? undefined : foremost(sim);
   // In summer nobody lights a fire at home, and with no firewood nobody can.
   const hearths = now(sim) !== 1 && s.stock.firewood >= 1;
   const smoking = s.buildings.filter((b) => CHIMNEY[b.what] && open(b) && (BUILDINGS[b.what].hands > 0 ? busy(sim, b) : hearths && living(sim, b.id).length > 0));
@@ -414,6 +431,7 @@ export function Movers({ sim, frac, road, moving, tracks, quiet = false }: Mover
           return Array.from({ length: crew }, (_, n) => <Builder key={`b${b.id}.${n}`} x={x + [-9, 12, 1][n]!} y={y + [7, 6, 11][n]!} n={n} />);
         })}
       {s.visit && <Visitor x={sx + (square === hall ? 25 : 27)} y={sy + 13} town={s.visit.town} />}
+      {caller && <Caller key={caller.id} x={hx - 25} y={hy + 14} coat={COATS[(caller.id.length * 5 + caller.id.charCodeAt(0)) % COATS.length]!} urgent={CALLERS[caller.id].urgent === true} />}
       <Caravans sim={sim} frac={frac} road={road} />
       {moving && <Gulls />}
       {!quiet && s.buildings.map((b) => {

@@ -109,6 +109,17 @@
   }
 }
 
+/* Somebody would like a word, and isn't going to shout. */
+.beckon {
+  animation: beckon 1.8s ease-in-out infinite;
+}
+
+@keyframes beckon {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
 .pop {
   animation: pop 1.5s ease-out forwards;
 }

@@ -5,15 +5,16 @@ import { game } from '../app/game';
 import { dropNotice, goTo, setUi, ui, type Ui } from '../app/store';
 import { GOALS } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
-import { hint, num, progress, type Alert, type Sim } from '../sim';
 import { STEWARD } from '../render/art/cast';
-import { Bust, Meter } from './bits';
-import { pick, togglePause } from './control';
+import { hint, num, progress, titleOf, type Alert, type Sim } from '../sim';
+import { Bust, Meter, faceOf } from './bits';
+import { eventBadge, pick, showIn, togglePause } from './control';
 import { Icon } from './Icon';
+import { soFar } from './say';
 import { Tip } from './Tip';
 
 const MARKS: [starts: string, badge: BadgeName][] = [
-  ['broke', 'coin'], ['losing', 'coin'], ['question', 'letter'], ['food', 'food'], ['fuel', 'fuel'], ['contract', 'letter'], ['loan', 'coin'], ['skint', 'food'], ['homeless', 'bed'],
+  ['broke', 'coin'], ['losing', 'coin'], ['caller', 'people'], ['liberty', 'key'], ['omen', 'letter'], ['food', 'food'], ['fuel', 'fuel'], ['contract', 'letter'], ['loan', 'coin'], ['skint', 'food'], ['homeless', 'bed'],
   ['beds', 'bed'], ['hurt', 'fire'], ['without', 'trade'], ['full', 'house'], ['nobody', 'people'], ['idle', 'people'], ['tools', 'tools'], ['charter', 'crown'],
 ];
 const HOW = { 0: 'Next', 1: 'Worth knowing', 2: 'Trouble', 3: 'Urgent' } as const;
@@ -25,9 +26,15 @@ const ALSO: Record<string, Partial<Ui>> = {
 };
 const mark = (a: Alert) => MARKS.find(([starts]) => a.id.startsWith(starts));
 
-function follow(a: Alert): void {
+/** Whoever it's about, if it's somebody at the door. */
+const callerIn = (sim: Sim, a: Alert) => sim.s.callers.find((c) => a.id === `caller-${c.id}`);
+/** Things that won't wait for ever, and come before anything that's only a good idea. */
+const waits = (a: Alert): boolean => a.how > 1 || /^(caller|liberty|omen)/.test(a.id);
+
+function follow(sim: Sim, a: Alert): void {
   const kind = mark(a)?.[0] ?? '';
-  if (kind === 'question') setUi({ modal: 'question' });
+  if (kind === 'caller') showIn(callerIn(sim, a)?.id);
+  else if (kind === 'liberty') setUi({ modal: 'liberty' });
   else if (a.building !== undefined) pick({ k: 'building', id: a.building });
   else goTo(a.page, ALSO[kind]);
 }
@@ -41,10 +48,17 @@ interface Word {
   go: () => void;
 }
 
-/** Everything there is to say, the most pressing first: trouble, then what to do next, then whatever's only worth knowing. */
+function picture(sim: Sim, a: Alert): ComponentChildren {
+  const c = callerIn(sim, a);
+  if (c) return <Bust art={faceOf(sim, c)} size={30} />;
+  return <Badge name={a.id === 'omen' && sim.s.coming ? eventBadge(sim.s.coming.id) : (mark(a)?.[1] ?? 'trouble')} size={26} />;
+}
+
+/** Everything there is to say, the most pressing first: trouble, then whoever's waiting, then what to do next, then whatever's only worth knowing. */
 function words(sim: Sim): Word[] {
   const { s } = sim;
-  const list = game.alerts(sim).map((a): Word => ({ id: a.id, how: a.how, picture: <Badge name={mark(a)?.[1] ?? 'trouble'} size={26} />, text: a.text, go: () => follow(a) }));
+  const all = game.alerts(sim);
+  const list = all.map((a): Word => ({ id: a.id, how: a.how, picture: picture(sim, a), text: a.text, go: () => follow(sim, a) }));
   const next: Word[] = [];
   // It isn't obvious that nothing will happen until somebody says so.
   if (s.tick < 7 && game.speed === 0 && s.buildings.some((b) => b.todo > 0)) {
@@ -52,7 +66,8 @@ function words(sim: Sim): Word[] {
   }
   const g = GOALS[s.goal];
   if (g) next.push({ id: 'goal', how: 0, picture: <Bust art={STEWARD} size={30} />, text: g.title, go: () => goTo(g.page) });
-  const at = list.filter((w) => w.how > 1).length;
+  if (s.resolve) next.push({ id: 'resolve', how: 0, picture: <Bust art={STEWARD} size={30} />, text: `${titleOf(s.resolve)}. ${soFar(sim, s.resolve)}`, go: () => goTo('people', { people: 'hall' }) });
+  const at = all.filter(waits).length;
   return [...list.slice(0, at), ...next, ...list.slice(at)];
 }
 
@@ -107,10 +122,11 @@ export function Notices() {
           class={`notice notice-${n.kind}`}
           onClick={() => {
             dropNotice(n.id);
-            if (n.page && game.sim) goTo(n.page);
+            if (n.page && game.sim) goTo(n.page, n.also);
+            else if (n.also && game.sim) setUi(n.also);
           }}
         >
-          <Badge name={n.badge as BadgeName} size={28} />
+          {typeof n.picture === 'string' ? <Badge name={n.picture} size={28} /> : <Bust art={n.picture} size={40} />}
           <span>
             <b>{n.title}</b>
             {n.text && <small>{n.text}</small>}

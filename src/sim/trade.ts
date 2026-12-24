@@ -1,11 +1,12 @@
 /** Caravans: yours going out, and other people's coming in. */
 import { B, BUILDINGS, GOODS, GOOD_LIST, TOWNS, TOWN_IDS, type Bundle, type GoodId, type TownId } from '../data';
-import { EMPTY, OK, clamp, entries, going, hours, no, now, open, pay, plus, put, space, take, tally, times } from './core';
+import { EMPTY, OK, clamp, entries, going, hours, no, now, open, pay, put, space, take, tally } from './core';
 import { signed } from './crown';
+import { plus, times } from './force';
 import { lower, num } from './format';
 import { bring, buyCost, buyable, canGive, canTake, carry, hasSquare, priceOf, saleValue } from './market';
 import { between, chance, pick } from './rng';
-import type { Building, Caravan, Result, Sim, TripPlan, Visit } from './types';
+import type { Building, Caravan, Line, Result, Sim, TripPlan, Visit } from './types';
 import { atWork } from './work';
 
 // ---------------------------------------------------------------------------------------------
@@ -13,15 +14,33 @@ import { atWork } from './work';
 // ---------------------------------------------------------------------------------------------
 
 export const loadsOf = (b: Bundle): number => entries(b).reduce((n, [g, qty]) => n + qty * GOODS[g].loads, 0);
-export const cartRoom = (yard: Building): number => B.CARAVAN_LOADS + B.CARAVAN_IMPROVE * Math.max(0, yard.level - 1);
+/** What a yard's carts will carry. */
+export function cartRoom(sim: Sim, yard: Building | undefined, lines?: Line[]): number {
+  const base = B.CARAVAN_LOADS + B.CARAVAN_IMPROVE * Math.max(0, (yard?.level ?? 1) - 1);
+  lines?.push({ text: 'The carts', base });
+  return Math.round(base * times(sim, 'loads', lines));
+}
 /** Days there, at today's rate of going. */
-export const roadDays = (sim: Sim, town: TownId): number => TOWNS[town].days * (now(sim) === 3 ? B.WINTER_ROAD : 1) * times(sim, 'road');
+export function roadDays(sim: Sim, town: TownId, lines?: Line[]): number {
+  const winter = now(sim) === 3 ? B.WINTER_ROAD : 1;
+  lines?.push({ text: 'On a good road', base: TOWNS[town].days });
+  if (winter !== 1) lines?.push({ text: 'Winter', mul: winter });
+  return TOWNS[town].days * winter * times(sim, 'road', lines);
+}
 /** Feeding the drivers and the mule, there and back. */
 export const roadCost = (town: TownId): number => TOWNS[town].days * 2 * B.CARAVAN_DAY;
 /** The town's share of whatever you sell there. It goes easier on people it knows. */
-export const duty = (sim: Sim, town: TownId): number => Math.max(0, B.DUTY - B.GOODWILL_DUTY * sim.s.goodwill[town]);
+export function duty(sim: Sim, town: TownId, lines?: Line[]): number {
+  const known = Math.min(B.DUTY, B.GOODWILL_DUTY * sim.s.goodwill[town]);
+  lines?.push({ text: 'For strangers', base: B.DUTY });
+  if (known > 0) lines?.push({ text: 'They know you', add: -known });
+  return (B.DUTY - known) * times(sim, 'duty', lines);
+}
 /** The chance of being robbed on a round trip with nobody guarding it. */
-export const danger = (sim: Sim): number => B.ROBBERY + plus(sim, 'robbery');
+export function danger(sim: Sim, lines?: Line[]): number {
+  lines?.push({ text: 'Any road', base: B.ROBBERY });
+  return clamp((B.ROBBERY + plus(sim, 'robbery', lines)) * times(sim, 'robbery', lines), 0, 1);
+}
 export const shut = (sim: Sim, town: TownId): boolean => sim.s.events.some((h) => h.id === 'embargo' && h.town === town);
 export const outFrom = (sim: Sim, yard: number): Caravan | undefined => sim.s.caravans.find((c) => c.yard === yard);
 
@@ -74,7 +93,7 @@ export function reserve(sim: Sim, g: GoodId): number {
  * the last lot, at prices that move as it goes, until nothing gains enough to be worth the lifting.
  */
 export function suggest(sim: Sim, yard: Building, town: TownId, purse: number, keep = (g: GoodId): number => reserve(sim, g)): { load: Bundle; buy: Bundle } {
-  const room = cartRoom(yard);
+  const room = cartRoom(sim, yard);
   const share = 1 - duty(sim, town);
   const fill = (most: (g: GoodId) => number, worth: (g: GoodId, n: number) => number): Bundle => {
     const list: Bundle = {};
@@ -123,8 +142,9 @@ export function canSend(sim: Sim, yard: Building | undefined, plan: TripPlan): R
   if (going(sim, 'quarantine')) return no('The gates are closed until the plague has passed.');
   if (shut(sim, plan.town)) return no(`${TOWNS[plan.town].name} isn’t letting anyone in.`);
   const [load, buy] = [tidy(plan.load), tidy(plan.buy)];
-  if (loadsOf(load) > cartRoom(yard)) return no(`The carts hold ${cartRoom(yard)} loads, and that’s ${num(Math.ceil(loadsOf(load)))}.`);
-  if (loadsOf(buy) > cartRoom(yard)) return no(`The carts hold ${cartRoom(yard)} loads, and that’s ${num(Math.ceil(loadsOf(buy)))} to bring back.`);
+  const room = cartRoom(sim, yard);
+  if (loadsOf(load) > room) return no(`The carts hold ${room} loads, and that’s ${num(Math.ceil(loadsOf(load)))}.`);
+  if (loadsOf(buy) > room) return no(`The carts hold ${room} loads, and that’s ${num(Math.ceil(loadsOf(buy)))} to bring back.`);
   if (loadsOf(load) === 0 && loadsOf(buy) === 0) return no('There’s nothing on the carts and nothing to fetch.');
   const purse = Math.floor(plan.purse);
   if (!Number.isFinite(purse) || purse < 0) return no('That isn’t an amount.');
@@ -204,8 +224,7 @@ function trade(sim: Sim, c: Caravan): void {
       c.took += gross * (1 - duty(sim, town));
       c.coin += gross * (1 - duty(sim, town));
     }
-    const yard = sim.plan.byId.get(c.yard);
-    let room = (yard ? cartRoom(yard) : B.CARAVAN_LOADS) - loadsOf(c.load);
+    let room = cartRoom(sim, sim.plan.byId.get(c.yard)) - loadsOf(c.load);
     for (const [g, n] of entries(c.buy)) {
       const qty = Math.floor(Math.min(n, room / GOODS[g].loads, canGive(sim, town, g), buyable(sim, town, g, c.coin)));
       if (qty <= 0) continue;

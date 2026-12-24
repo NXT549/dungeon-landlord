@@ -2,10 +2,12 @@
  * Whether something read back from storage is really a game. A save can be cut short, edited by hand or half
  * overwritten, and one wrong number would spread to every other within a day, so every field is looked at.
  */
-import { B, BUILDINGS, CHARTERS, EVENTS, GOODS, GOOD_IDS, GUILDS, LEASES, LENDERS, PATRONS, TERRAINS, TOWNS, TOWN_IDS } from '../../data';
+import {
+  B, BUILDINGS, CALLERS, CHARTERS, CLAUSES, EVENTS, GOODS, GOOD_IDS, GUILDS, HEIRLOOMS, LEASES, LENDERS, LIBERTIES, OFFICERS, PATRONS, RESOLVES, TERRAINS, TOWNS, TOWN_IDS,
+} from '../../data';
 import { HEXES } from '../hex';
 import { STREAMS } from '../rng';
-import type { Building, Caravan, Contract, GameState, Happening, Loan, Settler } from '../types';
+import type { Building, Caller, Caravan, Contract, GameState, Happening, Loan, Resolve, Seat, Settler } from '../types';
 import { clash } from './mend';
 
 type Test = (x: unknown) => boolean;
@@ -36,7 +38,7 @@ const markets = ['home', ...TOWN_IDS];
 const plan = shape({ town: among(TOWNS), load: bundle, buy: bundle, purse: more, guards: flag, repeat: flag });
 
 const building = shape<Building>({
-  id: whole, what: among(BUILDINGS), at: hex, level: upTo(B.LEVELS), todo: more, hurt: flag, want: whole, first: flag, recipe: whole,
+  id: whole, what: among(BUILDINGS), at: hex, level: upTo(B.LEVELS), todo: more, hurt: flag, paid: some(more), want: whole, first: flag, recipe: whole,
   batch: maybe(more), using: whole, today: more, yesterday: more, plan: some(plan),
 });
 const settler = shape<Settler>({
@@ -53,7 +55,10 @@ const contract = shape<Contract>({
   days: whole, until: whole, signed: flag,
 });
 const loan = shape<Loan>({ id: whole, lender: among(LENDERS), borrowed: more, owed: more, rate: more, due: whole });
-const happening = shape<Happening>({ id: among(EVENTS), until: whole, town: some(among(TOWNS)) });
+const happening = shape<Happening>({ id: among(EVENTS), until: whole, town: some(among(TOWNS)), by: some(num) });
+const promise = shape<Resolve>({ id: among(RESOLVES), n: whole, from: more, marks: more, standing: num, until: whole });
+const caller = shape<Caller>({ id: among(CALLERS), until: whole, who: some(text), drafts: some(list(promise)) });
+const seat = shape<Seat>({ id: among(OFFICERS), since: whole, unpaid: whole });
 
 const game: { [K in keyof Required<GameState>]: Test } = {
   v: whole,
@@ -86,9 +91,18 @@ const game: { [K in keyof Required<GameState>]: Test } = {
   rank: (x) => whole(x) && (x as number) < CHARTERS.length,
   standing: upTo(100),
   gifts: whole,
+  favour: keyed(Object.keys(PATRONS), upTo(B.FAVOUR.most)),
+  liberties: list(among(LIBERTIES)),
+  household: list(seat),
+  candidates: list(among(OFFICERS)),
+  clauses: list(among(CLAUSES)),
+  heirloom: maybe(among(HEIRLOOMS)),
   events: list(happening),
-  coming: maybe(shape({ id: among(EVENTS), at: whole })),
-  question: maybe(shape({ id: among(EVENTS), until: whole })),
+  coming: maybe(shape({ id: among(EVENTS), at: whole, told: flag })),
+  callers: list(caller),
+  nextCaller: whole,
+  later: list(shape({ who: among(CALLERS), at: whole })),
+  resolve: maybe(promise),
   ledger: shape({
     today: values(num), yesterday: values(num), season: values(num),
     past: list(shape({ n: whole, book: values(num), coin: num, worth: num, people: whole })),

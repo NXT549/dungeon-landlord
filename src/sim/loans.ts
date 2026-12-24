@@ -1,18 +1,22 @@
 /** Other people's money. */
-import { B, CHARTERS, GOOD_LIST, LENDERS, type LenderId } from '../data';
+import { B, BUILDINGS, CHARTERS, GOOD_LIST, LENDERS, type LenderId } from '../data';
 import { OK, file, hours, no, pay, take } from './core';
 import { standing } from './crown';
+import { times } from './force';
 import { lower, num, the } from './format';
 import { netWorth } from './ledger';
-import { bring, canTake, hasClerks, priceOf } from './market';
-import type { Loan, Result, Sim } from './types';
+import { bring, canTake, manned, priceOf } from './market';
+import type { Line, Loan, Result, Sim } from './types';
 
 export const debt = (sim: Sim): number => sim.s.loans.reduce((n, l) => n + l.owed, 0);
 /** The most anybody will let you owe, all told. */
 export const creditLimit = (sim: Sim): number => Math.max(B.CREDIT_MIN, netWorth(sim) * B.CREDIT);
-/** A season's interest from a lender. Clerks get you a better one. */
-export const rateFrom = (sim: Sim, id: LenderId): number => rateOn(sim, LENDERS[id].rate);
-const rateOn = (sim: Sim, rate: number): number => rate * (hasClerks(sim) ? B.COUNTING_RATE : 1);
+/** A season's interest from a lender. Somebody who can add gets you a better one. */
+export function rateFrom(sim: Sim, id: LenderId, lines?: Line[]): number {
+  lines?.push({ text: LENDERS[id].name, base: LENDERS[id].rate });
+  return rateOn(sim, LENDERS[id].rate, lines);
+}
+const rateOn = (sim: Sim, rate: number, lines?: Line[]): number => rate * times(sim, 'interest', lines);
 /** What a debt grows to in so many days if nobody touches it. It's added to every midnight, interest and all. */
 export const grown = (sim: Sim, rate: number, owed: number, days: number): number => owed * (1 + rateOn(sim, rate)) ** (days / B.DAYS);
 
@@ -27,7 +31,7 @@ export function canBorrow(sim: Sim, id: LenderId, amount: number): Result {
   const lender = LENDERS[id];
   if (s.tick < s.blacklist) return no('You’ve defaulted. Nobody will lend to you for a while.');
   if (lender.rank > s.rank) return no(`${lender.name} only lend to places with a ${lower(CHARTERS[lender.rank]!.name)}.`);
-  if (lender.needs === 'counting' && !hasClerks(sim)) return no(`${lender.name} want to see a counting house with somebody in it.`);
+  if (lender.needs && !manned(sim, lender.needs)) return no(`${lender.name} want to see a ${lower(BUILDINGS[lender.needs].name)} with somebody in it.`);
   if (s.loans.some((l) => l.lender === id)) return no(`You still owe ${the(lender.name)} for the last one.`);
   if (!(amount >= 10)) return no('It isn’t worth the parchment.');
   if (amount > lender.upTo) return no(`${lender.name} go up to ${num(lender.upTo)} marks.`);
