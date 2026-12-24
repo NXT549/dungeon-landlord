@@ -9,7 +9,7 @@ import { Tile } from '../../render/board/Ground';
 import { Works } from '../../render/board/buildings';
 import { Print } from '../../render/Print';
 import { still } from '../../render/still';
-import { afford, allowed, entries, fits, forecast, greatWork, listed, lower, num, plural, priceToBuild, priceToImprove, sentence, starter, type Line, type Sim } from '../../sim';
+import { afford, allowed, bentOf, entries, fits, forecast, greatWork, listed, lower, num, plural, priceToBuild, priceToImprove, sentence, starter, type Line, type Sim } from '../../sim';
 import { Amount, Away, Clears, Cost, Fact, Fold, Press } from '../bits';
 import { Icon } from '../Icon';
 import { a, bundle, tenth } from '../say';
@@ -80,6 +80,7 @@ function Particulars({ sim, d }: { sim: Sim; d: BuildingDef }) {
   const have = sim.s.buildings.filter((b) => b.what === d.id).length;
   const on = ui.placing === d.id;
   const day = dayAt(sim, d);
+  const born = d.recipes ? sim.s.settlers.filter((p) => bentOf(p) === d.id) : [];
   return (
     <>
       <p>{d.text}</p>
@@ -140,6 +141,11 @@ function Particulars({ sim, d }: { sim: Sim; d: BuildingDef }) {
           {plural((d.stages ?? []).reduce((n, x) => n + x.crew, d.crew), 'day')}
         </Fact>
         {have > 0 && <Fact name="You have">{num(have)}</Fact>}
+        {born.length > 0 && (
+          <Fact name="Born to it" long tip={`${Math.round((B.BENT.pace - 1) * 100)}% quicker at it than anybody else would be, and they learn it ${B.BENT.learns} times as fast.`}>
+            {born.length > 3 ? plural(born.length, 'settler') : listed(born.map((p) => p.name))}
+          </Fact>
+        )}
         <Fact name="Goes on" long>
           {ground(d)}
         </Fact>

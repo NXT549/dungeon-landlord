@@ -6,10 +6,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import {
   B, BUILDING_LIST, BUILDINGS, CALLER_LIST, CHARTERS, EVENT_LIST, GOALS, GOODS, GOOD_LIST, GREAT, GUILDS, LEASE_LIST, LENDER_LIST, LIBERTY_LIST, OFFICERS,
-  OFFICER_LIST, PATRON_LIST, PATRONS, RESOLVE_LIST, SEASONS, TERRAINS, TOWN_LIST,
+  OFFICER_LIST, PATRON_LIST, PATRONS, RESOLVE_LIST, SEASONS, TERRAINS, TOWN_LIST, TRADES,
   type Bundle, type BuildingDef, type BySeason, type CallerDef, type Condition, type GoodId,
 } from '../src/data';
-import { inWords, listed, lower, num, percent, plural, sentence } from '../src/sim';
+import { inWords, listed, lower, num, percent, plural, sentence, upper } from '../src/sim';
 
 type Cell = string | number;
 const row = (cells: Cell[]): string => `| ${cells.join(' | ')} |`;
@@ -132,6 +132,7 @@ export const TABLES: Record<string, () => string> = {
   liberties: () => table(['Liberty', 'With a', 'Does'], LIBERTY_LIST.map((l) => [l.name, rank(l.rank), sentence(l.effects)])),
   officers: () => table(['Who', 'Post', 'Marks a day', 'Does'], OFFICER_LIST.map((o) => [o.name, o.post, o.wage, sentence(o.effects)])),
   patrons: () => table(['Patron', 'Rival', 'For a friend'], PATRON_LIST.map((p) => [p.name, p.rival ? PATRONS[p.rival].name : 'Nobody', sentence(p.boon)])),
+  masterpieces: () => table(['Trade', 'What a master of it makes', ''], TRADES.map((t) => [upper(BUILDINGS[t].folk!), BUILDINGS[t].masterpiece!.name, BUILDINGS[t].masterpiece!.text])),
   works: () =>
     table(
       ['Great work', 'To begin it', 'Then', 'And last', 'When it’s done'],

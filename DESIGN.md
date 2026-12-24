@@ -69,8 +69,8 @@ state and calls `dispatch(sim, action)`, which answers `{ ok: true }` or `{ ok: 
 - **Daylight** is when work happens: 12 hours in spring, 15 in summer, 11 in autumn, 8 in winter.
 - **Each day,** in this order. *Midnight:* markets move, upkeep is paid, interest accrues, debts and deadlines fall
   due; on the first of a season dues are paid, the accounts are closed, the season's event is drawn, patrons forget a little and
-  new people come looking for a seat at the Hall. *Dawn:* newcomers arrive, homes and jobs are shared out, caravans call and set
-  off, and somebody may knock. *Daylight:* every hour things are built and made. *Noon:* standing orders trade. *Eight in the
+  new people come looking for a seat at the Hall. *Dawn:* newcomers arrive, homes and jobs are shared out, two people may change
+  places, caravans call and set off, and somebody may knock. *Daylight:* every hour things are built and made. *Noon:* standing orders trade. *Eight in the
   evening:* wages are paid, then settlers pay rent, shop, eat, warm up and make up their minds, and the Hall is paid. Caravans,
   events, callers, the year's resolution and goals are looked at every hour.
 - **Chance** is mulberry32, with a separate stream each for land, people, markets, events, offers, the road, callers and the Hall,
@@ -88,7 +88,7 @@ One plain JSON object, typed and commented in `src/sim/types.ts`:
 | The road | `caravans visit nextVisit goodwill` |
 | The Crown | `rank standing gifts contracts nextOffer favour liberties` |
 | The news | `events` (what's going on, and until when) and `coming` (what's drawn, and whether you've been told) |
-| The Hall | `callers nextCaller later` (who's at the door, who's next, and who said they'd be back), `household candidates resolve` |
+| The Hall | `callers nextCaller later` (who's at the door, who's next, and who said they'd be back), `household candidates resolve shown` (masterpieces) |
 | The lease | `clauses heirloom` |
 | Money | `loans blacklist ledger` (books for the day, the season and 40 seasons past, and daily charts), `flows pace` |
 
@@ -210,25 +210,54 @@ its marks, or everything if it was never finished. Mending costs 40% of the pric
 | Iron mine | Hills | +10% | +30% |
 | Mill | Farm | +10% | +30% |
 | Bakery | Mill | +10% | +10% |
+| Brewhouse | Farm | +10% | +20% |
 | Brewhouse | Water | +10% | +10% |
+| Weaver’s loft | Sheepfold | +10% | +20% |
+| Smithy | Iron mine | +10% | +10% |
+| Smithy | Woodcutter | +10% | +10% |
 <!-- /table -->
 
 ## Work
 
 Every daylight hour each staffed workplace gains worker-hours:
 
-`Σ hands (0.6 + 0.5 × mood) × (1 + 0.2 × skill) × season × site × cartage × level × tools × events`
+`Σ hands (0.6 + 0.5 × mood) × (1 + 0.2 × skill) × (1.15 if born to it) × season × site × cartage × level × tools × events`
 
 - Seasons are in the table of buildings. *Events* is everything else in force: see "What changes the rules".
-- Skill grows from 0 to 1 over 48 days in the same trade, and starts again in a new one.
+- Skill grows from 0 to 1 over 48 days in the same trade, and starts again in a new one. It takes half as long for somebody born to
+  the trade, and half as long beside a master of it, or a quarter for both.
 - Without tools in the store everyone works at 80%. Working wears out one tool per 40 worker-days.
 - A batch takes its inputs when it starts and gives its output when its hours are done. It won't start without room.
 
 At usual prices a worker adds about 9 to 14 marks a day and is paid 5, before upkeep, winter and bad temper.
 
+**Everybody's born to something:** one of the eleven trades that make goods, and born smiths are half as common as the rest. Each
+morning one pair of settlers changes places, if it puts at least one of them in the trade they were born to and wouldn't throw away more
+than a trade's worth of learning between them. Masters stay where they are, and so does anybody you've placed by name. So nobody has to
+shuffle jobs, and a settlement full of born weavers is a reason to keep sheep.
+
+**Masters** have nothing left to learn, and teach whoever works beside them. The first in each trade makes something to prove it. It goes
+on show in the Hall, where it's worth 2 standing once and 0.5 mood for good, so there's something in having a few of every trade.
+
+<!-- table:masterpieces -->
+| Trade | What a master of it makes |  |
+|---|---|---|
+| Woodcutter | A chair | Out of one tree, without a nail in it. Nobody’s allowed to sit on it. |
+| Fisher | A net | So fine that it caught the smell. It’s been hung up in the Hall, over your objections. |
+| Farmer | A turnip | It took four people to get it to the Hall, and it won’t go back through the door. |
+| Shepherd | A sheep | It comes when it’s called. The others are watching it closely. |
+| Stonecutter | A stone face | For over the Hall door. It’s a good likeness, and we’ve agreed not to say whose. |
+| Miner | A lump of ore | The size of a pig. It’s been given a name, and a place by the fire. |
+| Miller | A sack of flour | So white that people have been coming in to look at it. |
+| Baker | A loaf | In the shape of the Hall, with you in it. Nobody can bring themselves to eat it. |
+| Brewer | A barrel | Of something dark. It was going to be kept for the King. There’s about half left. |
+| Weaver | A hanging | Four feet across, with the whole island on it. Everybody’s found themselves. |
+| Smith | A lock | Nobody can open it. It’s on the strongroom. We’re working on it. |
+<!-- /table -->
+
 ## Settlers
 
-Each has a name, a face, a purse, a home, a job, a skill, a coat, and food, warmth and mood from 0 to 100.
+Each has a name, a face, a trade they were born to, a purse, a home, a job, a skill, a coat, and food, warmth and mood from 0 to 100.
 
 | Need | A day's worth | Going without |
 |---|---|---|
@@ -258,7 +287,8 @@ storehouse loses whatever there's no longer room for. A well within two hexes pu
 **Illness.** 0.4% a day, 1.6% if cold or hungry, half as likely by a well. It lasts four days, without work or wages.
 
 **Jobs.** You set how many hands each workplace wants; idle settlers fill the places, best-suited first, and
-workplaces marked "first pick" go first. You can also give any settler any job by name.
+workplaces marked "first pick" go first. You can also give any settler any job by name, and they'll stay in it. If there's no place going,
+whoever's least use there changes with them.
 
 ## Markets
 
@@ -402,8 +432,8 @@ often: 20% likelier for each point. At 5 they're a friend, and do this for as lo
 ## What changes the rules
 
 There's one mechanism. An **effect** names a stat, and multiplies it or adds to it. The news, liberties, officers, friends at
-court, staffed buildings, finished great works, heirlooms and clauses each hold a list of them, and nothing else in the game
-can change a rule. A rule that can be changed asks for its stat once (`times` and `plus` in `src/sim/force.ts`), so everything in
+court, staffed buildings, finished great works, what's on show in the Hall, heirlooms and clauses each hold a list of them, and
+nothing else in the game can change a rule. A rule that can be changed asks for its stat once (`times` and `plus` in `src/sim/force.ts`), so everything in
 force is counted, in one place, with a line in the tooltip for each. The words on every button and card are written from the
 same figures, and a test measures what each effect in the data does to the rule it names.
 
@@ -615,7 +645,7 @@ the window's, and nothing you'd press goes under a notch.
 | Page | A line for each | Behind it, and beside it |
 |---|---|---|
 | Build | Building, in seven groups: what a day's work makes, or what it's for, and what it costs | What it needs, uses, clears and goes on, and the button that builds it, or why not |
-| People | Workplace: what's wrong, if anything is, and how many hands it gets | Its file. Then a list of the settlers and theirs; the terms: wages, rent, and what you charge for food and fuel; and the Hall: who has a seat, who'd like one, and this year's resolution |
+| People | Workplace: what's wrong, if anything is, and how many hands it gets | Its file. Then a list of the settlers and theirs; the terms: wages, rent, and what you charge for food and fuel; and the Hall: who has a seat, who'd like one, this year's resolution, and what's on show |
 | Trade | Good: how much there is, and the price | Buying, selling, standing orders, its pace and a year of its price. Then towns and caravans, stalls and tolls, and a visiting caravan while there is one |
 | Crown | Letter: who it's from, what they want, and how long there is | The contract, signed or not. Below, standing, dues and gifts, and what each patron thinks of you. Then the next charter, your liberties, and the other way to win |
 | Accounts | Kind of income or cost: what it came to, by season or by day | What it's all worth. Then the charts, and three lenders, a line each with the terms behind it |
@@ -663,8 +693,8 @@ how many games, how many years, which lease, and who plays.
 ## Saves
 
 Browser storage under `freehold.`: `save`, `save.backup` (every five minutes) and `settings`. A save is an envelope
-of game id, version, time and state. Version 1 has no history to migrate, but the steps are there: older versions run
-through migrations, missing fields are filled in, and newer or foreign files are refused with a reason. Every field is checked
+of game id, version, time and state. This is version 2. Older versions run through migrations, one step at a time (a real version 1
+save is among the tests), missing fields are filled in, and newer or foreign files are refused with a reason. Every field is checked
 (`save/check.ts`), and then the parts are made to agree with each other (`save/mend.ts`): somebody with a job at a building that
 isn't there is out of work, not a crash. A damaged save falls back to the backup, and the damaged text is kept aside. Codes start
 `FH1:`. Old `dungeon-landlord2.` saves are neither read nor deleted.
@@ -754,5 +784,10 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
 31. **Everything that asks for more than your stores can hold says so.** A stage of a great work can need 130 stone, and a Hall holds
     100. The player who only follows the list sat beside a full store for four years, wondering. Now the reason is on the button, and the
     list says to put up a storehouse.
+32. **Everybody's born to something, and the game puts them there.** Settlers had names, faces and purses, and were otherwise the same
+    settler eighty times. Now who turns up says something about what to build. Matching people to places by hand would be a second job,
+    and the best way to do it is always the same, so it's done for you, a pair a day. What's left to decide is what to put up for them.
+33. **The first master of a trade makes something daft.** It costs nothing, it's worth little, and it's the thing people will remember
+    about their island. Eleven trades, eleven pictures, and nobody gets the set without trying a bit of everything.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

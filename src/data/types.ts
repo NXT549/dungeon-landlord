@@ -101,6 +101,10 @@ export interface BuildingDef {
   upkeep: number;
   /** Jobs in it. */
   hands: number;
+  /** What somebody who works there is called. */
+  folk?: string;
+  /** What the first of them to master it makes, to prove that they have. It goes on show in the Hall. */
+  masterpiece?: { name: string; text: string };
   beds?: number;
   /** How well its residents live, out of 100. */
   comfort?: number;

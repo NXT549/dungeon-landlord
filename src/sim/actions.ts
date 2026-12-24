@@ -10,14 +10,13 @@ import { buyDeed, clear, demolish, improve, mend, place } from './build';
 import { answer } from './callers';
 import { OK, clamp, no, tally, watched } from './core';
 import { claim, decline, deliver, gift, petition, sign } from './crown';
-import { lower } from './format';
 import { goals } from './goals';
 import { dismiss, hire } from './household';
 import { borrow, repay } from './loans';
 import { buy, hasSquare, sell } from './market';
 import { buyFromVisit, sellToVisit, send } from './trade';
 import type { Building, Order, Policy, Result, Sim, TripPlan } from './types';
-import { crewOf, places, shareOut } from './work';
+import { byClaim, crewOf, places, shareOut } from './work';
 
 export type Action =
   | { t: 'place'; what: BuildingId; at: number }
@@ -125,11 +124,17 @@ function hands(sim: Sim, b: Building, want: number): Result {
   return OK;
 }
 
-/** One person, one job, by name. Taking somebody off a job gives up the place as well, or the next idle hand would have it. */
+/**
+ * One person, one job, by name, and they'll stay in it. Taking somebody off a job gives up the place as well, or the next idle hand
+ * would have it. If there's no place where they're going, whoever's least use there goes the other way.
+ */
 function assign(sim: Sim, who: number, job: number | null): Result {
   const p = sim.s.settlers.find((x) => x.id === who);
   if (!p) return no('They’ve left.');
-  if (p.job === job) return OK;
+  if (p.job === job) {
+    p.told = job !== null;
+    return OK;
+  }
   const from = p.job === null ? undefined : sim.plan.byId.get(p.job);
   if (job === null) {
     if (from) from.want = Math.max(0, crewOf(sim, from.id).length - 1);
@@ -138,10 +143,16 @@ function assign(sim: Sim, who: number, job: number | null): Result {
     const to = sim.plan.byId.get(job);
     if (!to || places(to) === 0) return no('There’s no work there.');
     const crew = crewOf(sim, job).length;
-    if (crew >= places(to)) return no(`Every place at the ${lower(BUILDINGS[to.what].name)} is taken.`);
-    if (from) from.want = Math.max(0, crewOf(sim, from.id).length - 1);
-    to.want = Math.max(to.want, crew + 1);
+    if (crew < places(to)) {
+      if (from) from.want = Math.max(0, crewOf(sim, from.id).length - 1);
+      to.want = Math.max(to.want, crew + 1);
+    } else {
+      const other = byClaim(sim, to)[0]!;
+      other.job = p.job;
+      other.told = false;
+    }
     p.job = job;
+    p.told = true;
   }
   shareOut(sim);
   return OK;

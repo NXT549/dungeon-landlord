@@ -17,8 +17,8 @@ export type NoticeKind = 'good' | 'bad' | 'news' | 'error';
 export interface Notice {
   id: number;
   kind: NoticeKind;
-  /** What's drawn beside it: a badge, or whoever it's from. */
-  picture: BadgeName | Sitter;
+  /** What's drawn beside it: a badge, whoever it's from, or something they've made. */
+  picture: BadgeName | Sitter | { piece: BuildingId };
   title: string;
   text: string;
   /** The page it's about, which is where pressing it goes. */

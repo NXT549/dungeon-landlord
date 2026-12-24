@@ -36,7 +36,9 @@ export type Migrations = Record<number, (s: Json) => void>;
 const MIGRATIONS: Migrations = {
   // Questions came with the news and there was one at a time. Now people bring them, and there may be a few at the door.
   1: (s) => {
-    const { seed, tick, rng, question, coming, goal } = s as { seed: number; tick: number; rng: Json; question?: Json; coming?: Json; goal: number };
+    const { seed, tick, rng, question, coming, goal, settlers } = s as {
+      seed: number; tick: number; rng: Json; question?: Json; coming?: Json; goal: number; settlers: Json[];
+    };
     s.rng = { ...seedStreams(seed), ...rng };
     s.callers = isObject(question) ? [question] : [];
     s.later = [{ who: 'landlord', at: tick + hours(2) }];
@@ -46,6 +48,7 @@ const MIGRATIONS: Migrations = {
       s.coming = null;
     }
     delete s.question;
+    for (const p of settlers) p.told = false;
     s.nextCaller = tick + hours(B.CALL.min);
     // The list has things on it that it didn't then. You carry on from the same place, except that the King wants to see something first.
     const was = GOALS_V1[goal];

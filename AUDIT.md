@@ -88,13 +88,15 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 - [ ] **P1-4. Money stops meaning anything.** From year seven it piles up by 12,000 marks a year with nothing to buy.
 - [ ] **P1-5. Winning is the end of the ideas.** The freehold comes in year five or six. "Keep playing" leads nowhere, nothing is
       remembered about a finished game, and the next island plays like the last.
-- [ ] **P1-6. Settlers are interchangeable.** They have names, faces and trades, but nobody is better suited to anything than anybody else,
+- [x] **P1-6. Settlers are interchangeable.** They have names, faces and trades, but nobody is better suited to anything than anybody else,
       and somebody who has mastered a trade is never mentioned.
+      **Fixed:** everybody's born to a trade and drifts into it, masters teach, and the first of each makes something for the Hall.
 - [x] **P1-7. So are patrons.** Keep faith with the Baron for five years or let him down every spring: his letters are the same.
       **Fixed:** each has a favour for you and a rival, writes more often to people they like, and does something for a friend.
 - [ ] **P1-8. Leases differ only in how much they cost.** Same rules, bigger numbers.
-- [ ] **P1-9. The later trades don't care where they stand.** The weaver and the smithy get nothing from their neighbours, and the bakery
+- [x] **P1-9. The later trades don't care where they stand.** The weaver and the smithy get nothing from their neighbours, and the bakery
       and brewhouse want one thing each, so laying out a town stops being a puzzle just as there's a town to lay out.
+      **Fixed:** every trade that makes something wants something beside it, and the brewhouse and the smithy want two things.
 - [x] **P1-10. Fire only ever takes a workplace.** DESIGN.md says any building but the Hall. Homes, stores and the market have never burnt.
       **Fixed:** anything with timber in it burns: homes, stores, the market. A well within two hexes puts it out, which gives wells a
       second reason to be somewhere.
@@ -107,7 +109,8 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 - [ ] **P2-3. Big moments are small.** A charter is a dialog. A finished building is a line in the corner. The colony never celebrates.
 - [ ] **P2-4. Seasons turn without a word** after the first year, though they change what everything costs.
 - [ ] **P2-5. Building three of something on a touch screen** means Build, card, map, "Build here", and back to Build, three times.
-- [ ] **P2-6. The settlers' list is a list of the same settler.** Eighty rows, nearly all reading "Getting by".
+- [x] **P2-6. The settlers' list is a list of the same settler.** Eighty rows, nearly all reading "Getting by".
+      **Fixed:** each row says what somebody is, how good they are, and what they were born to: “Farmer, but a born miller”.
 - [ ] **P2-7. The steward runs out of things to say** once the freehold is bought.
 - [ ] **P2-8. There's no sound of the place itself.** Music and effects, but no birds, rain, market or hearth.
 

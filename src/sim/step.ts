@@ -15,7 +15,7 @@ import { arrive, evening } from './people';
 import { judge } from './resolve';
 import { onTheRoad, resend, visitors } from './trade';
 import type { Sim } from './types';
-import { shareOut, workHour } from './work';
+import { changePlaces, shareOut, workHour } from './work';
 
 /** Runs the game on by so many hours. Stops dead when it's over. */
 export function step(sim: Sim, ticks = 1): void {
@@ -50,6 +50,7 @@ function dawn(sim: Sim): void {
   arrive(sim, dayOf(sim.s.tick));
   house(sim, B.MOVES);
   shareOut(sim);
+  changePlaces(sim);
   visitors(sim);
   resend(sim);
   knock(sim);

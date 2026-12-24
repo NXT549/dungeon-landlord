@@ -5,15 +5,15 @@ import { B, BUILDABLE, BUILDINGS, CHARTERS, GOODS, SEASONS, TERRAINS, type Build
 import { settlerArt } from '../render/art/cast';
 import { Good } from '../render/art/goods';
 import {
-  afford, allowed, canBuyDeed, canImprove, canMend, comfort, crewOf, crewPace, dayOf, deedPrice, entries, feeling, fits, jobOf, living, lower, num, output, places, plural,
-  priceToBuild, priceToImprove, priceToMend, rate, recipeOf, salvage, seasonOf, sentence, snag, spirits, stageOf, steps, upkeepOf, wanted, yearOf,
+  afford, allowed, bentOf, canBuyDeed, canImprove, canMend, comfort, crewOf, crewPace, dayOf, deedPrice, entries, feeling, fits, jobOf, learns, listed, living, lower, mastered, num, output,
+  paceOf, places, plural, priceToBuild, priceToImprove, priceToMend, rate, recipeOf, salvage, seasonOf, sentence, snag, spirits, stageOf, steps, upkeepOf, upper, wanted, yearOf,
   type Building, type Line, type Result, type Settler, type Sim,
 } from '../sim';
 import { Bust, Clears, Cost, Fact, Meter, Part, Press, Stepper, Tick } from './bits';
 import { act, pick } from './control';
 import { Icon } from './Icon';
 import { Plot } from './pages/Build';
-import { doing } from './pages/People';
+import { born, doing } from './pages/People';
 import { a, bundle, marks, prospect, status, tenth } from './say';
 import { Sum, Tip } from './Tip';
 
@@ -48,7 +48,8 @@ const Pay = ({ sim, label, can, price, go, note, main = false }: { sim: Sim; lab
 // A building
 // ---------------------------------------------------------------------------------------------
 
-const People = ({ list, none }: { list: readonly Settler[]; none: string }) =>
+/** Faces to press. Say what they're there to do, and it says who's good at it. */
+const People = ({ list, none, what }: { list: readonly Settler[]; none: string; what?: BuildingId }) =>
   list.length === 0 ? (
     <p class="soft">{none}</p>
   ) : (
@@ -58,6 +59,7 @@ const People = ({ list, none }: { list: readonly Settler[]; none: string }) =>
           <button type="button" onClick={() => pick({ k: 'settler', id: p.id })} title={`${p.name}. ${spirits(p.mood)}.`}>
             <Bust art={settlerArt(p.look)} size={44} />
             <span>{p.name.split(' ')[0]}</span>
+            {what && mastered(p) && p.trade === what ? <small>master</small> : what && bentOf(p) === what && <small>born to it</small>}
           </button>
         </li>
       ))}
@@ -181,7 +183,7 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
 
       {places(b) > 0 && (
         <Part title="Hands" aside={<Stepper label="Hands wanted" value={wanted(b)} min={0} max={places(b)} show={`${wanted(b)} of ${places(b)}`} set={(n) => act({ t: 'hands', id: b.id, want: n })} />}>
-          <People list={crewOf(sim, b.id)} none={wanted(b) === 0 ? 'Closed, at your request.' : 'Nobody yet. Somebody will come when there’s somebody spare.'} />
+          <People what={b.what} list={crewOf(sim, b.id)} none={wanted(b) === 0 ? 'Closed, at your request.' : 'Nobody yet. Somebody will come when there’s somebody spare.'} />
           {k?.k === 'nobody' && b.want === 0 && (
             <button type="button" class="btn btn-plain" onClick={() => act({ t: 'hands', id: b.id, want: places(b) })}>
               Open it again
@@ -252,12 +254,42 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
 // A settler
 // ---------------------------------------------------------------------------------------------
 
+/** How much of it they know, how quick that makes them, and how soon they'll know the rest. */
+function Trade({ sim, p, job }: { sim: Sim; p: Settler; job: Building | undefined }) {
+  const at = job?.what;
+  const about = (): ComponentChildren => {
+    const [pace, learning]: Line[][] = [[], []];
+    const n = at ? paceOf(p, at, pace) : 0;
+    const days = Math.ceil((1 - (p.trade === at ? p.skill : 0)) / learns(sim, p, learning));
+    return (
+      <>
+        {at && <Sum title="How quick they are" lines={pace!} total={`×${Math.round(n * 100) / 100}`} />}
+        <p>
+          A trade takes {B.SKILL_DAYS} days to master, and makes somebody {Math.round(B.SKILL * 100)}% quicker at it. Changing trade means starting again.
+        </p>
+        {at && !(p.trade === at && mastered(p)) && (
+          <p>
+            {plural(days, 'more day')} of this will do it{learning!.length > 0 && `: ${listed(learning!.map((l) => `${lower(l.text)}, so ×${l.mul}`))}`}.
+          </p>
+        )}
+      </>
+    );
+  };
+  return (
+    <Fact name="Trade" long tip={about}>
+      {p.trade && p.trade !== at && `${upper(BUILDINGS[p.trade].folk!)}, `}
+      {!p.trade ? 'None yet' : mastered(p) ? 'nothing left to learn' : `${Math.round(p.skill * 100)}% learnt`}
+    </Fact>
+  );
+}
+
 function SettlerFile({ sim, p }: { sim: Sim; p: Settler }) {
   const home = p.home === null ? undefined : sim.plan.byId.get(p.home);
   const lines: Line[] = [];
   const heading = feeling(sim, p, lines);
   const since = p.since * B.HOURS;
-  const trade = p.trade && BUILDINGS[p.trade].name;
+  const job = p.job === null ? undefined : sim.plan.byId.get(p.job);
+  const made = sim.s.shown.find((m) => m.by === p.name && m.of === p.trade);
   const ate = p.supper ? `${GOODS[p.supper].name}${p.supper === 'grain' ? ', boiled' : ''} last night` : p.since === dayOf(sim.s.tick) ? 'Hasn’t eaten here yet' : 'Went to bed hungry';
   const need = (name: string, value: number, text: string, tip = `${Math.round(value)} out of 100.`) => (
     <Fact name={name} long tip={tip}>
@@ -280,7 +312,8 @@ function SettlerFile({ sim, p }: { sim: Sim; p: Settler }) {
             </>
           ) : (
             <b class="wont">Has nowhere to live.</b>
-          )}
+          )}{' '}
+          <Tip tip={`${Math.round((B.BENT.pace - 1) * 100)}% quicker at it than anybody else would be, and learns it ${B.BENT.learns} times as fast.`}>{upper(born(p))}</Tip>.
         </p>
       </div>
       <dl class="facts">
@@ -294,11 +327,13 @@ function SettlerFile({ sim, p }: { sim: Sim; p: Settler }) {
           </span>
         </Fact>
         {need('Food', p.food, ate)}
-        {need('Warmth', p.warmth, p.warmth < 35 ? 'Cold' : 'Warm enough')}
-        {need('Coat', (p.coat / B.COAT) * 100, p.coat <= 0 ? 'In holes' : `${plural(Math.ceil(p.coat), 'day')} left in it`)}
-        <Fact name="Trade" long tip={`A trade takes ${B.SKILL_DAYS} days to master and makes somebody ${Math.round(B.SKILL * 100)}% quicker at it. Changing trade means starting again.`}>
-          {trade ? `${trade}, ${Math.round(p.skill * 100)}% learned` : 'None yet'}
-        </Fact>
+        {need('Warmth', p.warmth, `${p.warmth < 35 ? 'Cold' : 'Warm enough'}, ${p.coat <= 0 ? 'and no coat' : `${plural(Math.ceil(p.coat), 'day')} left in the coat`}`)}
+        <Trade sim={sim} p={p} job={job} />
+        {made && (
+          <Fact name="Made" long tip={BUILDINGS[made.of].masterpiece!.text}>
+            {BUILDINGS[made.of].masterpiece!.name}, now in the Hall
+          </Fact>
+        )}
         <Fact name="Purse" long tip={`Their own money. They spend it in your store, and can owe you up to ${B.SLATE} marks.`}>
           {marks(p.coin)}
           {p.slate >= 0.5 && `, and owes you ${tenth(p.slate)}`}
@@ -319,15 +354,15 @@ function SettlerFile({ sim, p }: { sim: Sim; p: Settler }) {
             .map((b) => {
               const crew = crewOf(sim, b.id).length;
               return (
-                <option key={b.id} value={b.id} disabled={b.id !== p.job && crew >= places(b)}>
+                <option key={b.id} value={b.id}>
                   {BUILDINGS[b.what].name}, {crew} of {places(b)}
-                  {p.trade === b.what && ' (knows the trade)'}
+                  {bentOf(p) === b.what ? ', born to it' : p.trade === b.what && ', knows the trade'}
                 </option>
               );
             })}
         </select>
       </label>
-      <p class="soft">Moving somebody takes a place away where they were and adds one where they’re going.</p>
+      <p class="soft">They’ll stay where you put them. If there’s no place going, whoever’s least use there changes with them.</p>
     </File>
   );
 }

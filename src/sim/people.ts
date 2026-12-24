@@ -6,7 +6,7 @@ import { comfort, freeBeds, homeless, house, served } from './homes';
 import { buyCost, buyable, canGive, carry, priceOf } from './market';
 import { chance, pick, rnd } from './rng';
 import type { GameState, Line, Settler, Sim } from './types';
-import { jobless, shareOut, vacancies, wearOut } from './work';
+import { bentOf, jobless, shareOut, vacancies, wearOut } from './work';
 
 // ---------------------------------------------------------------------------------------------
 // Coming and going
@@ -19,7 +19,7 @@ export function stranger(s: GameState, today: number): Settler {
   while (s.settlers.some((p) => p.name === name));
   return {
     id: s.next++, name, look: Math.floor(rnd(s, 'people') * 1000),
-    home: null, job: null, site: null, trade: null, skill: 0, coin: B.PURSE, slate: 0,
+    home: null, job: null, site: null, trade: null, skill: 0, told: false, coin: B.PURSE, slate: 0,
     food: 80, warmth: 85, mood: 60, coat: B.COAT * (0.25 + rnd(s, 'people') * 0.6), sick: 0,
     low: 0, hungry: 0, cold: 0, paid: true, supper: null, ale: false, since: today,
   };
@@ -30,7 +30,7 @@ export function join(sim: Sim, n: number, today: number): void {
   for (let i = 0; i < n; i++) {
     const p = stranger(sim.s, today);
     sim.s.settlers.push(p);
-    if (i === 0) sim.out.push({ t: 'joined', name: p.name, n });
+    if (i === 0) sim.out.push({ t: 'joined', name: p.name, n, bent: bentOf(p) });
   }
   tally(sim, 'joined', n);
   house(sim);

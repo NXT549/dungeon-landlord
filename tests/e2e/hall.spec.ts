@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { OFFICERS, type CallerId } from '../../src/data';
-import { call, feeOf, refresh, type Sim } from '../../src/sim';
+import { BUILDINGS, OFFICERS, type CallerId } from '../../src/data';
+import { bentOf, call, feeOf, refresh, type Sim } from '../../src/sim';
 import { overflow, partOf, resume, shoot, skip, spot, state, turnTo, village, watchConsole } from './helpers';
 
 // Everybody who comes to the Hall: with something to ask, for a chair, or for somewhere to be buried.
@@ -64,6 +64,42 @@ test('stops the clock for the King’s collector, and lets him wait', async ({ p
   await dialog.getByRole('button', { name: /^Decline/ }).click();
   await expect(dialog).toContainText('wrote for some time');
   expect((await state(page)).callers).toEqual([]);
+  expect(errors, 'console errors').toEqual([]);
+});
+
+test('says what somebody was born to, moves them there, and shows what they made of it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = watchConsole(page);
+  const sim = village();
+  const mill = sim.s.buildings.find((b) => b.what === 'mill')!;
+  // A born miller who's anywhere but the mill, with one evening left to learn.
+  const p = sim.s.settlers.find((q) => q.job !== null && q.job !== mill.id)!;
+  Object.assign(p, { look: 6 * 48, trade: 'mill', skill: 0.99, sick: 0 });
+  expect(bentOf(p)).toBe('mill');
+  await resume(page, sim);
+
+  await turnTo(page, 'People');
+  await partOf(page, 'Settlers');
+  const row = page.locator('.folk li', { hasText: p.name });
+  await expect(row).toContainText('but a born miller');
+  await row.getByRole('button').click();
+  const file = page.getByRole('region', { name: p.name });
+  await expect(file).toContainText('A born miller');
+  await file.getByLabel('Change job').selectOption(String(mill.id));
+  // Every place there was taken, so somebody has gone the other way.
+  const after = await state(page);
+  expect(after.settlers.find((q) => q.id === p.id)).toMatchObject({ job: mill.id, told: true });
+  expect(after.settlers.filter((q) => q.job === mill.id)).toHaveLength(BUILDINGS.mill.hands);
+
+  await skip(page, 1);
+  await expect(page.locator('.notice', { hasText: `${p.name} is a master miller` })).toContainText('a sack of flour');
+  await expect(file).toContainText('nothing left to learn');
+  await file.getByRole('button', { name: 'Close' }).click();
+  await partOf(page, 'The Hall');
+  await page.getByText('On show: 1 masterpiece').click();
+  await expect(page.locator('.show li')).toContainText([`A sack of flour`]);
+  await expect(page.locator('.show li')).toContainText([p.name]);
+  await shoot(page, 'on-show-1280');
   expect(errors, 'console errors').toEqual([]);
 });
 

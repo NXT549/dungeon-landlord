@@ -124,8 +124,16 @@ function tell(e: SimEvent): void {
       return play('built');
     case 'joined':
       // It's news in a village. After that, it's a sound.
-      if (sim.s.settlers.length <= VILLAGE) notice('good', 'people', e.n === 1 ? `${e.name} has moved in` : `${e.n} settlers have moved in`, '', 4, 'people');
+      if (sim.s.settlers.length <= VILLAGE) {
+        if (e.n > 1) notice('good', 'people', `${e.n} settlers have moved in`, '', 4, 'people');
+        else notice('good', 'people', `${e.name} has moved in`, `They say they’re a born ${BUILDINGS[e.bent].folk}.`, 5, 'people');
+      }
       return play('arrive');
+    case 'master': {
+      const { folk, masterpiece } = BUILDINGS[e.what];
+      notice('good', { piece: e.what }, `${e.name} is a master ${folk}`, `They’ve made ${lower(masterpiece!.name)}. ${masterpiece!.text} It’s on show in the Hall.`, 12, 'people', { people: 'hall' });
+      return play('goal');
+    }
     case 'left':
       notice('bad', 'people', `${e.name} has left`, `Reason given: ${e.why}.`, 7, 'people');
       return play('lose');

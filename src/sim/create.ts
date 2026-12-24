@@ -50,7 +50,7 @@ export function create({ seed, lease, name, clauses = [], heirloom = null }: New
     nextOffer: B.OFFER.first * B.HOURS,
     loans: [], blacklist: 0, rank: 0, standing: B.STANDING, gifts: 0,
     favour: Object.fromEntries(PATRON_LIST.map((p) => [p.id, B.FAVOUR.start])) as GameState['favour'],
-    liberties: [], household: [], candidates: [], clauses: [...clauses], heirloom,
+    liberties: [], household: [], candidates: [], clauses: [...clauses], heirloom, shown: [],
     events: [], coming: null, callers: [], nextCaller: hours(B.CALL.first), later: [{ who: 'landlord', at: hours(B.CALL.landlord) }], resolve: null,
     ledger: { today: {}, yesterday: {}, season: {}, past: [], coin: [LEASES[lease].marks], worth: [], people: [B.SETTLERS], mood: [60] },
     flows: perGood(noFlow),

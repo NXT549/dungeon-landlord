@@ -40,6 +40,7 @@ export function mend(s: GameState): void {
     if (!job || BUILDINGS[job.what].hands === 0) p.job = null;
     if (!home || !BUILDINGS[home.what].beds) p.home = null;
     if (!byId.has(p.site ?? -1)) p.site = null;
+    if (p.job === null) p.told = false;
   }
 
   s.policy.wage = within(s.policy.wage, B.WAGE);
@@ -58,4 +59,5 @@ export function mend(s: GameState): void {
   s.callers = once(s.callers, (c) => c.id);
   s.clauses = once(s.clauses, (id) => id);
   s.events = once(s.events, (h) => h.id);
+  s.shown = once(s.shown, (m) => m.of).filter((m) => BUILDINGS[m.of].masterpiece);
 }

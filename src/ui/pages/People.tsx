@@ -1,13 +1,14 @@
 /** Who lives here, where they work, how they're taking it, and what they're paid. */
 import { setUi, ui } from '../../app/store';
-import { B, BUILDINGS, CHARTERS, OFFICERS, RESOLVES, SEASONS, type OfficerId } from '../../data';
+import { B, BUILDINGS, CHARTERS, OFFICERS, ON_SHOW, RESOLVES, SEASONS, TRADES, type OfficerId } from '../../data';
 import { OFFICER_ART, settlerArt } from '../../render/art/cast';
+import { Masterpiece } from '../../render/art/masterpieces';
 import {
-  arrivals, canHire, clears, feeOf, freeSeats, grievance, idle, inDays, lower, now, num, open, places, plural, seated, seats, sentence, shopPrice, spirits, strides, titleOf, vacancies,
-  wanted,
+  arrivals, atHome, bentOf, canHire, clears, feeOf, freeSeats, grievance, idle, inDays, inWords, listed, lower, mastered, now, num, open, places, plural, seated, seats, sentence, shopPrice, spirits, strides,
+  titleOf, upper, vacancies, wanted, yearOf,
   type Building, type Line, type Policy, type Provisions, type Settler, type Sim,
 } from '../../sim';
-import { Bust, Fold, Marks, Meter, Part, Press, Seg, Stepper, Term } from '../bits';
+import { Away, Bust, Fold, Marks, Meter, Part, Press, Seg, Stepper, Term } from '../bits';
 import { act, pick } from '../control';
 import { Icon } from '../Icon';
 import { marks, soFar, status, tenth } from '../say';
@@ -73,12 +74,24 @@ function Jobs({ sim }: { sim: Sim }) {
 // Settlers
 // ---------------------------------------------------------------------------------------------
 
+/** What somebody born to it is called. */
+export const born = (p: Settler): string => `a born ${BUILDINGS[bentOf(p)].folk}`;
+
 /** What somebody does, in a few words. */
 export function doing(sim: Sim, p: Settler): string {
   if (p.sick > 0) return `Ill for ${plural(p.sick, 'more day')}`;
   const at = sim.plan.byId.get(p.job ?? p.site ?? -1);
   if (!at) return 'Nothing to do';
-  return p.job !== null ? BUILDINGS[at.what].name : `Helping build the ${lower(BUILDINGS[at.what].name)}`;
+  const { folk, name } = BUILDINGS[at.what];
+  if (p.job === null) return `Helping build the ${lower(name)}`;
+  return p.trade === at.what && mastered(p) ? `Master ${folk}` : upper(folk!);
+}
+
+/** The same, with what they'd be better at. */
+function calling(sim: Sim, p: Settler): string {
+  if (p.sick > 0) return doing(sim, p);
+  if (!atHome(sim, p)) return `${doing(sim, p)}, but ${born(p)}`;
+  return mastered(p) ? doing(sim, p) : `${doing(sim, p)}, and born to it`;
 }
 
 function Settlers({ sim }: { sim: Sim }) {
@@ -91,7 +104,7 @@ function Settlers({ sim }: { sim: Sim }) {
             <Bust art={settlerArt(p.look)} size={44} />
             <span>
               <b>{p.name}</b>
-              <small>{doing(sim, p)}</small>
+              <small>{calling(sim, p)}</small>
             </span>
             <small class={p.mood < 45 ? 'wont' : ''}>
               {spirits(p.mood)}
@@ -252,6 +265,41 @@ function Resolution({ sim }: { sim: Sim }) {
   );
 }
 
+/** What people have made to prove they've mastered a trade, and who's still got it to do. */
+function OnShow({ sim }: { sim: Sim }) {
+  const { shown } = sim.s;
+  if (shown.length === 0) return null;
+  const left = TRADES.filter((t) => !shown.some((m) => m.of === t)).map((t) => BUILDINGS[t].folk!);
+  return (
+    <Away name={`On show: ${plural(shown.length, 'masterpiece')}`}>
+      {() => (
+        <>
+          <ul class="list show">
+            {shown.map((m) => {
+              const { name, text } = BUILDINGS[m.of].masterpiece!;
+              return (
+                <li key={m.of}>
+                  <Masterpiece of={m.of} size={72} />
+                  <span>
+                    <b>{name}</b>
+                    <small>{text}</small>
+                    <small>
+                      {m.by}, year {yearOf(m.day * B.HOURS)}
+                    </small>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <p class="soft">
+            Each is {inWords(ON_SHOW)}, for everybody.{left.length > 0 && ` There’s room for something by a master ${listed(left, 'or')}.`}
+          </p>
+        </>
+      )}
+    </Away>
+  );
+}
+
 function Hall({ sim }: { sim: Sim }) {
   const { household, candidates } = sim.s;
   return (
@@ -274,6 +322,7 @@ function Hall({ sim }: { sim: Sim }) {
         </Part>
       )}
       <Resolution sim={sim} />
+      <OnShow sim={sim} />
     </>
   );
 }

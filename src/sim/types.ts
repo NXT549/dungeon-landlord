@@ -55,6 +55,8 @@ export interface Settler {
   /** What they know, and how well, 0 to 1. */
   trade: BuildingId | null;
   skill: number;
+  /** You put them where they are yourself, so they'll stay there. */
+  told: boolean;
   coin: number;
   /** Owed to the company store. */
   slate: number;
@@ -77,6 +79,15 @@ export interface Settler {
   ale: boolean;
   /** The day they came. */
   since: number;
+}
+
+/** Something on show in the Hall. */
+export interface Masterpiece {
+  /** The trade. */
+  of: BuildingId;
+  /** Who made it, who may have left since. */
+  by: string;
+  day: number;
 }
 
 /** One good in one market. */
@@ -304,6 +315,8 @@ export interface GameState {
   /** What came with the lease: small print, and something from the last island. */
   clauses: ClauseId[];
   heirloom: HeirloomId | null;
+  /** What people have made to prove they've mastered a trade, one for each, in the order they came. */
+  shown: Masterpiece[];
   events: Happening[];
   /** What's coming this season, when, and whether anybody has mentioned it. */
   coming: { id: EventId; at: number; told: boolean } | null;
@@ -339,7 +352,10 @@ export type SimEvent =
   | { t: 'placed'; what: BuildingId }
   | { t: 'built'; what: BuildingId; level: number }
   | { t: 'mended'; what: BuildingId }
-  | { t: 'joined'; name: string; n: number }
+  /** `bent` is the trade they were born to. */
+  | { t: 'joined'; name: string; n: number; bent: BuildingId }
+  /** The first of them to master a trade, with something to show for it. */
+  | { t: 'master'; name: string; what: BuildingId }
   | { t: 'left'; name: string; why: string }
   | { t: 'died'; name: string; why: string }
   | { t: 'sold'; good: GoodId; qty: number; coin: number; auto: boolean }

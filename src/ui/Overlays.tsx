@@ -6,6 +6,7 @@ import { dropNotice, goTo, setUi, ui, type Ui } from '../app/store';
 import { GOALS } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { STEWARD } from '../render/art/cast';
+import { Masterpiece } from '../render/art/masterpieces';
 import { hint, num, progress, titleOf, type Alert, type Sim } from '../sim';
 import { Bust, Meter, faceOf } from './bits';
 import { eventBadge, pick, showIn, togglePause } from './control';
@@ -126,7 +127,7 @@ export function Notices() {
             else if (n.also && game.sim) setUi(n.also);
           }}
         >
-          {typeof n.picture === 'string' ? <Badge name={n.picture} size={28} /> : <Bust art={n.picture} size={40} />}
+          {typeof n.picture === 'string' ? <Badge name={n.picture} size={28} /> : 'piece' in n.picture ? <Masterpiece of={n.picture.piece} size={48} /> : <Bust art={n.picture} size={40} />}
           <span>
             <b>{n.title}</b>
             {n.text && <small>{n.text}</small>}

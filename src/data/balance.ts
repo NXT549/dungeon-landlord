@@ -50,6 +50,10 @@ export const B = {
   MOVES: 3,
   /** Days in one trade to master it. */
   SKILL_DAYS: 48,
+  /** Somebody in the trade they were born to: their pace, how many times as fast they learn it, and how far it puts them up the list for a
+      place. A master teaches whoever works beside them, and the Crown likes to hear about the first in each trade. */
+  BENT: { pace: 1.15, learns: 2, first: 0.5 },
+  MASTER: { teaches: 2, standing: 2 },
   /** What a hex of walking costs a workplace, and the least it can get through. */
   HAUL: 0.07,
   HAUL_MIN: 0.55,

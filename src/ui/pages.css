@@ -373,6 +373,28 @@
   font-size: 0.88rem;
 }
 
+.heads small {
+  max-width: 9ch;
+  line-height: 1.1;
+}
+
+/* What's on show in the Hall */
+.show li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 0;
+}
+
+.show small {
+  display: block;
+}
+
+.show small + small {
+  margin-top: 2px;
+}
+
 .pick-job {
   display: flex;
   align-items: center;

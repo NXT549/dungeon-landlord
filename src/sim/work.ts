@@ -1,6 +1,6 @@
 /** Who works where, how fast, and what comes of it. */
-import { B, BUILDINGS, SEASONS, type BuildingId, type Bundle, type GoodId, type NearDef, type RecipeDef } from '../data';
-import { DUST, entries, now, open, put, space, take, tally } from './core';
+import { B, BUILDINGS, SEASONS, TRADES, type BuildingId, type Bundle, type GoodId, type NearDef, type RecipeDef } from '../data';
+import { DUST, clamp, dayOf, entries, now, open, put, space, take, tally } from './core';
 import { times } from './force';
 import { NEXT } from './hex';
 import type { Building, Line, Settler, Sim } from './types';
@@ -25,7 +25,20 @@ export const jobless = (p: Settler): boolean => p.job === null && p.site === nul
 /** Open, and with somebody in it if it needs somebody. */
 export const staffed = (sim: Sim, b: Building): boolean => open(b) && (places(b) === 0 || atWork(sim, b.id).length > 0);
 
-const knack = (p: Settler, what: BuildingId): number => (p.trade === what ? 1 + p.skill : -p.skill);
+/** Faces come in this many, so the rest of a look is free to say something else about whoever has it. */
+const FACES = 48;
+/** The trade somebody was born to. Nobody chooses it, and most of them only find out by doing it. */
+export const bentOf = (p: Pick<Settler, 'look'>): BuildingId => TRADES[Math.floor(p.look / FACES) % TRADES.length]!;
+/** Whether they're doing it. */
+export const atHome = (sim: Sim, p: Settler): boolean => p.job !== null && sim.plan.byId.get(p.job)?.what === bentOf(p);
+/** Whether there's nothing left for them to learn about what they do. */
+export const mastered = (p: Settler): boolean => p.trade !== null && p.skill >= 1;
+
+/** How good a claim somebody has to a place: what they know, and then what they'd pick up quickest. */
+const knack = (p: Settler, what: BuildingId): number => (p.trade === what ? 1 + p.skill : -p.skill) + (bentOf(p) === what ? B.BENT.first : 0);
+/** A crew, with whoever has the least claim to their place first. Anybody you put there yourself comes last. */
+export const byClaim = (sim: Sim, b: Building): Settler[] =>
+  crewOf(sim, b.id).sort((x, y) => Number(x.told) - Number(y.told) || knack(x, b.what) - knack(y, b.what));
 
 /**
  * Fills the places. Surplus hands are let go first. Then every workplace gets one hand before any gets a second, with
@@ -38,7 +51,7 @@ export function shareOut(sim: Sim): void {
   const left = new Map<number, number>();
   for (const b of s.buildings) {
     if (BUILDINGS[b.what].hands === 0) continue;
-    const crew = crewOf(sim, b.id).sort((x, y) => knack(x, b.what) - knack(y, b.what));
+    const crew = byClaim(sim, b);
     while (crew.length > wanted(b)) crew.shift()!.job = null;
     left.set(b.id, wanted(b) - crew.length);
   }
@@ -62,11 +75,37 @@ export function shareOut(sim: Sim): void {
   fill(works.filter((b) => b.first));
   fill(works.filter((b) => !b.first));
 
-  for (const p of s.settlers) p.site = null;
+  for (const p of s.settlers) {
+    p.site = null;
+    if (p.job === null) p.told = false;
+  }
   for (const b of s.buildings) {
     if (b.todo <= 0) continue;
     for (const p of free.splice(0, B.HELPERS)) p.site = b.id;
   }
+}
+
+/**
+ * Morning: somebody who's in the wrong trade changes places with somebody who's in theirs. One pair a day, neither of them a
+ * master or anybody you've put there yourself, and never if they'd be throwing away more than they'd gain.
+ */
+export function changePlaces(sim: Sim): void {
+  const { s, plan } = sim;
+  const at = (p: Settler): BuildingId => plan.byId.get(p.job!)!.what;
+  const free = s.settlers.filter((p) => p.job !== null && !p.told && p.sick === 0 && !mastered(p) && at(p) !== bentOf(p));
+  const learnt = (p: Settler): number => (p.trade === at(p) ? p.skill : 0);
+  let best: [Settler, Settler] | null = null;
+  let least = 1;
+  for (const p of free) {
+    for (const q of free) {
+      if (at(q) !== bentOf(p)) continue;
+      const cost = learnt(p) + learnt(q);
+      if (cost >= least) continue;
+      least = cost;
+      best = [p, q];
+    }
+  }
+  if (best) [best[0].job, best[1].job] = [best[1].job, best[0].job];
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -74,8 +113,18 @@ export function shareOut(sim: Sim): void {
 // ---------------------------------------------------------------------------------------------
 
 /** What one person gets through in an hour, against somebody ordinary. */
-export const paceOf = (p: Settler, what: BuildingId): number =>
-  (B.PACE + (B.PACE_MOOD * p.mood) / 100) * (1 + (p.trade === what ? B.SKILL * p.skill : 0));
+export function paceOf(p: Settler, what: BuildingId, lines?: Line[]): number {
+  let pace = 1;
+  const add = (text: string, by: number): void => {
+    if (by === 1) return;
+    pace *= by;
+    lines?.push({ text, mul: by });
+  };
+  add(`${Math.round(p.mood)}% content`, B.PACE + (B.PACE_MOOD * p.mood) / 100);
+  if (p.trade === what) add(mastered(p) ? 'A master of it' : `${Math.round(p.skill * 100)}% learnt`, 1 + B.SKILL * p.skill);
+  if (bentOf(p) === what) add('Born to it', B.BENT.pace);
+  return pace;
+}
 
 function counts(sim: Sim, near: NearDef, at: number): number {
   const { land } = sim.s;
@@ -236,25 +285,54 @@ export function workHour(sim: Sim, b: Building): void {
   }
 }
 
+/** How much of a trade somebody picks up in a day at it: more if they were born to it, and more beside a master. */
+export function learns(sim: Sim, p: Settler, lines?: Line[]): number {
+  const b = sim.plan.byId.get(p.job ?? -1);
+  if (!b) return 0;
+  let by = times(sim, 'learning', lines);
+  const add = (text: string, mul: number): void => {
+    by *= mul;
+    lines?.push({ text, mul });
+  };
+  if (bentOf(p) === b.what) add('Born to it', B.BENT.learns);
+  if (atWork(sim, b.id).some((q) => q !== p && q.trade === b.what && mastered(q))) add('Beside a master', B.MASTER.teaches);
+  return by / B.SKILL_DAYS;
+}
+
 /** Evening: hands get better at it, and tools get worse. */
 export function wearOut(sim: Sim): void {
   const { s, plan } = sim;
-  const quick = times(sim, 'learning') / B.SKILL_DAYS;
   let working = 0;
   for (const p of s.settlers) {
     if (p.job === null || p.sick > 0) continue;
-    const what = plan.byId.get(p.job)!.what;
+    const { what } = plan.byId.get(p.job)!;
     if (p.trade !== what) {
       p.trade = what;
       p.skill = 0;
     }
-    p.skill = Math.min(1, p.skill + quick);
+    const learnt = mastered(p);
+    p.skill = clamp(p.skill + learns(sim, p), 0, 1);
+    if (mastered(p) && !learnt) tally(sim, 'masters');
     if (BUILDINGS[what].recipes) working++;
   }
+  prove(sim);
   s.wear += working / B.TOOL_DAYS;
   while (s.wear >= 1 && s.stock.tools >= 1) {
     take(sim, 'tools', 1, 'used');
     s.wear--;
   }
   s.wear = Math.min(1, s.wear);
+}
+
+/**
+ * Whoever's the first to master a trade makes something to show for it, and word gets to court. One an evening, so that nobody has
+ * to share theirs.
+ */
+function prove(sim: Sim): void {
+  const { s } = sim;
+  const p = s.settlers.find((q) => mastered(q) && BUILDINGS[q.trade!].masterpiece && !s.shown.some((m) => m.of === q.trade));
+  if (!p) return;
+  s.shown.push({ of: p.trade!, by: p.name, day: dayOf(s.tick) });
+  s.standing = clamp(s.standing + B.MASTER.standing, 0, 100);
+  sim.out.push({ t: 'master', name: p.name, what: p.trade! });
 }

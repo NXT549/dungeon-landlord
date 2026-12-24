@@ -3,7 +3,7 @@
  * who think well of you, what you've built, and what came with the lease. Each of them holds a list of effects, and each effect
  * names a stat. A rule that can be changed asks for its stat here, once, and gets the lot, with a line for each.
  */
-import { B, BUILDINGS, CLAUSES, EVENTS, GOODS, HEIRLOOMS, LIBERTIES, OFFICERS, PATRON_LIST, type BuildingId, type Effect, type GoodId, type Stat } from '../data';
+import { B, BUILDINGS, CLAUSES, EVENTS, GOODS, HEIRLOOMS, LIBERTIES, OFFICERS, ON_SHOW, PATRON_LIST, type BuildingId, type Effect, type GoodId, type Stat } from '../data';
 import { change, listed, lower, upper } from './format';
 import type { Happening, Line, Sim } from './types';
 import { staffed } from './work';
@@ -23,6 +23,7 @@ function each(sim: Sim, stat: Stat, see: See): void {
   for (const p of PATRON_LIST) if (s.favour[p.id] >= B.FAVOUR.friend) look(p.name, p.boon, stat, see);
   for (const id of s.clauses) look(CLAUSES[id].name, CLAUSES[id].effects, stat, see);
   if (s.heirloom) look(HEIRLOOMS[s.heirloom].name, HEIRLOOMS[s.heirloom].effects, stat, see);
+  if (s.shown.length > 0) look(s.shown.length === 1 ? 'Something on show in the Hall' : `${s.shown.length} things on show in the Hall`, ON_SHOW, stat, see, s.shown.length);
   // A second tavern hears the same news as the first, so each sort of building counts once.
   let done: BuildingId | null = null;
   for (const b of plan.grants) {

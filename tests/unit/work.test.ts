@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { B, BUILDINGS, GOODS, type BuildingId } from '../../src/data';
+import { B, BUILDINGS, GOODS, ON_SHOW, TRADES, type BuildingId } from '../../src/data';
 import {
-  NEXT, atWork, buildHour, canBuyDeed, canImprove, count, dispatch, fits, forecast, haul, idle, output, paceOf, places, rate, raise, refresh, shareOut, siting, snag,
-  toward, vacancies, wearOut, workHour, type Building, type Sim,
+  NEXT, atHome, atWork, bentOf, buildHour, canBuyDeed, canImprove, changePlaces, count, dispatch, fits, forecast, haul, idle, learns, mastered, output, paceOf, places, plus, rate, raise, refresh,
+  shareOut, siting, snag, toward, vacancies, wearOut, workHour, type Building, type Settler, type Sim,
 } from '../../src/sim';
 import { built, days, game, ok, stock, why } from './helpers';
 
@@ -25,6 +25,10 @@ function grind(sim: Sim, b: Building, hours: number): number {
   }
   return ran;
 }
+
+/** A look that somebody born to a trade might have, and one that nobody in it would. */
+const looks = (what: BuildingId): number => TRADES.indexOf(what) * 48;
+const born = (what: BuildingId, ...to: Settler[]): void => to.forEach((p) => (p.look = looks(what)));
 
 describe('a batch', () => {
   it('takes what it needs when it starts and gives what it makes when it’s done', () => {
@@ -104,9 +108,11 @@ describe('the chain from field to loaf', () => {
 describe('the pace of work', () => {
   it('depends on mood and practice', () => {
     const [p] = game().s.settlers;
+    born('quarry', p!);
     Object.assign(p!, { mood: 100, trade: 'mill', skill: 1 });
     expect(paceOf(p!, 'mill')).toBeCloseTo((B.PACE + B.PACE_MOOD) * (1 + B.SKILL));
     expect(paceOf(p!, 'farm')).toBeCloseTo(B.PACE + B.PACE_MOOD);
+    expect(paceOf(p!, 'quarry')).toBeCloseTo((B.PACE + B.PACE_MOOD) * B.BENT.pace);
     p!.mood = 0;
     expect(paceOf(p!, 'farm')).toBeCloseTo(B.PACE);
   });
@@ -148,6 +154,7 @@ describe('the pace of work', () => {
     expect(siting(sim, 'mill', at)).toBe(1);
     raise(sim, 'farm', at + 1, 0);
     expect(siting(sim, 'mill', at)).toBeCloseTo(1.1);
+    expect(siting(sim, 'brewhouse', at)).toBeCloseTo(1.1);
     expect(Object.keys(forecast(sim, 'farm', at))).toEqual(['grain']);
   });
 
@@ -213,24 +220,160 @@ describe('hands', () => {
     const p = atWork(sim, mill.id)[0]!;
     ok(sim, { t: 'assign', who: p.id, job: null });
     expect(p.job).toBeNull();
+    expect(p.told).toBe(false);
     expect(mill.want).toBe(1);
-    expect(why(dispatch(sim, { t: 'assign', who: p.id, job: farm.id }))).toMatch(/Every place at the farm is taken/);
     ok(sim, { t: 'hands', id: farm.id, want: 2 });
     ok(sim, { t: 'assign', who: p.id, job: farm.id });
     expect(p.job).toBe(farm.id);
+    expect(p.told).toBe(true);
     expect(farm.want).toBe(3);
+    // Fewer places, and it isn't them who goes.
+    ok(sim, { t: 'hands', id: farm.id, want: 1 });
+    expect(atWork(sim, farm.id)).toEqual([p]);
+  });
+
+  it('change places with whoever’s least use when there’s no room', () => {
+    const { sim, b: farm } = bench('farm');
+    const mill = built(sim, 'mill');
+    mill.want = 2;
+    shareOut(sim);
+    const [known, new1, new2] = atWork(sim, farm.id) as [Settler, Settler, Settler];
+    born('quarry', known, new1);
+    born('farm', new2);
+    Object.assign(known, { trade: 'farm', skill: 0.5 });
+    const p = atWork(sim, mill.id)[0]!;
+    ok(sim, { t: 'assign', who: p.id, job: farm.id });
+    expect([p.job, new1.job]).toEqual([farm.id, mill.id]);
+    expect([p.told, new1.told]).toEqual([true, false]);
+    expect([farm.want, mill.want]).toEqual([3, 2]);
+    // From nothing, and whoever goes has nothing, or whatever's going.
+    const q = idle(sim)[0]!;
+    ok(sim, { t: 'assign', who: q.id, job: mill.id });
+    expect(q.job).toBe(mill.id);
+    expect(atWork(sim, mill.id)).toHaveLength(2);
   });
 
   it('get better with practice and wear out the tools', () => {
     const { sim, b } = bench('quarry');
     stock(sim, { tools: 2 });
     const [p] = atWork(sim, b.id);
+    born('farm', ...sim.s.settlers);
     for (let i = 0; i < B.SKILL_DAYS; i++) wearOut(sim);
     expect(p!.trade).toBe('quarry');
     expect(p!.skill).toBeCloseTo(1);
     // Three hands for 48 days, one tool for every 30 worker-days, and there were only two.
     expect(sim.s.stock.tools).toBe(0);
     expect(sim.s.wear).toBe(1);
+  });
+});
+
+describe('a trade that somebody was born to', () => {
+  it('is one of the ones that make something, and everybody has one', () => {
+    const all = new Set(Array.from({ length: 1000 }, (_, look) => bentOf({ look })));
+    expect([...all].sort()).toEqual([...TRADES].sort());
+    expect(TRADES.every((t) => BUILDINGS[t].folk && BUILDINGS[t].masterpiece)).toBe(true);
+  });
+
+  it('is learnt twice as fast, and faster still beside a master', () => {
+    const { sim, b } = bench('mill');
+    const [p, q] = atWork(sim, b.id) as [Settler, Settler];
+    born('farm', p, q);
+    expect(learns(sim, p)).toBeCloseTo(1 / B.SKILL_DAYS);
+    born('mill', p);
+    expect(learns(sim, p)).toBeCloseTo(B.BENT.learns / B.SKILL_DAYS);
+    Object.assign(q, { trade: 'mill', skill: 1 });
+    const lines: NonNullable<Parameters<typeof learns>[2]> = [];
+    expect(learns(sim, p, lines)).toBeCloseTo((B.BENT.learns * B.MASTER.teaches) / B.SKILL_DAYS);
+    expect(lines.reduce((n, l) => n * l.mul!, 1 / B.SKILL_DAYS)).toBeCloseTo(learns(sim, p));
+    // Not from their bed, and nobody teaches themselves.
+    expect(learns(sim, q)).toBeCloseTo(1 / B.SKILL_DAYS);
+    q.sick = 2;
+    expect(learns(sim, p)).toBeCloseTo(B.BENT.learns / B.SKILL_DAYS);
+  });
+
+  it('is where they end up, one pair a morning, unless it would cost more than it’s worth', () => {
+    const sim = game();
+    const mill = built(sim, 'mill');
+    const farm = built(sim, 'farm');
+    for (const b of sim.s.buildings) b.want = 0;
+    mill.want = 1;
+    farm.want = 1;
+    shareOut(sim);
+    const [miller] = atWork(sim, mill.id) as [Settler];
+    const [farmer] = atWork(sim, farm.id) as [Settler];
+    born('farm', miller);
+    born('quarry', farmer);
+    // They've each learnt too much where they are.
+    Object.assign(miller, { trade: 'mill', skill: 0.6 });
+    Object.assign(farmer, { trade: 'farm', skill: 0.5 });
+    changePlaces(sim);
+    expect(atHome(sim, miller)).toBe(false);
+    farmer.skill = 0.2;
+    miller.told = true;
+    changePlaces(sim);
+    expect(atHome(sim, miller)).toBe(false);
+    miller.told = false;
+    changePlaces(sim);
+    expect([miller.job, farmer.job]).toEqual([farm.id, mill.id]);
+    // And that's that: nobody who's where they should be is ever moved for somebody else.
+    changePlaces(sim);
+    expect([miller.job, farmer.job]).toEqual([farm.id, mill.id]);
+  });
+
+  it('gets most people into it that can be, before long', () => {
+    const sim = game();
+    for (const what of ['farm', 'mill', 'bakery', 'quarry'] as const) built(sim, what);
+    const [a, b, c, ...rest] = sim.s.settlers as [Settler, Settler, Settler, ...Settler[]];
+    born('farm', ...rest);
+    born('bakery', a);
+    born('mill', b);
+    born('quarry', c);
+    stock(sim, { bread: 90, firewood: 90 });
+    days(sim, 8);
+    expect([a, b, c].filter((p) => atHome(sim, p)).length).toBe(3);
+  });
+});
+
+describe('a master', () => {
+  it('makes something to show for it, if they’re the first', () => {
+    const { sim, b } = bench('mill');
+    const [p, q] = atWork(sim, b.id) as [Settler, Settler];
+    Object.assign(p, { trade: 'mill', skill: 0.999 });
+    Object.assign(q, { trade: 'mill', skill: 0.5 });
+    const { standing } = sim.s;
+    sim.out.length = 0;
+    wearOut(sim);
+    expect(mastered(p)).toBe(true);
+    expect(sim.s.shown).toEqual([{ of: 'mill', by: p.name, day: 0 }]);
+    expect(sim.s.standing).toBe(standing + B.MASTER.standing);
+    expect(sim.out).toContainEqual({ t: 'master', name: p.name, what: 'mill' });
+    expect(plus(sim, 'mood')).toBe(ON_SHOW[0]!.add);
+    // The second is only a very good miller.
+    q.skill = 0.999;
+    sim.out.length = 0;
+    wearOut(sim);
+    expect(count(sim, 'masters')).toBe(2);
+    expect(sim.s.shown).toHaveLength(1);
+    expect(sim.out).toHaveLength(0);
+  });
+
+  it('doesn’t have to share the evening with another', () => {
+    const sim = game();
+    const [a, b] = sim.s.settlers as [Settler, Settler];
+    Object.assign(a, { trade: 'mill', skill: 1, job: null });
+    Object.assign(b, { trade: 'farm', skill: 1, job: null });
+    wearOut(sim);
+    expect(sim.s.shown.map((m) => m.of)).toEqual(['mill']);
+    wearOut(sim);
+    wearOut(sim);
+    expect(sim.s.shown.map((m) => m.of)).toEqual(['mill', 'farm']);
+  });
+
+  it('of something that makes nothing has nothing to show', () => {
+    const { sim, b } = bench('tavern');
+    Object.assign(atWork(sim, b.id)[0]!, { trade: 'tavern', skill: 1 });
+    wearOut(sim);
+    expect(sim.s.shown).toHaveLength(0);
   });
 });
 

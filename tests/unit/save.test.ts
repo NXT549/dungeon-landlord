@@ -147,6 +147,9 @@ describe('a save that isn’t right', () => {
     ['two of the same cook', 'household', [{ id: 'cook', since: 1, unpaid: 0 }, { id: 'cook', since: 2, unpaid: 0 }]],
     ['more people at the Hall than chairs', 'household', [{ id: 'cook', since: 1, unpaid: 0 }, { id: 'reeve', since: 2, unpaid: 0 }, { id: 'clerk', since: 2, unpaid: 0 }]],
     ['a cook who wants the job they have', 'candidates', ['cook', 'cook', 'reeve']],
+    ['two chairs that nobody’s allowed to sit on', 'shown', [{ of: 'woodcutter', by: 'A', day: 1 }, { of: 'woodcutter', by: 'B', day: 2 }]],
+    ['something on show from a trade that makes nothing', 'shown', [{ of: 'tavern', by: 'A', day: 1 }]],
+    ['somebody told to stay in a job they haven’t got', 'settlers.0', { ...busy().s.settlers[0]!, job: null, told: true }],
     ['the same frost twice', 'events', [{ id: 'frost', until: 900 }, { id: 'frost', until: 950 }]],
   ])('is put right, and plays on: %s', (_, path, value) => {
     const { state } = unpack(spoil(path, value));
@@ -228,6 +231,8 @@ describe('an older save', () => {
     expect(from).toBe(1);
     expect(s).toMatchObject({ v: SAVE_VERSION, name: 'Old Mould', rank: 1, liberties: [], household: [], clauses: [], heirloom: null, resolve: null });
     expect(s.settlers).toHaveLength(23);
+    expect(s.settlers.some((p) => p.told)).toBe(false);
+    expect(s.shown).toEqual([]);
     // It was the 19th thing on the list, and it's the same thing now.
     expect(GOALS[s.goal]!.id).toBe('town');
     // The question's at the door, with as long to go, and whoever was coming still is.

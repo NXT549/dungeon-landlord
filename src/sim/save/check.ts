@@ -7,7 +7,7 @@ import {
 } from '../../data';
 import { HEXES } from '../hex';
 import { STREAMS } from '../rng';
-import type { Building, Caller, Caravan, Contract, GameState, Happening, Loan, Resolve, Seat, Settler } from '../types';
+import type { Building, Caller, Caravan, Contract, GameState, Happening, Loan, Masterpiece, Resolve, Seat, Settler } from '../types';
 import { clash } from './mend';
 
 type Test = (x: unknown) => boolean;
@@ -42,7 +42,7 @@ const building = shape<Building>({
   batch: maybe(more), using: whole, today: more, yesterday: more, plan: some(plan),
 });
 const settler = shape<Settler>({
-  id: whole, name: text, look: whole, home: maybe(whole), job: maybe(whole), site: maybe(whole), trade: maybe(among(BUILDINGS)), skill: upTo(1),
+  id: whole, name: text, look: whole, home: maybe(whole), job: maybe(whole), site: maybe(whole), trade: maybe(among(BUILDINGS)), skill: upTo(1), told: flag,
   coin: more, slate: more, food: upTo(100), warmth: upTo(100), mood: upTo(100), coat: num, sick: whole, low: whole, hungry: whole, cold: whole,
   paid: flag, supper: maybe(among(GOODS)), ale: flag, since: whole,
 });
@@ -58,6 +58,7 @@ const loan = shape<Loan>({ id: whole, lender: among(LENDERS), borrowed: more, ow
 const happening = shape<Happening>({ id: among(EVENTS), until: whole, town: some(among(TOWNS)), by: some(num) });
 const promise = shape<Resolve>({ id: among(RESOLVES), n: whole, from: more, marks: more, standing: num, until: whole });
 const caller = shape<Caller>({ id: among(CALLERS), until: whole, who: some(text), drafts: some(list(promise)) });
+const piece = shape<Masterpiece>({ of: among(BUILDINGS), by: text, day: whole });
 const seat = shape<Seat>({ id: among(OFFICERS), since: whole, unpaid: whole });
 
 const game: { [K in keyof Required<GameState>]: Test } = {
@@ -97,6 +98,7 @@ const game: { [K in keyof Required<GameState>]: Test } = {
   candidates: list(among(OFFICERS)),
   clauses: list(among(CLAUSES)),
   heirloom: maybe(among(HEIRLOOMS)),
+  shown: list(piece),
   events: list(happening),
   coming: maybe(shape({ id: among(EVENTS), at: whole, told: flag })),
   callers: list(caller),

@@ -21,6 +21,10 @@ left alone but don't carry over.
 - Three days' notice of whatever's coming, and more with a tavern. (2026-12-24)
 - New Year resolutions: three to choose from, and something for keeping one. (2026-12-24)
 - Faces for everybody who comes, and for everybody at court. (2026-12-24)
+- Settlers are each born to a trade: quicker at it, and quicker to learn it. They find their way to it by themselves, a pair a day.
+  Masters teach whoever's beside them, and the first in each trade makes something for the Hall. (2026-12-24)
+- More reasons to care where things go: brewhouses like farms, weavers like sheep, and a smithy likes a mine and a woodcutter.
+  (2026-12-24)
 - The whole simulation, without a screen yet: an island from a seed, settlers with purses and moods, 21 buildings, 12
   goods, five markets on one supply-and-demand engine, caravans both ways, loans, contracts, charters, seasons, 12 kinds
   of trouble and luck, and saves that survive being damaged. (2026-12-22)
