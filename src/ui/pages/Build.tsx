@@ -1,4 +1,4 @@
-/** Everything you can put up, a group at a time. Choosing one hands you the pencil. */
+/** Everything you can put up, a kind at a time. Open one to see what it's for, and build it to be handed the pencil. */
 import { useEffect, useRef } from 'preact/hooks';
 import { setUi, ui } from '../../app/store';
 import { B, BUILDABLE, BUILDINGS, CHARTERS, GOALS, GOODS, TERRAINS, type BuildGroup, type BuildingDef, type BuildingId, type Condition, type GoodId, type TerrainId } from '../../data';
@@ -7,33 +7,33 @@ import { Good } from '../../render/art/goods';
 import { FOOT } from '../../render/board/geometry';
 import { Tile } from '../../render/board/Ground';
 import { Works } from '../../render/board/buildings';
+import { Print } from '../../render/Print';
 import { still } from '../../render/still';
-import { allowed, afford, entries, fits, forecast, listed, lower, num, plural, priceToBuild, short, starter, type Sim } from '../../sim';
-import { Amount, Clears, Cost } from '../bits';
+import { afford, allowed, entries, fits, forecast, listed, lower, num, plural, priceToBuild, starter, type Line, type Sim } from '../../sim';
+import { Amount, Away, Clears, Cost, Fact, Fold, Press } from '../bits';
 import { Icon } from '../Icon';
 import { a, bundle, tenth } from '../say';
-import { Sum, Tip } from '../Tip';
+import { Sum } from '../Tip';
 
-const GROUPS: { id: BuildGroup; name: string; badge?: BadgeName; good?: GoodId; band: string }[] = [
-  { id: 'food', name: 'Food', badge: 'food', band: '#ecc46f' },
-  { id: 'homes', name: 'Homes', badge: 'bed', band: '#ee9a86' },
-  { id: 'materials', name: 'Materials', good: 'timber', band: '#d2a77c' },
-  { id: 'comfort', name: 'Comforts', badge: 'mood', band: '#a9cf8b' },
-  { id: 'trade', name: 'Trade', badge: 'wagon', band: '#8cc7c0' },
-  { id: 'crafts', name: 'Crafts', good: 'cloth', band: '#b9a9dc' },
+const GROUPS: { id: BuildGroup; name: string; badge?: BadgeName; good?: GoodId }[] = [
+  { id: 'food', name: 'Food', badge: 'food' },
+  { id: 'homes', name: 'Homes', badge: 'bed' },
+  { id: 'materials', name: 'Materials', good: 'timber' },
+  { id: 'comfort', name: 'Comforts', badge: 'mood' },
+  { id: 'trade', name: 'Trade', badge: 'wagon' },
+  { id: 'crafts', name: 'Crafts', good: 'cloth' },
 ];
-export const bandOf = (g: BuildGroup): string => GROUPS.find((x) => x.id === g)!.band;
 
 /** A building on the ground it likes best, cut out of the board. */
 export const Plot = still<{ what: BuildingId; on: TerrainId; level?: number; stage?: number; variant?: number; busy?: boolean; hurt?: boolean }>(
   ({ what, on, level = 1, stage = 0, variant = 1, busy = false, hurt = false }) => (
-    <svg class="plot" viewBox="-37.5 -45 75 82" aria-hidden="true">
+    <Print name={`plot ${what} ${on} ${level} ${stage} ${variant} ${busy} ${hurt}`} class="plot" viewBox="-37.5 -45 75 82" over={24}>
       <path d="M36-17V17L0 34-36 17V-17L0-34z" fill="#22202b" fill-opacity="0.35" transform="translate(2.5 3)" />
       <Tile t={on} />
       <g transform={`translate(0 ${FOOT})`}>
         <Works what={what} level={level} stage={stage} variant={variant} busy={busy} hurt={hurt} sails />
       </g>
-    </svg>
+    </Print>
   ),
 );
 
@@ -41,122 +41,121 @@ export const Plot = still<{ what: BuildingId; on: TerrainId; level?: number; sta
 const HOMELY: Partial<Record<BuildingId, TerrainId>> = { farm: 'soil', sheepfold: 'meadow' };
 const groundFor = (d: BuildingDef): TerrainId => HOMELY[d.id] ?? d.terrain[0]!;
 
-/** What it does, in pictures. */
-function Does({ sim, d }: { sim: Sim; d: BuildingDef }) {
-  if (d.recipes) {
-    const r = starter(sim, d.id)!;
-    const uses = entries(r.uses ?? {});
-    const [g, n] = entries(forecast(sim, d.id, null))[0]!;
-    const per = n / entries(r.makes)[0]![1];
-    return (
-      <Tip
-        class="does"
-        tip={() => {
-          const lines: Parameters<typeof forecast>[3] = [];
-          forecast(sim, d.id, null, lines);
-          return (
-            <Sum
-              title={`${r.uses ? `${bundle(r.uses)} into ` : ''}${bundle(r.makes)}, in ${r.hours} hours’ work`}
-              lines={lines}
-              total={`${tenth(n)} a day`}
-              note="With every place filled by somebody ordinary, before counting the ground it’s on and the walk to a store."
-            />
-          );
-        }}
-      >
-        {uses.map(([u, q]) => (
-          <Amount key={u} good={u} n={tenth(q * per)} />
-        ))}
-        {uses.length > 0 && <Icon name="go" size={12} />}
-        <Amount good={g} n={tenth(n)} />
-        {d.pick && (
-          <>
-            <span class="or">or</span>
-            <Good id={entries(d.recipes[1]!.makes)[0]![0]} size={20} />
-          </>
-        )}
-        <span class="soft">a day</span>
-      </Tip>
-    );
-  }
-  if (d.beds) {
-    return (
-      <span class="does">
-        <Badge name="bed" size={22} /> {plural(d.beds, 'bed')}, {d.comfort}% comfortable
-      </span>
-    );
-  }
-  if (d.store) {
-    return (
-      <span class="does">
-        <Badge name="house" size={22} /> Room for {d.store} more of everything
-      </span>
-    );
-  }
-  if (d.reach) {
-    return (
-      <span class="does">
-        <Badge name="mood" size={22} /> Homes within {plural(d.reach, 'hex', 'hexes')}
-      </span>
-    );
-  }
-  return null;
+/** What it gets through in a day with every place filled, or nothing if it isn't that sort of place. */
+function dayAt(sim: Sim, d: BuildingDef, lines?: Line[]) {
+  if (!d.recipes) return null;
+  const r = starter(sim, d.id)!;
+  const [good, n] = entries(forecast(sim, d.id, null, lines))[0]!;
+  const batches = n / entries(r.makes)[0]![1];
+  return { r, good, n, uses: entries(r.uses ?? {}).map(([g, q]) => [g, q * batches] as const) };
 }
 
-function Deed({ sim, d }: { sim: Sim; d: BuildingDef }) {
+/** What it's for, in one short line. */
+function Does({ sim, d }: { sim: Sim; d: BuildingDef }) {
+  const day = dayAt(sim, d);
+  if (day) {
+    return (
+      <span class="does">
+        <Amount good={day.good} n={tenth(day.n)} size={18} />
+        {d.pick && (
+          <>
+            or <Good id={entries(d.recipes![1]!.makes)[0]![0]} size={18} />
+          </>
+        )}
+        a day
+      </span>
+    );
+  }
+  return <>{d.does ?? (d.beds ? plural(d.beds, 'bed') : d.store ? `Room for ${d.store} more of everything` : `For homes within ${plural(d.reach!, 'hex', 'hexes')}`)}</>;
+}
+
+const ground = (d: BuildingDef): string =>
+  `${listed(d.terrain.map((t) => lower(TERRAINS[t].name)), 'or')}${d.beside ? `, beside ${lower(TERRAINS[d.beside].name)}` : ''}`;
+
+/** The rest of it, once it's been opened, and the button. */
+function Particulars({ sim, d }: { sim: Sim; d: BuildingDef }) {
   const may = allowed(sim, d.id);
-  const price = priceToBuild(d.id);
-  const can = may.ok && afford(sim, price.marks, price.goods).ok;
+  const { marks, goods } = priceToBuild(d.id);
   const have = sim.s.buildings.filter((b) => b.what === d.id).length;
   const on = ui.placing === d.id;
-  const room = sim.s.land.some((_, at) => fits(sim, d.id, at).ok);
-  const choose = (): void => setUi({ placing: on ? null : d.id, picked: null, map: true });
+  const day = dayAt(sim, d);
   return (
-    <article class={`deed ${may.ok ? '' : 'locked'} ${on ? 'chosen' : ''}`} style={{ '--c': bandOf(d.group) }}>
-      <header>
-        <h3>{d.name}</h3>
-        {have > 0 && <span class="have">{have} built</span>}
-      </header>
-      <Plot what={d.id} on={groundFor(d)} />
-      <div class="deed-main">
-        <p>{d.text}</p>
-        <Does sim={sim} d={d} />
-        <small class="deed-terms">
-          <Clears sim={sim} it={d.id} />
-          <Tip tip="Marks a day for as long as it stands, whether or not anybody turns up.">{d.upkeep} upkeep</Tip>
-          {d.hands > 0 && <Tip tip={`It has work for ${plural(d.hands, 'settler')}, at the usual wage.`}>{plural(d.hands, 'hand')}</Tip>}
-          <Tip tip={`Days to put up with one crew. Up to ${B.HELPERS} settlers with nothing else to do will help.`}>{plural(d.crew, 'day')} to build</Tip>
-          <span>
-            {ground(d)}
-            {may.ok && !room && (
-              <>
-                . <b class="wont">Nothing on your land will do yet.</b>
-              </>
-            )}
-          </span>
-        </small>
-      </div>
-      {may.ok ? (
-        <button type="button" class={`ticket ${can ? 'can' : ''}`} aria-pressed={on} onClick={choose}>
-          <Cost sim={sim} price={price} />
-          <b>
-            {on ? 'Placing…' : 'Build'}
-            <span class="sr"> {a(d.id)}</span>
-          </b>
-        </button>
-      ) : (
-        <p class="deed-lock">
-          <Icon name="lock" size={16} /> {d.rank > sim.s.rank ? `Takes a ${lower(CHARTERS[d.rank]!.name)}` : 'You have the only one you’ll need'}
-        </p>
+    <>
+      <p>{d.text}</p>
+      <dl class="facts">
+        <Fact name="Costs" long>
+          <Cost sim={sim} price={priceToBuild(d.id)} />
+        </Fact>
+        {day && (
+          <Fact
+            name="Makes"
+            long
+            tip={() => {
+              const lines: Line[] = [];
+              dayAt(sim, d, lines);
+              return (
+                <Sum
+                  title={`${day.r.uses ? `${bundle(day.r.uses)} into ` : ''}${bundle(day.r.makes)}, in ${day.r.hours} hours’ work`}
+                  lines={lines}
+                  total={`${tenth(day.n)} a day`}
+                  note="With every place filled by somebody ordinary, before counting the ground it’s on and the walk to a store."
+                />
+              );
+            }}
+          >
+            {tenth(day.n)} {lower(GOODS[day.good].name)} a day
+          </Fact>
+        )}
+        {day && day.uses.length > 0 && (
+          <Fact name="Uses" long tip="To make as much as that. It takes them from your stores.">
+            {listed(day.uses.map(([g, q]) => `${tenth(q)} ${lower(GOODS[g].name)}`))}
+          </Fact>
+        )}
+        <Clears sim={sim} it={d.id} />
+        {d.beds && (
+          <Fact name="Comfort" tip="Out of 100, before counting the neighbours. People are happier in better homes.">
+            {d.comfort}%
+          </Fact>
+        )}
+        {d.hands > 0 && (
+          <Fact name="Work for" tip="At the usual wage.">
+            {plural(d.hands, 'settler')}
+          </Fact>
+        )}
+        <Fact name="Upkeep" tip="Marks a day for as long as it stands, whether or not anybody turns up.">
+          {d.upkeep} a day
+        </Fact>
+        <Fact name="Takes" tip={`With one crew. Up to ${B.HELPERS} settlers with nothing else to do will help.`}>
+          {plural(d.crew, 'day')}
+        </Fact>
+        {have > 0 && <Fact name="You have">{num(have)}</Fact>}
+        <Fact name="Goes on" long>
+          {ground(d)}
+        </Fact>
+      </dl>
+      {may.ok && !sim.s.land.some((_, at) => fits(sim, d.id, at).ok) && <p class="wont">Nothing on your land will do yet.</p>}
+      {may.ok && (
+        <Press main can={afford(sim, marks, goods).ok} on={on} go={() => setUi({ placing: on ? null : d.id, picked: null, map: true })}>
+          {on ? 'Placing it…' : `Build ${a(d.id)}`}
+        </Press>
       )}
-    </article>
+    </>
   );
 }
 
-const ground = (d: BuildingDef): string => {
-  const on = d.terrain.map((t) => lower(TERRAINS[t].name));
-  return `Goes on ${listed(on, 'or')}${d.beside ? `, beside ${lower(TERRAINS[d.beside].name)}` : ''}`;
-};
+const Deed = ({ sim, d, open }: { sim: Sim; d: BuildingDef; open: boolean }) => (
+  <Fold
+    class="deed"
+    open={open}
+    flip={() => setUi({ deed: open ? 'none' : d.id })}
+    picture={<Plot what={d.id} on={groundFor(d)} />}
+    name={d.name}
+    under={<Does sim={sim} d={d} />}
+    end={open ? null : d.single && sim.s.buildings.some((b) => b.what === d.id) ? <small>You have one</small> : <Cost brief sim={sim} price={priceToBuild(d.id)} />}
+  >
+    <Particulars sim={sim} d={d} />
+  </Fold>
+);
 
 /** The page a goal is on, if it's about building something. */
 function groupFor(c: Condition): BuildGroup | undefined {
@@ -172,26 +171,42 @@ export function Build({ sim }: { sim: Sim }) {
     // A new suggestion turns to the page it's on, unless you're in the middle of something.
     if (last.current === sim.s.goal) return;
     last.current = sim.s.goal;
-    if (wants && !ui.placing) setUi({ group: wants });
+    if (wants && !ui.placing) setUi({ group: wants, deed: null });
   }, [sim.s.goal]);
+  // Until you've opened something yourself, whatever your steward has in mind is open.
+  const open = ui.deed ?? (goal && 'built' in goal.done ? goal.done.built : 'none');
   const list = BUILDABLE.filter((d) => d.group === ui.group);
-  const lacking = short(sim);
+  const row = (d: BuildingDef) => <Deed key={d.id} sim={sim} d={d} open={open === d.id} />;
   return (
     <>
       <div class="groups" role="group" aria-label="Kinds of building">
         {GROUPS.map((g) => (
-          <button key={g.id} type="button" class={ui.group === g.id ? 'on' : ''} aria-pressed={ui.group === g.id} onClick={() => setUi({ group: g.id })} style={{ '--c': g.band }}>
-            {g.badge ? <Badge name={g.badge} size={28} /> : <Good id={g.good!} size={28} />}
+          <button key={g.id} type="button" class={ui.group === g.id ? 'on' : ''} aria-pressed={ui.group === g.id} onClick={() => setUi({ group: g.id })}>
+            {g.badge ? <Badge name={g.badge} size={26} /> : <Good id={g.good!} size={26} />}
             <span>{g.name}</span>
             {wants === g.id && ui.group !== g.id && <i class="dot" title="What your steward suggests" />}
           </button>
         ))}
       </div>
-      {list.map((d) => (
-        <Deed key={d.id} sim={sim} d={d} />
-      ))}
-      {lacking.length > 0 && <p class="footnote">You’re out of {lacking.map((g) => lower(GOODS[g].name)).join(', ')}.</p>}
-      <p class="footnote">{num(sim.plan.parcels)} hexes in your lease. Press one to see what could go there, or one outside it to buy the deed.</p>
+      <ul class="list">{list.filter((d) => d.rank <= sim.s.rank).map(row)}</ul>
+      {CHARTERS.map((c, rank) => {
+        const later = list.filter((d) => d.rank === rank && rank > sim.s.rank);
+        return (
+          later.length > 0 && (
+            <Away
+              key={c.name}
+              name={
+                <>
+                  <Icon name="lock" size={14} /> With a {lower(c.name)}: {listed(later.map((d) => lower(d.name)))}
+                </>
+              }
+            >
+              {() => <ul class="list">{later.map(row)}</ul>}
+            </Away>
+          )
+        );
+      })}
+      <p class="footnote">{num(sim.plan.parcels)} hexes in your lease. To buy another, press it on the map.</p>
     </>
   );
 }

@@ -1,5 +1,5 @@
 /** The date, the clock, the money, and whether anybody is about to be hungry, cold or homeless. */
-import { game, type Speed } from '../app/game';
+import { game } from '../app/game';
 import { reducedMotion } from '../app/settings';
 import { setUi } from '../app/store';
 import { B, FOODS, GOODS, SEASONS, SEASON_TEXT } from '../data';
@@ -9,9 +9,9 @@ import {
   spirits, yearOf, type Line, type Sim,
 } from '../sim';
 import { Stat } from './bits';
-import { setSpeed } from './control';
+import { shift, togglePause } from './control';
 import { Icon } from './Icon';
-import { clockText, signed, tenth, whole } from './say';
+import { clockText, dateText, signed, tenth, whole } from './say';
 import { Sum, Tip } from './Tip';
 
 const YEAR = B.DAYS * 4;
@@ -26,7 +26,7 @@ function When({ sim }: { sim: Sim }) {
       tip={() => (
         <>
           <h4>
-            {SEASONS[n]} {dateOf(tick)}, year {yearOf(tick)}
+            {dateText(tick)}, {clockText(tick)}
           </h4>
           <p>{SEASON_TEXT[n]}</p>
           <p>
@@ -40,39 +40,30 @@ function When({ sim }: { sim: Sim }) {
         <b>
           {SEASONS[n]} {dateOf(tick)}
         </b>
-        <small>
-          Year {yearOf(tick)}, {clockText(tick)}
-        </small>
+        <small>{game.speed === 0 && !sim.s.over ? 'Paused' : `Year ${yearOf(tick)}`}</small>
       </span>
     </Tip>
   );
 }
 
-const SPEEDS: { speed: Speed; name: string; text: string }[] = [
-  { speed: 0, name: 'Pause', text: '' },
-  { speed: 1, name: 'Normal speed', text: '1×' },
-  { speed: 2, name: 'Double speed', text: '2×' },
-  { speed: 3, name: 'Triple speed', text: '3×' },
-];
+const GEARS = { 1: 'normal', 2: 'double', 3: 'triple' } as const;
 
-const Speeds = () => (
-  <div class="speeds" role="group" aria-label="Speed">
-    {SPEEDS.map(({ speed, name, text }) => (
-      <button
-        key={speed}
-        type="button"
-        class={game.speed === speed ? 'on' : ''}
-        aria-pressed={game.speed === speed}
-        aria-label={name}
-        title={speed === 0 ? 'Pause (Space)' : `${name} (${speed})`}
-        disabled={game.sim?.s.over != null}
-        onClick={() => setSpeed(speed)}
-      >
-        {text || <Icon name="pause" size={17} />}
+/** Stop and go, and how fast. */
+function Clock() {
+  const { gear } = game;
+  const still = game.speed === 0;
+  const over = game.sim?.s.over != null;
+  return (
+    <div class="clock" role="group" aria-label="Clock">
+      <button type="button" class={still ? 'play' : ''} disabled={over} aria-label={still ? 'Start the clock' : 'Pause'} title={still ? 'Start the clock (Space)' : 'Pause (Space)'} onClick={togglePause}>
+        <Icon name={still ? 'play' : 'pause'} size={20} />
       </button>
-    ))}
-  </div>
-);
+      <button type="button" disabled={over} aria-label={`Speed: ${GEARS[gear]}`} title="How fast (1, 2 or 3)" onClick={shift}>
+        {gear}×
+      </button>
+    </div>
+  );
+}
 
 function Purse({ sim }: { sim: Sim }) {
   const book = sim.s.ledger.yesterday;
@@ -113,7 +104,7 @@ function Larder({ sim }: { sim: Sim }) {
     <Stat
       badge="food"
       name="days of food"
-      tone={days < 5 ? 'low' : ''}
+      low={days < 5}
       tip={() => (
         <Sum
           title="Food in the stores"
@@ -134,7 +125,7 @@ function Woodpile({ sim }: { sim: Sim }) {
     <Stat
       badge="fuel"
       name="nights of fuel"
-      tone={nights < 6 ? 'low' : ''}
+      low={nights < 6}
       tip={() => {
         const tonight = sim.s.settlers.reduce((n, p) => n + fuelNeed(sim, p), 0);
         return (
@@ -159,9 +150,9 @@ function People({ sim }: { sim: Sim }) {
   const { length } = sim.s.settlers;
   return (
     <Stat
-      badge="bed"
-      name="settlers, beds"
-      tone={length > beds(sim) ? 'low' : ''}
+      badge="people"
+      name="settlers"
+      low={length > beds(sim)}
       tip={() => {
         const lines: Line[] = [];
         const n = arrivals(sim, lines);
@@ -177,7 +168,6 @@ function People({ sim }: { sim: Sim }) {
       }}
     >
       {num(length)}
-      <i>/{num(beds(sim))}</i>
     </Stat>
   );
 }
@@ -195,7 +185,7 @@ function Spirits({ sim }: { sim: Sim }) {
     <Stat
       badge="mood"
       name={lower(spirits(m))}
-      tone={m < 45 ? 'low' : ''}
+      low={m < 45}
       tip={() => {
         const list = complaints(sim);
         return (
@@ -219,7 +209,7 @@ export function TopBar() {
   return (
     <header class="topbar">
       <When sim={sim} />
-      <Speeds />
+      <Clock />
       <Purse sim={sim} />
       <div class="stats">
         <Larder sim={sim} />
@@ -227,15 +217,9 @@ export function TopBar() {
         <People sim={sim} />
         <Spirits sim={sim} />
       </div>
-      <div class="top-buttons">
-        <button type="button" class="round help-btn" onClick={() => setUi({ modal: 'help' })} aria-label="How it works" title="How it works (?)">
-          <Icon name="help" size={20} />
-        </button>
-        <button type="button" class="round" onClick={() => setUi({ modal: 'settings' })} aria-label="Settings and saving" title="Settings and saving">
-          <Icon name="settings" size={20} />
-        </button>
-      </div>
+      <button type="button" class="quiet" onClick={() => setUi({ modal: 'settings' })} aria-label="Settings and help" title="Settings, saving and help">
+        <Icon name="settings" size={24} />
+      </button>
     </header>
   );
 }
-

@@ -35,6 +35,8 @@ interface BitProps {
   motion?: string;
   /** Goes on when the clock stops: weather, birds, and news on its way up. */
   free?: boolean;
+  /** Something carried half the way round and not the other half. */
+  load?: ComponentChildren;
   children: ComponentChildren;
 }
 
@@ -42,11 +44,16 @@ interface BitProps {
  * One moving thing. Each is a small picture of its own rather than part of a big one, and only ever slides, turns or
  * fades: the graphics card does that alone, without the page lifting a finger.
  */
-const Bit = ({ x = 0, y = 0, path, seconds = 0, late = 0, motion, free = false, children }: BitProps) => (
+const Bit = ({ x = 0, y = 0, path, seconds = 0, late = 0, motion, free = false, load, children }: BitProps) => (
   <div class={free ? 'bit free' : 'bit'} style={path ? { animation: `${path} ${seconds}s linear ${-late}s infinite` } : { transform: `translate(${x}px,${y}px)` }}>
     <svg class={motion} style={motion && !path ? { animationDelay: `${-late}s` } : undefined}>
       {children}
     </svg>
+    {load && (
+      <svg class="load" style={{ '--trip': `${seconds}s`, '--late': `${-late}s` }}>
+        {load}
+      </svg>
+    )}
   </div>
 );
 
@@ -102,11 +109,8 @@ const STRIDE = 13;
 
 /** Somebody taking what their workplace makes to the nearest store, over and over. It's a living. */
 const Porter = still<{ id: number; what: BuildingId; good: GoodId; seconds: number }>(({ id, what, good, seconds }) => (
-  <Bit path={`errand-${id}`} seconds={seconds} late={(id * 7.3) % seconds} motion="hop">
+  <Bit path={`errand-${id}`} seconds={seconds} late={(id * 7.3) % seconds} motion="hop" load={<GoodMark id={good} x={-5.2} y={-6.4} size={7.4} />}>
     <Pawn c={COATS[id % COATS.length]!} hat={HATS[what] ?? 'none'} />
-    <g class="load" style={{ animationDuration: `${seconds}s`, animationDelay: `${-((id * 7.3) % seconds)}s` }}>
-      <GoodMark id={good} x={-5.2} y={-6.4} size={7.4} />
-    </g>
   </Bit>
 ));
 

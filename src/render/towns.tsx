@@ -8,6 +8,7 @@ import { Works } from './board/buildings';
 import { Barrel, Crate, Door, Fence, Gable, Haystack, Pane, Pawn, SNOW, Sack, Sheep } from './board/parts';
 import { Piece } from './board/pieces';
 import { Mule, Wagon } from './board/trades';
+import { Print } from './Print';
 import { Birds, Cloud, Tower, at, beams } from './scenes';
 import { still } from './still';
 import { Sky, Vignette } from './vignette';
@@ -254,7 +255,7 @@ const LANE = 'M0 47q50-7 104-2t106-2 100 3 90-4v6q-44 4-92 4t-100-3-108 3-100-1z
 
 /** The way there. Home is at the left hand end of it, and the town just off the other. */
 export const Road = still(() => (
-  <svg class="road" viewBox="0 -21 400 77" preserveAspectRatio="xMinYMax slice" aria-hidden="true">
+  <Print name="road" class="road" viewBox="0 -21 400 77" fill={[0, 1]}>
     <path d="M0-21h400v77H0z" fill="var(--sky)" />
     <path d={beams(250, 40, 24, 420)} fill={C.paper} fill-opacity="0.38" />
     <Cloud x={118} y={3} k={0.8} />
@@ -283,7 +284,7 @@ export const Road = still(() => (
     <path d="M186 43v-5q2.4-2.4 4.8 0v5z" fill={C.stoneLight} />
     <Line d="M187.4 39.6h2M187.4 41.2h2" c={C.stoneDeep} w={0.5} />
     <Line d={flecks(200, 52, 190, 3, 46, 'l.7-2 .8 2')} c="var(--meadow-1)" w={0.6} />
-  </svg>
+  </Print>
 ));
 
 /** Two of yours and a mule. They face right on the way out. */
@@ -298,4 +299,4 @@ export const Carts = still<{ home: boolean }>(({ home }) => (
 
 const PLACES: Record<TownId, () => ComponentChildren> = { ashby: Ashby, cragfast: Cragfast, wether: Wether, merrowport: Merrowport };
 
-export const TownPicture = still<{ id: TownId }>(({ id }) => <Vignette>{PLACES[id]()}</Vignette>);
+export const TownPicture = still<{ id: TownId }>(({ id }) => <Vignette name={id}>{PLACES[id]()}</Vignette>);

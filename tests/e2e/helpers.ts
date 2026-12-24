@@ -2,6 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import type { game } from '../../src/app/game';
 import type * as store from '../../src/app/store';
 import { GOALS } from '../../src/data';
+import type { drawing } from '../../src/render/spare';
 import { join, pay, write, type GameState, type Sim } from '../../src/sim';
 import { pack } from '../../src/sim/save';
 import { built, days, game as fresh, stock } from '../unit/helpers';
@@ -9,7 +10,7 @@ import { built, days, game as fresh, stock } from '../unit/helpers';
 declare global {
   interface Window {
     /** What ?debug=1 leaves lying about (see src/app/main.ts). */
-    freehold: { game: typeof game } & typeof store;
+    freehold: { game: typeof game; drawing: typeof drawing } & typeof store;
   }
 }
 
@@ -34,16 +35,18 @@ export const overflow = (page: Page): Promise<number> =>
     ),
   );
 
-/** Fills in the lid of the box and starts. Everybody who tests gets the same island. */
+/** Asks for a new game, and signs for it. Everybody who tests gets the same island. */
 export async function begin(page: Page, name = 'Testwater'): Promise<void> {
   // The Windows program gives every new browser the last save it saw, and the game won't replace one without asking.
   await page.goto('./');
   await page.evaluate(() => localStorage.clear());
   await page.goto('./?debug=1');
-  await page.getByLabel('Colony').fill(name);
-  await page.getByLabel('Island').fill('1');
-  await page.getByLabel('Island').blur();
   await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('textbox', { name: 'Colony' }).fill(name);
+  const island = page.getByRole('spinbutton', { name: 'Island' });
+  await island.fill('1');
+  await island.blur();
+  await page.getByRole('button', { name: 'Start' }).click();
   await expect(page.getByTestId('coin')).toHaveText('600');
 }
 
@@ -78,6 +81,31 @@ export async function resume(page: Page, sim: Sim): Promise<void> {
 }
 
 export const turnTo = (page: Page, name: string): Promise<void> => page.getByRole('navigation', { name: 'Pages' }).getByRole('button', { name }).click();
+
+/** Every page, and the parts it's in. */
+export const PAGES = {
+  Build: [],
+  People: ['Jobs', 'Settlers', 'Terms'],
+  Trade: ['Market', 'Towns', 'Stalls'],
+  Crown: ['Contracts', 'Charters'],
+  Accounts: ['Books', 'Charts', 'Loans'],
+} as const;
+
+/** Turns to one part of the page that's open. */
+export const partOf = (page: Page, name: string): Promise<void> => page.getByRole('group', { name: 'Show' }).getByRole('button', { name }).click();
+
+/** Waits until every picture that's wanted is there. */
+export const drawn = (page: Page): Promise<void> =>
+  page.evaluate(async () => {
+    // One that's only just been asked for hasn't always started.
+    for (let still = 0; still < 3; still = window.freehold.drawing() ? 0 : still + 1) await new Promise((done) => requestAnimationFrame(done));
+  });
+
+/** Takes a picture of the screen, to be looked at. They're all in test-results/screens. */
+export async function shoot(page: Page, name: string, fullPage = false): Promise<void> {
+  await drawn(page);
+  await page.screenshot({ path: `test-results/screens/${name}.png`, fullPage });
+}
 
 /** Lives through some days all at once. */
 export const skip = (page: Page, days: number): Promise<void> => page.evaluate((n) => window.freehold.game.skip(n), days);

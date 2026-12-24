@@ -38,9 +38,25 @@ left alone but don't carry over.
   (2026-12-22)
 
 ### Changed
+- There's far less on the screen at once. (2026-12-23)
+  - The map shows the one message that matters most, and a number for how many more there are.
+  - Lists show a picture, a name and one figure or two. Press a line and the rest opens under it.
+  - Pages are in parts: Jobs, Settlers and Terms; Market, Towns and Stalls; Contracts and Charters; Books, Charts and Loans.
+  - One button stops and starts the clock, and one says how fast. The map has one button instead of three.
+  - The title asks for a name and a lease only when you press *New game*.
+  - Patterns, frames and stitching are gone from behind the words. The drawings are as they were.
+  - News you'd already know about, such as what you've just done, is a sound and not a notice.
 - README, ROADMAP, AGENTS and CLAUDE.md are about Freehold. (2026-12-23)
 - The Windows program has a new icon, a cottage on its hex, and its launcher passes the browser tests under Mono. It
   hasn't been built on Windows yet. (2026-12-23)
+
+### Fixed
+- Turning a page could take seconds, and about twenty of them for one player with a touch screen, because the browser drew
+  the whole island again, shape by shape, each time it came back into view. The island and the bigger pictures are now
+  printed once and kept. In Safari's engine, at a phone's size, the map comes back in 0.2 s where it took up to 2.8.
+  Nothing's printed all at once, so the game answers while it's going on, and tests check that nothing slow to draw
+  finds its way back onto a page. (2026-12-23)
+- With the clock stopped, the page is left alone. Parts of it used to be written out again ten times a second. (2026-12-23)
 
 ### Removed
 - The idle empire: inn, town, guild, dungeon, rivals, war and abdication, with its map, screens, saves, balance bot and

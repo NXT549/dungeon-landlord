@@ -51,8 +51,9 @@ To follow one feature through the code, take buying land: `DEED` in `src/data/ba
 - **Small numbers have long arms.** Every price, wage and pace feeds the next, so a change that looks harmless can starve
   a colony in its second winter. Play whole games with `npm run sim` before and after.
 - **The steward's list is played by a test** that does nothing else. If your change makes its advice wrong, that test loses.
-- **The art is meant to be rich.** New drawings should be as detailed as their neighbours. Look at them full
-  size, on desktop and phone.
+- **The art is meant to be rich, and the interface plain.** New drawings should be as detailed as their neighbours. New controls
+  and figures shouldn't be on show unless the screen is about them (DESIGN.md, decision 24). Look at both full size, on desktop
+  and phone.
 - **Older commits are other games.** Up to tag `v1.0` it was a room-building dungeon tycoon, and from `cc14015` to `8b573d4` an idle
   game. Nothing from either is needed to understand this one, except some of the drawing and all of the music.
 

@@ -2,7 +2,7 @@
  * What the player is looking at and in the middle of: page, picked building, building in hand, dialogs and notices.
  * None of it is saved, and none of it is game state.
  */
-import type { BuildGroup, BuildingId, GoodId, TownId } from '../data';
+import type { BuildGroup, BuildingId, GoodId, LenderId, TownId } from '../data';
 import type { Page, TripPlan } from '../sim';
 
 export type ModalId = 'settings' | 'help' | 'question' | 'charter' | 'won' | 'over' | null;
@@ -37,10 +37,16 @@ export const ui = {
   /** Phones only: whether the board is showing, or the page. */
   map: true,
   group: 'food' as BuildGroup,
-  people: 'work' as 'work' | 'settlers',
-  trade: 'market' as 'market' | 'towns',
+  /** The building that's open on the Build page. Nothing yet, and it's whatever the steward has in mind. */
+  deed: null as BuildingId | 'none' | null,
+  people: 'work' as 'work' | 'settlers' | 'terms',
+  trade: 'market' as 'market' | 'callers' | 'towns' | 'stalls',
   crown: 'contracts' as 'contracts' | 'charters',
+  /** The contract that's open on the Crown page. Nothing yet, and it's the most pressing. */
+  letter: null as number | 'none' | null,
   accounts: 'books' as 'books' | 'charts' | 'loans',
+  /** The lender that's open under Loans. */
+  lender: null as LenderId | null,
   /** How the profit and loss is cut up, how many days the charts go back, and whose prices are on them. */
   books: 'seasons' as 'days' | 'seasons',
   span: '48' as '24' | '48' | '96',
@@ -96,6 +102,6 @@ export const dropNotice = (id: number): void => setUi({ notices: ui.notices.filt
 /** Everything as it was before anybody touched it, for a new game or a loaded one. */
 export const tidyUi = (): void =>
   setUi({
-    page: 'build', map: true, group: 'food', people: 'work', trade: 'market', crown: 'contracts', accounts: 'books',
+    page: 'build', map: true, group: 'food', deed: null, people: 'work', trade: 'market', crown: 'contracts', letter: null, accounts: 'books', lender: null,
     good: null, trip: null, placing: null, picked: null, modal: null, confirm: null, notices: [],
   });

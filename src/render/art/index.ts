@@ -1,4 +1,5 @@
 /** Portraits: drawn in code from a description, in a spare moment or else the first time they're asked for. */
+import { spareMoment } from '../spare';
 import { drawPerson, type PersonArt } from './people';
 
 const urls = new Map<PersonArt, string>();
@@ -12,10 +13,6 @@ export function portraitUrl(art: PersonArt): string {
   }
   return url;
 }
-
-/** Safari still does without idle time. */
-const spareMoment = (): Promise<void> =>
-  new Promise((done) => void ('requestIdleCallback' in window ? requestIdleCallback(() => done()) : setTimeout(done, 60)));
 
 const sittings = new Map<PersonArt, Promise<void>>();
 let last = Promise.resolve();

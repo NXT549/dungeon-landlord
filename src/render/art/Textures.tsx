@@ -1,7 +1,12 @@
-/** What the pictures share: the printed textures as SVG patterns, the board's trees, and the goods. Mounted once, at the top of the page. */
+/**
+ * What the pictures share: the printed textures as SVG patterns, the board's trees, and the goods. Mounted once, at the top of the
+ * page, for whatever is drawn live, and given to the press for everything else.
+ */
 import { GroundDefs } from '../board/Ground';
 import { PieceDefs } from '../board/pieces';
 import { SeaDefs } from '../board/Sea';
+import { newCase, platesIn, type Case, type Plates } from '../press';
+import { SEASONS } from '../seasons';
 import { still } from '../still';
 import { GoodDefs } from './goods';
 import { C } from './palette';
@@ -30,3 +35,13 @@ export const Textures = still(() => (
     <GoodDefs />
   </svg>
 ));
+
+let plates: Plates | undefined;
+let last: { season: number; it: Case } | undefined;
+
+/** The press's things for one season. Last season's are thrown out: it's a year before anybody wants them. */
+export function caseFor(season: number): Case {
+  plates ??= platesIn(<Textures />);
+  if (last?.season !== season) last = { season, it: newCase(SEASONS[season]!, plates) };
+  return last.it;
+}

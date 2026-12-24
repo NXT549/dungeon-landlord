@@ -131,6 +131,12 @@ class Game {
     this.setSpeed(this.speed === 0 ? this.gear : 0);
   }
 
+  /** A gear up, and from the top one back to the bottom. A clock that's stopped stays stopped. */
+  shift(): void {
+    this.gear = this.gear === 3 ? 1 : ((this.gear + 1) as 2 | 3);
+    this.setSpeed(this.speed === 0 ? 0 : this.gear);
+  }
+
   /** Whether time is passing: not while it's paused, over, or there's a dialog in the way. */
   get moving(): boolean {
     return this.sim !== null && this.speed > 0 && !this.sim.s.over && !anyModal();

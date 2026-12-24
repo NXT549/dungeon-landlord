@@ -11,6 +11,7 @@ import { Works } from './board/buildings';
 import { Fence, Pawn, Sheep } from './board/parts';
 import { Piece } from './board/pieces';
 import { Mule, Wagon } from './board/trades';
+import { Print } from './Print';
 import { still } from './still';
 
 export const at = (x: number, y: number, k = 1): string => `translate(${x} ${y}) scale(${k})`;
@@ -72,8 +73,15 @@ export const Bunting = ({ x, y, w, dip = 9 }: { x: number; y: number; w: number;
 // The lid of the box
 // ---------------------------------------------------------------------------------------------
 
-/** Drawn round the middle of the yard, which is always along the bottom of the lid however tall that is. */
-const FRAME = { class: 'lid-art', viewBox: '-240 -960 480 1000', preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': true } as const;
+/** Drawn round the middle of the yard, which is always along the bottom of the lid however tall that is. It's tall enough for a tablet. */
+const LID = '-240 -1460 480 1500';
+const FRAME = { class: 'lid-art', viewBox: LID, preserveAspectRatio: 'xMidYMax slice', 'aria-hidden': true } as const;
+/** The part of it that's left off a short one. */
+const Scene = ({ name, children }: { name: string; children: ComponentChildren }) => (
+  <Print name={name} class="lid-art lid-scene" viewBox={LID} fill={[0.5, 1]}>
+    {children}
+  </Print>
+);
 const SUN = -168;
 
 const ring = (n: number, r: (i: number) => number, x = 0, y = 0): string =>
@@ -122,10 +130,12 @@ const LID_FIELDS = 'M-500-50q160-10 260-22 70-16 130-4t110-6 130 6 110 4 260 22V
 
 /** The Hall at sunset, swept for the occasion. */
 export const Lid = still(() => (
-  <svg {...FRAME}>
-    <path d="M-500-1500H500V40H-500z" fill="#c93a22" />
-    <path d={beams(0, SUN, 20, 1000)} fill="#d64c33" />
-    <g class="lid-scene">
+  <>
+    <svg {...FRAME}>
+      <path d="M-500-1500H500V40H-500z" fill="#c93a22" />
+      <path d={beams(0, SUN, 20, 1350)} fill="#d64c33" />
+    </svg>
+    <Scene name="lid">
       <circle cy={SUN} r="139" fill={C.yellow} />
       <circle cy={SUN} r="133" fill={C.yellowLight} />
       <circle cy={SUN} r="127" fill="none" stroke={C.yellowDark} stroke-width="4" stroke-dasharray="0.8 5.2" stroke-opacity="0.8" />
@@ -181,8 +191,8 @@ export const Lid = still(() => (
       <Coins x={-20} y={29} n={4} />
       <Coins x={-4} y={33} n={2} />
       <Sticker x={187} y={-222} />
-    </g>
-  </svg>
+    </Scene>
+  </>
 ));
 
 /** Everybody who'll be writing to you. They turn up one at a time, as soon as their portraits are dry. */
@@ -196,21 +206,25 @@ export function Cast({ cast }: { cast: PersonArt[] }) {
     };
   }, []);
   const middle = (cast.length - 1) / 2;
+  const mark = (i: number): string => `translate(${24 + (i - middle) * 86} 0)`;
+  const out = cast.flatMap((art, i) => (here.includes(art) ? [i] : []));
   return (
-    <svg {...FRAME}>
-      <g class="lid-scene">
-        {cast.map((art, i) =>
-          here.includes(art) ? (
-            <g key={i} transform={`translate(${24 + (i - middle) * 86} 0)`}>
-              <path d="M-24 20h46l44-26H28z" fill="url(#t-shade)" />
-              <g transform={i > middle ? 'scale(-1 1)' : undefined}>
-                <image class="arrive" href={portraitUrl(art)} x="-52" y="-95" width="104" height="117" />
-              </g>
+    <>
+      <Scene name={`shade ${out.join(' ')}`}>
+        {out.map((i) => (
+          <path key={i} d="M-24 20h46l44-26H28z" fill="url(#t-shade)" transform={mark(i)} />
+        ))}
+      </Scene>
+      <svg {...FRAME}>
+        <g class="lid-scene">
+          {out.map((i) => (
+            <g key={i} transform={`${mark(i)}${i > middle ? ' scale(-1 1)' : ''}`}>
+              <image class="arrive" href={portraitUrl(cast[i]!)} x="-52" y="-95" width="104" height="117" />
             </g>
-          ) : null,
-        )}
-      </g>
-    </svg>
+          ))}
+        </g>
+      </svg>
+    </>
   );
 }
 
@@ -304,8 +318,11 @@ const Site = () => (
   </Country>
 );
 
-/** People: some of yours, out in the road, by request. */
-const Street = ({ looks }: { looks: string }) => (
+/** Where people stand in the street, the first to come first. */
+const KERB = [388, 290, 467, 219, 324].map((x, i) => `translate(${x} ${107 + (i % 2)})`);
+
+/** People: a street, with the shadows of however many are out in it. */
+const Street = ({ crowd }: { crowd: number }) => (
   <Country>
     <Cloud x={236} y={16} k={0.9} />
     <Cloud x={404} y={13} k={0.8} />
@@ -323,11 +340,8 @@ const Street = ({ looks }: { looks: string }) => (
     </g>
     <Bunting x={254} y={42} w={82} />
     <Bunting x={358} y={42} w={66} />
-    {looks.split(' ').filter(Boolean).map((look, i) => (
-      <g key={i} transform={`translate(${[388, 290, 467, 219, 324][i]} ${107 + (i % 2)})`}>
-        <path d="M-9 0H8L22-7H6z" fill="url(#t-shade)" />
-        <image href={portraitUrl(settlerArt(Number(look)))} x="-20" y="-42" width="40" height="45" transform={i % 2 ? undefined : 'scale(-1 1)'} />
-      </g>
+    {KERB.slice(0, crowd).map((stand) => (
+      <path key={stand} d="M-9 0H8L22-7H6z" fill="url(#t-shade)" transform={stand} />
     ))}
   </Country>
 );
@@ -527,17 +541,32 @@ const Counter = () => (
 );
 
 export type View = 'build' | 'people' | 'trade' | 'crown' | 'accounts';
+const VIEW = '104 12 376 100';
 
 /**
  * The picture at the head of a page. Wider than it needs to be: a narrow screen loses some of the end its name covers,
  * so whatever it's about stands at the right. `looks` are the faces of whoever's in it, by number.
  */
-export const Heading = still<{ page: View; looks?: string }>(({ page, looks = '' }) => (
-  <svg viewBox="104 12 376 100" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-    {page === 'build' && <Site />}
-    {page === 'people' && <Street looks={looks} />}
-    {page === 'trade' && <Fair />}
-    {page === 'crown' && <Castle />}
-    {page === 'accounts' && <Counter />}
-  </svg>
-));
+export const Heading = still<{ page: View; looks?: string }>(({ page, looks = '' }) => {
+  const crowd = looks.split(' ').filter(Boolean);
+  return (
+    <div class="scene">
+      <Print name={`heading ${page} ${crowd.length}`} class="view" viewBox={VIEW} fill={[1, 1]}>
+        {page === 'build' && <Site />}
+        {page === 'people' && <Street crowd={crowd.length} />}
+        {page === 'trade' && <Fair />}
+        {page === 'crown' && <Castle />}
+        {page === 'accounts' && <Counter />}
+      </Print>
+      {crowd.length > 0 && (
+        <svg viewBox={VIEW} preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+          {crowd.map((look, i) => (
+            <g key={i} transform={`${KERB[i]}${i % 2 ? '' : ' scale(-1 1)'}`}>
+              <image href={portraitUrl(settlerArt(Number(look)))} x="-20" y="-42" width="40" height="45" />
+            </g>
+          ))}
+        </svg>
+      )}
+    </div>
+  );
+});

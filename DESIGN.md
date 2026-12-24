@@ -30,14 +30,17 @@ date. The formulas are kept by hand, so where they and `src/sim` disagree, the c
 
 - **A hex board beside a ledger.** The colony is a board of 120 hexes, 10 by 12, drawn as cardboard tiles in the sea.
   Beside it (or below, as tabs, at 820 px and under) is the ledger: Build, People, Trade, Crown, Accounts.
-- **SVG and Preact,** as before. Still layers for land and buildings, and a thin sheet of small moving pieces above
-  them, animated by the browser's compositor.
+- **Written as SVG, printed on canvas.** Every drawing is a Preact component made of SVG. Icons are shown as they are. The
+  island and the bigger pictures are printed once and kept (decision 22). Above the island is a thin sheet of small
+  moving pieces, animated by the browser's compositor.
 - **Mid-century board game:** flat colour, square corners, no outlines or gloss. Light from the left, a darker plane
   on the right, a hard shadow falling up and to the right, fine engraved lines inside flat shapes. This is the look
   the owner asked for, so new drawings match the detail of the old ones.
 - **The board turns with the year.** Ground and leaves take their inks from the season: blossom, green, rust, snow.
-- **Ink:** `#22202b` ink, `#fffdf6` paper, `#f6ecd6` cream, `#f2b632` mustard, `#c93a22` tomato (affordable now, or
-  trouble), `#1a6169` teal, `#1f4a3d` baize for the frame. Type is Jost, with tabular figures in tables.
+- **Busy pictures, quiet pages.** Pattern, shadow and detail are for the drawings. Words sit on plain paper with a thin line
+  between one row and the next, and controls are flat (decision 24).
+- **Ink:** `#22202b` ink, `#fffdf6` paper, `#f6ecd6` cream (something to press), `#f2b632` mustard, `#c93a22` tomato (the one
+  thing to press next, or trouble), `#1a6169` teal (how full, or how far). Type is Jost, with tabular figures.
 - Colour never works alone: it comes with a word, an icon or a shape. Everything is drawn in code.
 
 ## Modules
@@ -45,7 +48,8 @@ date. The formulas are kept by hand, so where they and `src/sim` disagree, the c
 ```
 src/data/    content and balance numbers, typed. No logic, no imports from sim
 src/sim/     every rule, pure TypeScript. No DOM, no clock, no Math.random. Runs headless in Node
-src/render/  everything drawn: art/ (inks, textures, goods, portraits), board/ (land, buildings, whatever moves)
+src/render/  everything drawn: art/ (inks, textures, goods, portraits), board/ (land, buildings, whatever moves), and the
+             press that prints it
 src/ui/      controls: top bar, ledger pages, inspectors, dialogs, charts
 src/app/     glue: game loop, speed, autosave, settings, interface state
 src/audio/   Web Audio synth: effects and music
@@ -407,34 +411,47 @@ A list of goals leads through the game, one at a time, each with a small payment
 
 **Alerts** are worked out from the state, never stored: food and firewood in days, money that won't last the season at
 the rate it's going, idle hands, short-handed or starved workplaces, full stores, homeless settlers, people who can't pay
-for supper, deadlines, debts due, insolvency. Each one opens the page that fixes it. Every number with parts has a tooltip
-built from the same lines the rule used, so the two can't disagree.
+for supper, deadlines, debts due, insolvency. Each one opens the page that fixes it.
+
+**The board says one thing at a time,** the most pressing: trouble, then the steward's suggestion, then whatever's only worth
+knowing. A number beside it says how many more there are, and opens them. The suggestion is explained, with what it pays, at the
+top of the page it's about, and there the building it wants is already open.
+
+**Every number has a tooltip,** and one with parts has the sum, built from the same lines the rule used, so the two can't
+disagree. A row that opens is a button, so for a finger they're on the figures inside it.
 
 ## Interface
 
-The clock, the treasury and four figures (food, fuel, beds, mood) run along the top. The board fills the left, with
-alerts in its corner. The ledger is on the right, five pages of it, or a file on whatever was last pressed. At 820 px
-and under, the board is a sixth tab and files come up from the bottom. On a phone held sideways the tabs run down the
-left, the top bar is one line, and files open at the right. The ledger's pages are laid out by the ledger's own width, not
+**One main thing to a screen.** A list shows a picture, a name and one figure or two to a line, and the rest is behind the line:
+press it and it opens, and whatever was open closes. What's only for the curious (figures under a chart, prices in every town,
+charters to come) is folded away at the bottom. Nothing's said twice on one screen, and as a rule a page has one red button.
+
+Along the top are the date, a button to stop and start the clock and one for how fast it goes, the treasury, and four figures:
+days of food, nights of fuel, settlers and mood. The board fills the left, with its one message and a button to look closer. The
+ledger is on the right, five pages of it, or a file on whatever was last pressed. At 820 px and under, the board is a sixth
+tab, files come up from the bottom, and a dot marks any page where there's trouble. On a phone held sideways the tabs run down
+the left, the top bar is one line, and files open at the right. The ledger's pages are laid out by the ledger's own width, not
 the window's, and nothing you'd press goes under a notch.
 
-| Page | What's on it |
-|---|---|
-| Build | Every building, in groups: what it costs, what it clears in a day, what it needs, and why not if it can't be had |
-| People | Hands at each workplace, what each one clears, who goes first, wages, rent and provisions; everybody's file and job |
-| Trade | The market: stock, pace, price and a month of its history for each good, buying, selling, standing orders, stalls, tolls. Towns: prices up the road, loading a caravan, where it's got to |
-| Crown | Letters and contracts, standing, dues, gifts, the next charter and the other way to win |
-| Accounts | Profit and loss by day or season, seasons side by side, the balance sheet, five charts, three lenders |
+| Page | A line for each | Behind it, and beside it |
+|---|---|---|
+| Build | Building, in six groups: what a day's work makes, or what it's for, and what it costs | What it needs, uses, clears and goes on, and the button that builds it, or why not |
+| People | Workplace: what's wrong, if anything is, and how many hands it gets | Its file. Then a list of the settlers and theirs, and the terms: wages, rent, and what you charge for food and fuel |
+| Trade | Good: how much there is, and the price | Buying, selling, standing orders, its pace and a year of its price. Then towns and caravans, stalls and tolls, and a visiting caravan while there is one |
+| Crown | Letter: who it's from, what they want, and how long there is | The contract, signed or not. Below, standing, dues and gifts. Then the next charter, and the other way to win |
+| Accounts | Kind of income or cost: what it came to, by season or by day | What it's all worth. Then the charts, and three lenders, a line each with the terms behind it |
 
 - **Building.** Pick a building and the board is pencilled with what it would make on every hex it could go on. A click
   puts it there; a tap shows it first and a button confirms. If nothing in the lease will take one, the board shows the
   ground that would, what each deed costs, and which to buy first to get there.
 - **Files.** Press a building, a hex or a settler for everything about them, and everything you can do to them.
-- **Tickets.** Anything that costs or pays marks is a ticket with the sum on it. It's tomato red when it can be had now,
-  and otherwise says why not when it's pressed.
+- **Buttons.** Anything that costs or pays marks has the sum on its button. If it can't be done now the button goes pale, and
+  says why not when it's pressed.
+- **News** comes up at the edge for a few seconds. What you did yourself is only a sound, and so are people moving in, once
+  there are twenty.
 - **Charts** are drawn from the histories in the save. One axis each, never more than two lines, told apart by a key as
   well as a colour (`#00809c` and `#c93a22`, checked for colour blindness). A finger, a mouse or the arrow keys read any
-  day, and the same figures are in a table underneath.
+  day, and the same figures are in a table folded away underneath.
 - **Keys.** Space pauses; 1, 2 and 3 set the speed; B, P, T, C and A turn to a page; ? explains; Escape puts away.
   On the board the arrows move a cursor, Enter presses, and + − 0 zoom.
 
@@ -513,5 +530,23 @@ neither read nor deleted.
     fifth slower, before anybody could make or afford them.
 21. **There's no such thing as nowhere to put it.** Choosing a building that nothing in the lease would take used to say
     "Choose a hex" over a board with none to choose. Now it shows what to buy, and which deed first if it's further off.
+22. **Big pictures are printed once and kept.** The first person to play it live waited about twenty seconds for a page to
+    turn. A browser paints an SVG again, shape by shape, each time it comes into view, and the island was nine thousand
+    shapes, a thousand of them textured. In tests, Safari's engine took one to three seconds to bring the map back, and
+    Chrome's two and a half. So the same drawings are now set as a list of marks and printed on canvases, a few
+    milliseconds at a time: the island in tiles, and each picture on a page by itself. When a hex changes, only the ground
+    round it is printed again. The map is back in a fifth of a second, or less, in the same tests. The cost is a small
+    renderer of our own. It refuses whatever it doesn't know how to draw, and a test holds every picture up to it.
+23. **Canvases stay in memory.** Browsers like to keep a canvas on the graphics card. Safari's engine, or at least its Linux
+    build, which is what the tests had, loses what's on one when the page it's on is hidden, and that's what turning a
+    page does. It's slower to print on, too. A canvas asked for as one that will be read back (`willReadFrequently`) is a
+    plain picture in memory, and has neither trouble.
+24. **Busy pictures, quiet pages.** The same player's next words were that there was far too much going on. There was: every
+    figure, message and control was on show at once, with patterns and stitched borders round them. The map had up to four
+    messages stacked on it, and each page had a banner, a suggestion and a row of tabs before anything useful. So each screen
+    was given one main thing, and everything else was put behind a line that opens, folded away, or dropped if it was already
+    said. In a new game on a phone, the map went from 49 words to 21, and the pages from 871 between them to 391. The drawings
+    are as detailed as they were, because that's the half the owner asked for more of. The cost is a press more to reach some
+    figures. No rule, figure or control was lost, and the browser tests open what's been folded away.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

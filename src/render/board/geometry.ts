@@ -62,8 +62,8 @@ export function hexFrom(x: number, y: number): number {
   return best;
 }
 
-/** The edge round some hexes, holes included, as one path. */
-export function outline(inside: (at: number) => boolean): string {
+/** The edge round some hexes, holes included: a loop of corners for each. */
+function edges(inside: (at: number) => boolean): P[][] {
   const key = ([x, y]: P): string => `${Math.round(x)},${Math.round(y)}`;
   const from = new Map<string, { to: P; at: P }>();
   // Two loops can touch at a corner, so each corner can be left twice.
@@ -77,7 +77,7 @@ export function outline(inside: (at: number) => boolean): string {
       (from.has(key(a)) ? spare : from).set(key(a), { to: b, at: a });
     });
   }
-  let d = '';
+  const loops: P[][] = [];
   while (from.size > 0) {
     const loop: P[] = [];
     let next: { to: P; at: P } | undefined = [...from.values()][0];
@@ -92,10 +92,13 @@ export function outline(inside: (at: number) => boolean): string {
       }
       next = from.get(key(next.to));
     }
-    d += line(loop);
+    loops.push(loop);
   }
-  return d;
+  return loops;
 }
+
+/** The same, as one line. */
+export const outline = (inside: (at: number) => boolean): string => edges(inside).map(line).join('');
 
 /** Which water is the sea: whatever joins up with the edge of the board. The rest is a mere. */
 export function seaOf(land: readonly Tile[]): boolean[] {

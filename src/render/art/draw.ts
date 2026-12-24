@@ -14,7 +14,9 @@ export function canvas(w: number, h: number): { c: HTMLCanvasElement; g: Ctx } {
   const c = document.createElement('canvas');
   c.width = Math.ceil(w * RES);
   c.height = Math.ceil(h * RES);
-  const g = c.getContext('2d')!;
+  // They're drawn to be read straight back and made into images, so there's no use the graphics card having them, and Safari's engine is
+  // two or three times as quick without it.
+  const g = c.getContext('2d', { willReadFrequently: true })!;
   g.scale(RES, RES);
   g.lineJoin = 'round';
   g.lineCap = 'round';

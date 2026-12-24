@@ -44,7 +44,7 @@ export function Tip({ tip, children, class: name = '', plain = false }: TipProps
   return (
     <span
       ref={ref}
-      class={plain ? name : `tip ${name || 'tip-text'}`}
+      class={plain ? name : `tip ${name}`}
       tabIndex={plain ? undefined : 0}
       onPointerEnter={(e) => e.pointerType === 'mouse' && show(e.currentTarget, draw)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && hideTip(e.currentTarget)}
