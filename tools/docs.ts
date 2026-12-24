@@ -106,7 +106,6 @@ export const TABLES: Record<string, () => string> = {
         ['Wage, a day', B.WAGE.min, B.WAGE.max, B.WAGE.start],
         ['Rent, a settler a day', B.RENT.min, B.RENT.max, B.RENT.start],
         ['Toll on merchants’ sales', percent(B.TOLL.min), percent(B.TOLL.max), percent(B.TOLL.start)],
-        ['Tariff on visiting caravans', percent(B.TARIFF.min), percent(B.TARIFF.max), percent(B.TARIFF.start)],
         ['Provisions, against the market price', 'free', 'full', 'full'],
       ],
     ),
@@ -122,7 +121,7 @@ export const TABLES: Record<string, () => string> = {
       LENDER_LIST.map((l) => [l.name, num(l.upTo), percent(l.rate), `${l.term} seasons`, [rank(l.rank), l.needs ? BUILDINGS[l.needs].name : ''].filter(Boolean).join(', ')]),
     ),
   charters: () =>
-    table(['Charter', 'Settlers', 'Standing', 'Fee', 'Gives'], CHARTERS.map((c) => [c.name, c.settlers || '', c.standing || '', c.fee ? num(c.fee) : '', c.gives.join('. ')])),
+    table(['Charter', 'Settlers', 'Standing', 'Fee', 'People expect', 'Gives'], CHARTERS.map((c) => [c.name, c.settlers || '', c.standing || '', c.fee ? num(c.fee) : '', `${c.wage} a day`, c.gives.join('. ')])),
   events: () =>
     table(
       ['Event', 'Weight', 'When', 'Days', 'Does'],
@@ -136,7 +135,8 @@ export const TABLES: Record<string, () => string> = {
   goals: () => table(['Goal', 'Pays'], GOALS.map((g) => [g.title, g.reward || ''])),
   liberties: () => table(['Liberty', 'With a', 'Does'], LIBERTY_LIST.map((l) => [l.name, rank(l.rank), sentence(l.effects)])),
   officers: () => table(['Who', 'Post', 'Marks a day', 'Does'], OFFICER_LIST.map((o) => [o.name, o.post, o.wage, sentence(o.effects)])),
-  patrons: () => table(['Patron', 'Rival', 'For a friend'], PATRON_LIST.map((p) => [p.name, p.rival ? PATRONS[p.rival].name : 'Nobody', sentence(p.boon)])),
+  patrons: () =>
+    table(['Patron', 'Pays', 'Standing', 'Rival', 'For a friend'], PATRON_LIST.map((p) => [p.name, `×${p.pays}`, `×${p.counts}`, p.rival ? PATRONS[p.rival].name : 'Nobody', sentence(p.boon)])),
   masterpieces: () => table(['Trade', 'What a master of it makes', ''], TRADES.map((t) => [upper(BUILDINGS[t].folk!), BUILDINGS[t].masterpiece!.name, BUILDINGS[t].masterpiece!.text])),
   works: () =>
     table(

@@ -9,10 +9,10 @@ import { Tile } from '../../render/board/Ground';
 import { Works } from '../../render/board/buildings';
 import { Print } from '../../render/Print';
 import { still } from '../../render/still';
-import { afford, allowed, bentOf, entries, fits, forecast, greatWork, listed, lower, num, plural, priceToBuild, priceToImprove, sentence, starter, type Line, type Sim } from '../../sim';
+import { afford, allowed, bentOf, entries, fits, forecast, listed, lower, num, plural, priceToBuild, priceToImprove, sentence, starter, type Line, type Sim } from '../../sim';
 import { Amount, Away, Clears, Cost, Fact, Fold, Press } from '../bits';
 import { Icon } from '../Icon';
-import { a, bundle, tenth } from '../say';
+import { a, bundle, marks as marksOf, tenth } from '../say';
 import { Sum } from '../Tip';
 
 const GROUPS: { id: BuildGroup; name: string; badge?: BadgeName; good?: GoodId }[] = [
@@ -130,7 +130,7 @@ function Particulars({ sim, d }: { sim: Sim; d: BuildingDef }) {
           </Fact>
         )}
         {d.hands > 0 && (
-          <Fact name="Work for" tip="At the usual wage.">
+          <Fact name="Work for" tip={`That’s ${marksOf(d.hands * sim.s.policy.wage)} a day in wages.`}>
             {plural(d.hands, 'settler')}
           </Fact>
         )}
@@ -169,7 +169,7 @@ const Deed = ({ sim, d, open }: { sim: Sim; d: BuildingDef; open: boolean }) => 
     picture={<Plot what={d.id} on={groundFor(d)} level={d.stages ? 3 : 1} />}
     name={d.name}
     under={<Does sim={sim} d={d} />}
-    end={open ? null : d.single && sim.s.buildings.some((b) => b.what === d.id) ? <small>You have one</small> : d.stages && greatWork(sim) ? null : <Cost brief sim={sim} price={priceToBuild(sim, d.id)} />}
+    end={open ? null : d.single && sim.s.buildings.some((b) => b.what === d.id) ? <small>You have one</small> : d.stages && !allowed(sim, d.id).ok ? null : <Cost brief sim={sim} price={priceToBuild(sim, d.id)} />}
   >
     <Particulars sim={sim} d={d} />
   </Fold>

@@ -85,7 +85,10 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 - [x] **P1-3. Trouble is dice.** What a season will bring is drawn on its first night and kept secret until it lands. Guards, a woodpile
       and a full barn are all in the game, and there's never a reason to pick a day for them.
       **Fixed:** you hear of it three days before, or six with a tavern.
-- [ ] **P1-4. Money stops meaning anything.** From year seven it piles up by 12,000 marks a year with nothing to buy.
+- [x] **P1-4. Money stops meaning anything.** From year seven it piles up by 12,000 marks a year with nothing to buy.
+      **Fixed:** wages and dues go up with what the place is worth, a freeholder can put up all three great works, and the valuer takes off for
+      every year you stay. Until it's yours, about a fifth of the place's worth is in the treasury at any time. It still piles up if you
+      stay long after that, and by then the game's telling you to hand over the keys.
 - [x] **P1-5. Winning is the end of the ideas.** The freehold comes in year five or six. "Keep playing" leads nowhere, nothing is
       remembered about a finished game, and the next island plays like the last.
       **Fixed:** hand over the keys and the island's valued, kept in the records, and sends something on to the next one. After the first,
@@ -129,6 +132,9 @@ The game is well made and good to look at. What it lacks is reasons. These come 
       **Fixed:** anything can hold effects, and `src/sim/force.ts` adds up whatever's in force. A test measures every effect in the data.
 - [ ] **P3-3. The balance runs print and don't judge.** There's no greedy player looking for a loop to abuse, no hostile one, and nothing
       fails if smart play stops beating idleness.
+      **Fixed:** `npm run soak` plays 116 games as 22 kinds of people, 11 of whom think they've found a trick and two of whom are out to break
+      it, and fails if any of 22 sentences about the game stops being true. GitHub runs it on every push. The first run said the leases were
+      too alike, the list was nearly as good as thinking, and changing prices twice a day beat everything: see DESIGN.md, "Balance".
 - [x] **P3-4. The list of alerts is worked out four or five times for every redraw,** ten times a second.
       **Fixed:** `game.alerts` works them out once for each redraw.
 

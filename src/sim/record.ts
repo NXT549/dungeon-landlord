@@ -6,7 +6,7 @@ import {
   B, BUILDINGS, BUILDING_LIST, CHARTERS, CLAUSES, HEIRLOOMS, HEIRLOOM_LIST, LEASES, TRAITS, TRAIT_LIST, VALUERS,
   type BuildingId, type ClauseId, type HeirloomId, type LeaseId, type TerrainId, type TraitId,
 } from '../data';
-import { greatWork } from './build';
+import { greatWork, greatWorks } from './build';
 import { OK, count, dayOf, no } from './core';
 import { HEXES } from './hex';
 import { netWorth } from './ledger';
@@ -63,19 +63,20 @@ export function valuation(sim: Sim, lines?: Line[]): number {
   let sum = 0;
   const add = (text: string, n: number): void => {
     const by = Math.round(n);
-    if (by <= 0) return;
+    if (by === 0) return;
     sum += by;
     lines?.push({ text, add: by });
   };
   if (s.won) {
     add(s.won.how === 'charter' ? 'The freehold' : 'A Merchant Prince', VALUE[s.won.how]);
-    add('How soon', (VALUE.years - s.won.day / (B.DAYS * 4)) * VALUE.year);
+    // Counted to the day you go, not the day you won, so nothing's gained by sitting on it.
+    add('How long you’ve had it', (VALUE.years - dayOf(s.tick) / (B.DAYS * 4)) * VALUE.year);
   }
   add('Charters', s.rank * VALUE.rank);
   add('The people', s.settlers.length * VALUE.settler);
   if (s.settlers.length > 0) add('How they feel about it', mood(sim) * VALUE.mood);
   add('What it’s worth', Math.sqrt(Math.max(0, netWorth(sim))) * VALUE.worth);
-  add('Something to look at', (greatWork(sim)?.level ?? 0) * VALUE.stage);
+  add('Something to look at', greatWorks(sim).reduce((n, b) => n + b.level, 0) * VALUE.stage);
   add('What’s on show in the Hall', s.shown.length * VALUE.shown);
   add('Contracts kept', Math.min(VALUE.keptMost, count(sim, 'kept') * VALUE.kept));
   const times = (text: string, mul: number): void => {
@@ -85,7 +86,7 @@ export function valuation(sim: Sim, lines?: Line[]): number {
   };
   times(LEASES[s.lease].name, VALUE.lease[s.lease]);
   for (const id of s.clauses) times(CLAUSES[id].name, 1 + CLAUSES[id].worth);
-  return Math.round(sum);
+  return Math.max(0, Math.round(sum));
 }
 
 /** And what he'd call it. */

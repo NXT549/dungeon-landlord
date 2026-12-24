@@ -215,10 +215,10 @@ describe('having the carts loaded for you', () => {
 });
 
 describe('a visiting caravan', () => {
-  const visited = (tariff = 0.08): Sim => {
+  const visited = (toll = 0.05): Sim => {
     const sim = game();
     built(sim, 'market');
-    ok(sim, { t: 'policy', set: { tariff } });
+    ok(sim, { t: 'policy', set: { toll } });
     sim.s.nextVisit = sim.s.tick;
     until(sim, B.DAWN[0]);
     expect(sim.s.visit).not.toBeNull();
@@ -272,13 +272,16 @@ describe('a visiting caravan', () => {
     expect(why(dispatch(sim, { t: 'buyVisit', good: g, qty: 1 }))).toMatch(/haven’t any/);
   });
 
-  it('pays a tariff on what it trades with your merchants, and a high one puts it off', () => {
-    const [free, low, high] = [visited(0), visited(0.05), visited(0.3)];
-    expect(free.s.ledger.today.tariff).toBeUndefined();
-    expect(low.s.ledger.today.tariff).toBeGreaterThan(0);
-    // At 30% there's hardly a gap in prices wide enough to be worth it.
-    const value = (sim: Sim, t: number): number => (sim.s.ledger.today.tariff ?? 0) / t;
-    expect(value(high, 0.3)).toBeLessThan(value(low, 0.05));
+  it('pays the toll on what it trades with your merchants, and a high one puts it off', () => {
+    const [free, low, high] = [visited(0), visited(0.05), visited(0.25)];
+    expect(free.s.ledger.today.toll).toBeUndefined();
+    expect(low.s.ledger.today.toll).toBeGreaterThan(0);
+    // At 25% there's hardly a gap in prices wide enough to be worth it.
+    const value = (sim: Sim, t: number): number => (sim.s.ledger.today.toll ?? 0) / t;
+    expect(value(high, 0.25)).toBeLessThan(value(low, 0.05));
+    // And they're longer about coming back.
+    for (const sim of [free, high]) days(sim, B.VISIT.days);
+    expect(high.s.nextVisit).toBeGreaterThan(free.s.nextVisit);
   });
 
   it('brings prices closer together', () => {

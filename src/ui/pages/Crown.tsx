@@ -8,13 +8,13 @@ import { Heirloom } from '../../render/art/heirlooms';
 import { CharterPicture } from '../../render/charters';
 import {
   an, buyCost, canGive, canPetition, charterFee, daysLeft, dues, friendly, giftPrice, greatWork, inDays, inFull, inOtherWords, isGreat, letter, listed, lower, netWorth, num,
-  offers, owed, plural, saleValue, seasonNo, sentence, signed, space, stageOf, the, valuation,
+  offers, owed, percent, plural, saleValue, seasonNo, sentence, signed, space, stageOf, the, valuation,
   type Contract, type Line, type Sim,
 } from '../../sim';
 import { Away, Bust, Fact, Fold, Marks, Meter, Part, Press, Seg } from '../bits';
 import { act, handOver } from '../control';
 import { Icon } from '../Icon';
-import { cents, marks, tenth, whole } from '../say';
+import { cents, marks, raise, tenth, whole } from '../say';
 import { Sum, Tip } from '../Tip';
 
 const LAST = CHARTERS.length - 1;
@@ -154,7 +154,7 @@ function Standing({ sim }: { sim: Sim }) {
       <p>
         You have{' '}
         <Tip
-          tip={`Contracts bring ${B.KEPT.min} to ${B.KEPT.max}, and dues paid in full bring ${B.DUES_STANDING} a season. A broken contract costs ${B.BROKEN}, and a loan gone bad costs ${B.DEFAULT_STANDING}.`}
+          tip={`Contracts bring the most, and dues paid in full bring ${B.DUES_STANDING} a season. A broken contract costs ${B.BROKEN}, and a loan gone bad costs ${B.DEFAULT_STANDING}. It’s a court with a lot going on, so they forget ${percent(B.FADE)} of it every season.`}
         >
           {num(Math.floor(standing))} out of 100
         </Tip>
@@ -171,10 +171,16 @@ function Standing({ sim }: { sim: Sim }) {
         Send a gift
       </Press>
       <p class="soft">
-        It’s worth {B.GIFT_STANDING} standing. Each one has to be <Tip tip={`The next would cost ${marks(Math.round((price * B.GIFT_GROWTH) / 5) * 5)}.`}>dearer than the last</Tip>.
+        It’s worth {B.GIFT_STANDING} standing. Each one has to be <Tip tip={`The next would cost ${marks(Math.round((price * B.GIFT_GROWTH) / 5) * 5)}. Leave it for a season, and they’ll have forgotten one.`}>dearer than the last</Tip>.
       </p>
     </Part>
   );
+}
+
+/** What somebody's contracts pay and what they count for at court, against anybody else's. */
+function manner({ pays, counts }: PatronDef): string {
+  const by = (n: number): string => `${percent(Math.abs(n - 1))} ${n > 1 ? 'more' : 'less'}`;
+  return pays === 1 && counts === 1 ? 'Their contracts pay what you’d expect, and bring what you’d expect.' : `Their contracts pay ${by(pays)} than most, and bring ${by(counts)} standing.`;
 }
 
 /** What a patron thinks of you, in a word or two. */
@@ -187,7 +193,7 @@ const Patrons = ({ sim }: { sim: Sim }) => {
   return (
     <Part title="Patrons">
       <p>
-        {friends.length === 0 ? 'Nobody at court would call you a friend yet.' : `${listed(friends.map((p) => p.name))} ${friends.length === 1 ? 'thinks' : 'think'} well of you.`} Keep somebody’s contracts and they’ll do you{' '}
+        {friends.length === 0 ? 'Nobody at court would call you a friend yet.' : `${listed(friends.map((p, i) => (i === 0 ? p.name : lower(p.name))))} ${friends.length === 1 ? 'thinks' : 'think'} well of you.`} Keep somebody’s contracts and they’ll do you{' '}
         <Tip tip={`Favour runs from 0 to ${FAVOUR.most}. A contract kept is worth ${FAVOUR.kept}, and costs you ${FAVOUR.rival} with their rival. Breaking one costs ${FAVOUR.broken}. They forget ${tenth(FAVOUR.fade * 4)} a year, and write more often to people they like. From ${FAVOUR.friend} up, they’re a friend.`}>favours</Tip>.
       </p>
       <ul class="list">
@@ -204,7 +210,7 @@ const Patrons = ({ sim }: { sim: Sim }) => {
               end={<Meter value={n} max={FAVOUR.most} label={`Favour with ${the(p.name)}`} />}
             >
               <p>
-                {friendly(sim, p.id) ? `“${p.thanks}”` : `${tenth(n)} out of ${FAVOUR.most}. From ${FAVOUR.friend}, you’d have a friend.`}
+                {friendly(sim, p.id) ? `“${p.thanks}”` : `${tenth(n)} out of ${FAVOUR.most}. From ${FAVOUR.friend}, you’d have a friend.`} {manner(p)}
                 {p.rival && ` Whatever you do for them, ${the(PATRONS[p.rival].name)} takes personally.`}
               </p>
               <dl class="facts">
@@ -248,6 +254,7 @@ function Next({ sim }: { sim: Sim }) {
   const c = CHARTERS[rank + 1]!;
   const fee = charterFee(sim, rank + 1);
   const can = canPetition(sim);
+  const more = raise(rank + 1);
   return (
     <section class="charter" aria-label={c.name}>
       <CharterPicture rank={rank + 1} />
@@ -271,7 +278,9 @@ function Next({ sim }: { sim: Sim }) {
           {marks(fee)}
         </Need>
       </ul>
-      <p>It brings {listed(c.gives.map((x) => x[0]!.toLowerCase() + x.slice(1)))}.</p>
+      <p>
+        It brings {listed(c.gives.map((x) => x[0]!.toLowerCase() + x.slice(1)))}.{more && ` It’s a better address, so ${more}.`}
+      </p>
       <Press main can={can.ok} sum={<Marks>{num(fee)}</Marks>} go={() => act({ t: 'charter' })}>
         Petition the Crown
       </Press>

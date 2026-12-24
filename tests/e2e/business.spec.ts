@@ -42,12 +42,10 @@ test('trades at the market, and sends a caravan where things are dearer', async 
   await partOf(page, 'Stalls');
   await page.getByRole('button', { name: 'Stalls for the drapers: more' }).click();
   await page.getByRole('button', { name: 'Toll: more' }).click();
-  await page.getByRole('button', { name: 'Tariff: less' }).click();
   const set = await state(page);
   expect(set.orders.cloth).toMatchObject({ sell: true, buy: false });
   expect(set.stalls).toContain('drapers');
   expect(set.policy.toll).toBeCloseTo(before.policy.toll + B.TOLL.step);
-  expect(set.policy.tariff).toBeCloseTo(before.policy.tariff - B.TARIFF.step);
   await shoot(page, 'stalls-1280');
 
   // Then the towns. The steward loads the carts, and they come home with more than they left with.

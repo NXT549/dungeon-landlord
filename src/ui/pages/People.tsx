@@ -4,7 +4,7 @@ import { B, BUILDINGS, CHARTERS, OFFICERS, ON_SHOW, RESOLVES, SEASONS, TRADES, t
 import { OFFICER_ART, settlerArt } from '../../render/art/cast';
 import { Masterpiece } from '../../render/art/masterpieces';
 import {
-  arrivals, atHome, bentOf, canHire, clears, feeOf, freeSeats, grievance, idle, inDays, inWords, listed, lower, mastered, now, num, open, places, plural, seated, seats, sentence, shopPrice, spirits, strides,
+  arrivals, atHome, bentOf, canHire, clears, feeOf, freeSeats, goingWage, grievance, idle, inDays, inWords, listed, lower, mastered, now, num, open, places, plural, seated, seats, sentence, shopPrice, spirits, strides,
   titleOf, upper, vacancies, wanted, yearOf,
   type Building, type Line, type Policy, type Provisions, type Settler, type Sim,
 } from '../../sim';
@@ -134,7 +134,9 @@ function Terms({ sim }: { sim: Sim }) {
   const working = sim.s.settlers.filter((p) => p.job !== null || p.site !== null).length;
   const { MOOD } = B;
   const feel = (n: number): string => (n === 0 ? 'doesn’t change anybody’s mood' : `${n > 0 ? 'adds' : 'takes'} ${tenth(Math.abs(n))} ${n > 0 ? 'to' : 'off'} everybody’s mood`);
-  const paid = Math.max(-MOOD.wageMax, Math.min(MOOD.wageMax, MOOD.wage * (wage - B.WAGE.start)));
+  const expected: Line[] = [];
+  const usual = goingWage(sim, expected);
+  const paid = Math.max(-MOOD.wageMax, Math.min(MOOD.wageMax, MOOD.wage * (wage - usual)));
   const set = (policy: Partial<Policy>): void => void act({ t: 'policy', set: policy });
   const list = complaints(sim);
   const lines: Line[] = [];
@@ -142,7 +144,19 @@ function Terms({ sim }: { sim: Sim }) {
   return (
     <>
       <ul class="list terms">
-        <Term name="Wages" note={`${num(Math.round(wage * working))} a day in all`} tip={`For everybody who works that day. ${tenth(wage)} a day ${feel(paid)}, and better wages bring more settlers.`}>
+        <Term
+          name="Wages"
+          note={wage < usual ? `They expect ${tenth(usual)}` : `${num(Math.round(wage * working))} a day in all`}
+          tip={() => (
+            <>
+              <Sum title="What people expect here" lines={expected} places={1} total={`${tenth(usual)} a day`} />
+              <p>
+                {wage === usual ? 'It’s what you pay, to everybody who works that day.' : `You pay ${tenth(wage)}, to everybody who works that day. It ${feel(paid)}.`}
+                {wage < usual && ' Now and then somebody leaves for a better offer, and it’s usually somebody good.'}
+              </p>
+            </>
+          )}
+        >
           <Stepper label="Wages" value={wage} min={B.WAGE.min} max={B.WAGE.max} step={B.WAGE.step} show={`${tenth(wage)} a day`} set={(n) => set({ wage: n })} />
         </Term>
         <Term name="Rent" note={`${num(Math.round(rent * length))} a day in all`} tip={`From everybody with a home, every evening. ${tenth(rent)} a day ${feel(-MOOD.rent * (rent - B.RENT.start))}.`}>

@@ -117,7 +117,7 @@ export function suggest(sim: Sim, yard: Building, town: TownId, purse: number, k
     (g, n) => saleValue(sim, town, g, n) * share - saleValue(sim, 'home', g, n),
   );
   // They can only spend what they take, and it's as well to allow for a bad day.
-  let money = (purse + entries(load).reduce((n, [g, qty]) => n + saleValue(sim, town, g, qty) * share, 0)) * 0.9;
+  let money = (purse + entries(load).reduce((n, [g, qty]) => n + saleValue(sim, town, g, qty) * share, 0)) * B.CAREFUL;
   const buy = fill(
     (g) => (load[g] ? 0 : Math.min(space(sim, g), canGive(sim, town, g))),
     (g, n) => saleValue(sim, 'home', g, n) - buyCost(sim, town, g, n),
@@ -264,10 +264,10 @@ function comeHome(sim: Sim, c: Caravan): void {
 // Theirs
 // ---------------------------------------------------------------------------------------------
 
-/** Days until the next one, give or take. Tariffs put people off. */
+/** Days until the next one, give or take. Tolls put people off. */
 function nextIn(sim: Sim): number {
-  const { VISIT, TARIFF } = B;
-  const wait = between(sim.s, 'road', VISIT.min, VISIT.max) * (1 + TARIFF.bite * sim.s.policy.tariff);
+  const { VISIT, TOLL } = B;
+  const wait = between(sim.s, 'road', VISIT.min, VISIT.max) * (1 + TOLL.bite * sim.s.policy.toll);
   return hours((wait * (now(sim) === 3 ? VISIT.winter : 1)) / times(sim, 'visits'));
 }
 
@@ -282,51 +282,52 @@ export function visitors(sim: Sim): void {
   if (!s.visit && s.tick >= s.nextVisit) {
     const towns = TOWN_IDS.filter((t) => !shut(sim, t));
     if (hasSquare(sim) && !going(sim, 'quarantine') && towns.length) call(sim, pick(s, 'road', towns));
-    else s.nextVisit = s.tick + hours(2);
+    else s.nextVisit = s.tick + hours(B.VISIT.again);
   }
   if (s.visit) barter(sim, s.visit);
 }
 
 function call(sim: Sim, town: TownId): void {
   const { s } = sim;
-  const carts = B.VISIT.loads + s.settlers.length;
-  // What's cheap at home is what they bring: the cheapest four, a quarter of the carts each.
+  const { loads, sorts, cheap, brings } = B.VISIT;
+  const carts = loads + s.settlers.length;
+  // What's cheapest at home is what they bring, and each sort has its own carts.
   const wares = Object.fromEntries(
     GOOD_LIST.map((g) => ({ g, bias: TOWNS[town].bias[g.id] ?? 1 }))
-      .filter((x) => x.bias < 0.95)
+      .filter((x) => x.bias < cheap)
       .sort((a, b) => a.bias - b.bias)
-      .slice(0, 4)
-      .map(({ g }) => [g.id, Math.floor(Math.min(carts / 4 / g.loads, canGive(sim, town, g.id) / 2))]),
+      .slice(0, sorts)
+      .map(({ g }) => [g.id, Math.floor(Math.min(carts / sorts / g.loads, canGive(sim, town, g.id) * brings))]),
   );
   s.visit = { town, until: s.tick + hours(B.VISIT.days), wares: tidy(wares), room: carts };
   tally(sim, 'visits');
   sim.out.push({ t: 'visitor', town });
 }
 
-/** They trade with your merchants wherever the gap in prices beats your tariff and the carriage. */
+/** They trade with your merchants wherever the gap in prices beats your toll and the carriage. */
 function barter(sim: Sim, v: Visit): void {
-  const { tariff } = sim.s.policy;
-  const { carriage, days } = B.VISIT;
+  const { toll } = sim.s.policy;
+  const { carriage, days, keen, takes } = B.VISIT;
   let value = 0;
   for (const [g, n] of entries(v.wares)) {
     const [here, there] = [priceOf(sim, 'home', g), priceOf(sim, v.town, g)];
-    if (here * (1 - tariff) <= there * (1 + carriage)) continue;
+    if (here * (1 - toll) <= there * (1 + carriage)) continue;
     const qty = Math.min(n, Math.ceil(n / days), canGive(sim, v.town, g));
     carry(sim, v.town, g, qty);
     bring(sim, 'home', g, qty);
     v.wares[g] = n - qty;
     value += qty * here;
   }
-  const wanted = GOOD_LIST.filter((g) => priceOf(sim, v.town, g.id) * (1 - carriage) > priceOf(sim, 'home', g.id) * (1 + tariff));
-  const each = Math.min(v.room, (v.room / days) * 1.5) / Math.max(1, wanted.length);
+  const wanted = GOOD_LIST.filter((g) => priceOf(sim, v.town, g.id) * (1 - carriage) > priceOf(sim, 'home', g.id) * (1 + toll));
+  const each = Math.min(v.room, (v.room / days) * keen) / Math.max(1, wanted.length);
   for (const g of wanted) {
-    const qty = Math.min(each / g.loads, canGive(sim, 'home', g.id) / 4);
+    const qty = Math.min(each / g.loads, canGive(sim, 'home', g.id) * takes);
     value += qty * priceOf(sim, 'home', g.id);
     carry(sim, 'home', g.id, qty);
     bring(sim, v.town, g.id, qty);
     v.room -= qty * g.loads;
   }
-  pay(sim, 'tariff', value * tariff);
+  pay(sim, 'toll', value * toll);
 }
 
 /** What the visitors would pay you: their price at home, less the carriage. */

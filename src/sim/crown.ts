@@ -1,10 +1,11 @@
 /** The Crown: contracts, dues, charters and favour. */
-import { B, CHARTERS, GOODS, LEASES, LIBERTIES, LIBERTY_LIST, PATRON_LIST, PATRONS, type GoodId, type LibertyId, type PatronId } from '../data';
+import { B, CHARTERS, FIRST_ASKED, GOODS, LEASES, LIBERTIES, LIBERTY_LIST, PATRON_LIST, PATRONS, type LibertyId, type PatronId } from '../data';
 import { greatWork, stageOf } from './build';
 import { OK, afford, at, clamp, dayOf, hours, no, pay, refresh, take, tally } from './core';
 import { times } from './force';
-import { lower, num, plural } from './format';
+import { lower, num, percent, plural } from './format';
 import { advertise } from './household';
+import { netWorth } from './ledger';
 import { between, pick, rnd } from './rng';
 import type { Contract, Line, Result, Sim } from './types';
 
@@ -21,9 +22,11 @@ export function court(sim: Sim, id: PatronId, by: number): void {
   if (friendly(sim, id) !== was) sim.out.push({ t: 'friend', patron: id, on: !was });
 }
 
-/** The end of a season: they've other people to think about. */
+/** The end of a season: they've other people to think about, and the last thing you sent them has been put in a cupboard. */
 export function forget(sim: Sim): void {
   for (const { id } of PATRON_LIST) court(sim, id, -B.FAVOUR.fade);
+  standing(sim, -sim.s.standing * B.FADE);
+  sim.s.gifts = Math.max(0, sim.s.gifts - 1);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -33,30 +36,25 @@ export function forget(sim: Sim): void {
 export const offers = (sim: Sim): Contract[] => sim.s.contracts.filter((c) => !c.signed);
 export const signed = (sim: Sim): Contract[] => sim.s.contracts.filter((c) => c.signed);
 
-/** What a colony of each rank can make for itself. Nobody asks a village for anvils. */
-const FROM: Record<GoodId, number> = {
-  timber: 0, firewood: 0, stone: 0, grain: 0, flour: 0, bread: 0, fish: 0, ale: 1, wool: 1, cloth: 1, ore: 2, tools: 2,
-};
-
 /** Draws up an offer: something worth having, to somebody who can't be bothered to shop around. */
 export function write(sim: Sim, first = false): Contract {
   const { s } = sim;
   const { OFFER, REWARD, DEADLINE, KEPT } = B;
-  const asks = PATRON_LIST.map((p) => ({ p, goods: p.wants.filter((g) => FROM[g] <= s.rank) })).filter((x) => x.goods.length);
+  const asks = PATRON_LIST.map((p) => ({ p, goods: p.wants.filter((g) => (GOODS[g].asked ?? 0) <= s.rank) })).filter((x) => x.goods.length);
   // They write to people they like.
   const odds = asks.map((x) => 1 + s.favour[x.p.id] * B.FAVOUR.letters);
   let roll = rnd(s, 'offers') * odds.reduce((a, b) => a + b, 0);
   const { p, goods } = asks[odds.findIndex((w) => (roll -= w) < 0)] ?? asks[0]!;
-  // The first is always something a colony that has just started can lay hands on.
-  const easy = goods.filter((g) => g === 'timber' || g === 'fish' || g === 'firewood');
+  const easy = goods.filter((g) => FIRST_ASKED.includes(g));
   const good = pick(s, 'offers', first && easy.length ? easy : goods);
   const size = (OFFER.base + OFFER.each * s.settlers.length) * (s.rank >= 3 ? OFFER.borough : 1);
   const value = size * (first ? OFFER.low : OFFER.low + rnd(s, 'offers') * (OFFER.high - OFFER.low));
   const qty = Math.max(5, Math.round(value / GOODS[good].price / 5) * 5);
-  const reward = Math.round((qty * GOODS[good].price * (REWARD.low + rnd(s, 'offers') * (REWARD.high - REWARD.low)) * times(sim, 'rewards')) / 5) * 5;
+  const reward = Math.round((qty * GOODS[good].price * (REWARD.low + rnd(s, 'offers') * (REWARD.high - REWARD.low)) * p.pays * times(sim, 'rewards')) / 5) * 5;
+  const kept = clamp(KEPT.min + reward / REWARD.standing, KEPT.min, KEPT.max) * p.counts * times(sim, 'standing');
   return {
     id: s.next++, patron: p.id, letter: between(s, 'offers', 0, p.letters.length - 1), good, qty, done: 0, reward,
-    penalty: Math.round(reward * B.PENALTY), standing: Math.round(clamp(KEPT.min + reward / REWARD.standing, KEPT.min, KEPT.max) * times(sim, 'standing')),
+    penalty: Math.round(reward * B.PENALTY), standing: Math.round(kept),
     days: between(s, 'offers', DEADLINE.min, DEADLINE.max), until: s.tick + hours(OFFER.open), signed: false,
   };
 }
@@ -132,8 +130,10 @@ export function deliver(sim: Sim, id: number, n: number): Result {
 /** What the Crown wants at the end of the season. */
 export function dues(sim: Sim, lines?: Line[]): number {
   const { rank, lease } = sim.s;
-  const base = B.DUES * sim.plan.parcels;
-  lines?.push({ text: `${sim.plan.parcels} hexes at ${B.DUES}`, base });
+  const ground = B.DUES * sim.plan.parcels;
+  const share = B.DUES_WORTH * Math.max(0, netWorth(sim));
+  lines?.push({ text: `${sim.plan.parcels} hexes at ${B.DUES}`, base: ground }, { text: `${percent(B.DUES_WORTH)} of what the place is worth`, add: share });
+  const base = ground + share;
   const more = 1 + B.DUES_RANK * rank;
   if (rank > 0) lines?.push({ text: CHARTERS[rank]!.name, mul: more });
   if (LEASES[lease].dues !== 1) lines?.push({ text: LEASES[lease].name, mul: LEASES[lease].dues });

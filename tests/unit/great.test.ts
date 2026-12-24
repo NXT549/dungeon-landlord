@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BUILDINGS, CHARTERS, GOALS, GREAT, type BuildingId, type GoodId } from '../../src/data';
 import {
-  allowed, canImprove, canPetition, entries, fits, goals, greatWork, isGreat, jobOf, met, plus, priceToBuild, priceToImprove, raise, refresh, seats, spentOn, stageOf, step, times, upkeepOf,
+  allowed, canImprove, canPetition, entries, fits, goals, greatWork, greatWorks, isGreat, jobOf, met, plus, priceToBuild, priceToImprove, raise, refresh, seats, spentOn, stageOf, step, times, upkeepOf,
   type Sim,
 } from '../../src/sim';
 import { built, game, ok, why } from './helpers';
@@ -85,13 +85,21 @@ describe.each(GREAT)('the %s', (what) => {
 });
 
 describe('a great work', () => {
-  it('is one to an island, whichever it is', () => {
+  it('is one to an island, whichever it is, for as long as it’s the King’s', () => {
     const sim = borough();
     ok(sim, { t: 'place', what: 'minster', at: spot(sim, 'minster') });
     for (const what of GREAT) expect(why(allowed(sim, what))).toMatch(/One great work is as many|already have a minster/);
     // Unless you think better of it.
     ok(sim, { t: 'demolish', id: greatWork(sim)!.id });
     expect(allowed(sim, 'lighthouse').ok).toBe(true);
+    ok(sim, { t: 'place', what: 'lighthouse', at: spot(sim, 'lighthouse') });
+    expect(allowed(sim, 'minster').ok).toBe(false);
+    // A freeholder can have the set, though only one of each.
+    sim.s.rank = 4;
+    expect(GREAT.filter((what) => allowed(sim, what).ok)).toEqual(GREAT.filter((what) => what !== 'lighthouse'));
+    ok(sim, { t: 'place', what: 'minster', at: spot(sim, 'minster') });
+    expect(greatWorks(sim).map((b) => b.what)).toEqual(['lighthouse', 'minster']);
+    ok(sim, { t: 'demolish', id: greatWork(sim)!.id });
     sim.s.rank = 2;
     expect(why(allowed(sim, 'lighthouse'))).toMatch(/takes a borough charter/);
   });

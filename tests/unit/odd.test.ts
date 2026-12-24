@@ -42,7 +42,6 @@ const asks: Record<string, [fine: number, ask: (n: number) => Action]> = {
   'a wage': [5, (wage) => ({ t: 'policy', set: { wage } })],
   'a rent': [1, (rent) => ({ t: 'policy', set: { rent } })],
   'a toll': [0.1, (toll) => ({ t: 'policy', set: { toll } })],
-  'a tariff': [0.1, (tariff) => ({ t: 'policy', set: { tariff } })],
   'a stall': [1, (n) => ({ t: 'stall', n, guild: 'smiths' })],
   'a load': [10, (bread) => trip({ load: { bread } })],
   'a shopping list': [5, (ale) => trip({ buy: { ale } })],

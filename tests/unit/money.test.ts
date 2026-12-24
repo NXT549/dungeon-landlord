@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { B, BUILDINGS, GOOD_IDS, LENDERS, type BuildingId, type Stat } from '../../src/data';
 import {
-  HEADING_IDS, canBorrow, clears, closeDay, collect, creditLimit, debt, dispatch, grown, hours, interest, lately, netWorth, offer, output, pay, priceOf,
+  HEADING_IDS, canBorrow, canTake, clears, closeDay, collect, creditLimit, debt, dispatch, grown, hours, interest, lately, netWorth, offer, output, pay, priceOf, saleValue,
   profit, shareOut, step, total, upkeepOf, type Book, type Line, type Sim,
 } from '../../src/sim';
 import { built, days, game, ok, stock, why } from './helpers';
@@ -60,8 +60,14 @@ describe('the books', () => {
     const lines: Parameters<typeof netWorth>[1] = [];
     const n = netWorth(sim, lines);
     expect(lines.reduce((m, l) => m + (l.add ?? 0), 0)).toBeCloseTo(n);
-    stock(sim, { cloth: sim.s.stock.cloth + 10 });
-    expect(netWorth(sim) - n).toBeCloseTo(10 * priceOf(sim, 'home', 'cloth'));
+    const was = sim.s.stock.cloth;
+    stock(sim, { cloth: was + 10 });
+    const fetches = (q: number): number => saleValue(sim, 'home', 'cloth', Math.min(q, canTake(sim, 'home', 'cloth')));
+    expect(netWorth(sim) - n).toBeCloseTo(fetches(was + 10) - fetches(was));
+    // A mountain of it is only worth what the merchants would give for a mountain.
+    stock(sim, { cloth: 1e5 });
+    expect(netWorth(sim) - n).toBeLessThan(1000 * priceOf(sim, 'home', 'cloth'));
+    stock(sim, { cloth: was + 10 });
     const richer = netWorth(sim);
     // Borrowing doesn't make you rich.
     ok(sim, { t: 'borrow', lender: 'abbey', amount: 300 });

@@ -4,7 +4,7 @@ import { memento } from '../../src/app/showpiece';
 import { B, BUILDINGS, CLAUSES, GOALS, HEIRLOOMS, HEIRLOOM_LIST, LEASES, TRAIT_LIST, type HeirloomId } from '../../src/data';
 import { viewOf } from '../../src/render/board/Land';
 import {
-  create, deedOf, dispatch, goals, hint, inFull, inOtherWords, keep, mapOf, noRecords, readRecords, record, seasoned, strike, times, traitOf, valuation, win,
+  create, deedOf, dispatch, goals, hint, inFull, inOtherWords, keep, mapOf, noRecords, readRecords, record, refresh, seasoned, strike, times, traitOf, valuation, win,
   writeRecords, type Deed, type Line, type Sim,
 } from '../../src/sim';
 import { built, days, game, ok, why } from './helpers';
@@ -112,13 +112,40 @@ describe('handing over', () => {
     sim.s.clauses = ['winter', 'share'];
     const value = valuation(sim, lines);
     expect(value).toBe(Math.round(lines.reduce((n, l) => (n + (l.add ?? 0)) * (l.mul ?? 1), 0)));
-    expect(lines.map((l) => l.text)).toEqual(expect.arrayContaining(['The freehold', 'How soon', 'What’s on show in the Hall', 'Hard lease', 'The long winter']));
+    expect(lines.map((l) => l.text)).toEqual(expect.arrayContaining(['The freehold', 'How long you’ve had it', 'What’s on show in the Hall', 'Hard lease', 'The long winter']));
     sim.s.lease = 'fair';
     sim.s.clauses = [];
     const plain = valuation(sim);
     expect(value / plain).toBeCloseTo(1.3 * (1 + CLAUSES.winter.worth) * (1 + CLAUSES.share.worth), 1);
     sim.s.won = null;
     expect(valuation(sim)).toBeLessThan(plain - B.VALUE.charter);
+  });
+
+  it('goes down a little for every year you hang on, whatever the island does meanwhile', () => {
+    const sim = owned();
+    const YEAR = 4 * B.DAYS * B.HOURS;
+    const at = (years: number): number => {
+      sim.s.tick = years * YEAR;
+      return valuation(sim);
+    };
+    expect(at(5) - at(7)).toBe(2 * B.VALUE.year);
+    // It doesn't stop when the welcome runs out, either.
+    const lines: Line[] = [];
+    expect(at(B.VALUE.years) - at(B.VALUE.years + 3)).toBe(3 * B.VALUE.year);
+    valuation(sim, lines);
+    expect(lines.find((l) => l.text === 'How long you’ve had it')?.add).toBe(-3 * B.VALUE.year);
+  });
+
+  it('counts every stage of every great work', () => {
+    const sim = owned();
+    sim.s.rank = 4;
+    const was = valuation(sim);
+    const work = built(sim, 'lighthouse');
+    work.level = 3;
+    refresh(sim);
+    const lines: Line[] = [];
+    expect(valuation(sim, lines)).toBeGreaterThanOrEqual(was + 3 * B.VALUE.stage);
+    expect(lines.find((l) => l.text === 'Something to look at')?.add).toBe(sim.s.buildings.filter((b) => BUILDINGS[b.what].stages).reduce((n, b) => n + b.level, 0) * B.VALUE.stage);
   });
 
   it('never comes to less than nothing', () => {

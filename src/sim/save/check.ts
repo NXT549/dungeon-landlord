@@ -77,7 +77,7 @@ const game: { [K in keyof Required<GameState>]: Test } = {
   stock: keyed(GOOD_IDS, more),
   wear: more,
   orders: (x) => isObject(x) && Object.entries(x).every(([g, o]) => g in GOODS && shape({ keep: more, sell: flag, buy: flag })(o)),
-  policy: shape({ wage: more, rent: more, toll: upTo(1), tariff: upTo(1), provisions: among(B.PROVISIONS) }),
+  policy: shape({ wage: more, rent: more, toll: upTo(1), provisions: among(B.PROVISIONS) }),
   stalls: list(maybe(among(GUILDS))),
   markets: keyed(markets, keyed(GOOD_IDS, shape({ s: more, f: (x) => more(x) && x !== 0, d: num }))),
   prices: keyed(markets, keyed(GOOD_IDS, list(more))),

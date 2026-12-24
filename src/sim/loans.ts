@@ -23,7 +23,7 @@ export const grown = (sim: Sim, rate: number, owed: number, days: number): numbe
 /** The most this lender would give you today. */
 export function offer(sim: Sim, id: LenderId): number {
   const room = Math.min(LENDERS[id].upTo, creditLimit(sim) - debt(sim));
-  return Math.max(0, Math.floor(room / 10) * 10);
+  return Math.max(0, Math.floor(room / B.LOAN) * B.LOAN);
 }
 
 export function canBorrow(sim: Sim, id: LenderId, amount: number): Result {
@@ -33,7 +33,7 @@ export function canBorrow(sim: Sim, id: LenderId, amount: number): Result {
   if (lender.rank > s.rank) return no(`${lender.name} only lend to places with a ${lower(CHARTERS[lender.rank]!.name)}.`);
   if (lender.needs && !manned(sim, lender.needs)) return no(`${lender.name} want to see a ${lower(BUILDINGS[lender.needs].name)} with somebody in it.`);
   if (s.loans.some((l) => l.lender === id)) return no(`You still owe ${the(lender.name)} for the last one.`);
-  if (!(amount >= 10)) return no('It isn’t worth the parchment.');
+  if (!(amount >= B.LOAN)) return no('It isn’t worth the parchment.');
   if (amount > lender.upTo) return no(`${lender.name} go up to ${num(lender.upTo)} marks.`);
   if (debt(sim) + amount > creditLimit(sim)) return no('That’s more than half of what the colony is worth.');
   return OK;

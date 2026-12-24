@@ -118,7 +118,6 @@ export interface Policy {
   wage: number;
   rent: number;
   toll: number;
-  tariff: number;
   provisions: Provisions;
 }
 
@@ -232,7 +231,7 @@ export interface Seat {
 
 /** Where money comes from and goes to. Everything that touches the treasury is filed under one of these. */
 export type Heading =
-  | 'shop' | 'market' | 'caravans' | 'contracts' | 'rent' | 'toll' | 'tariff' | 'stalls' | 'rewards'
+  | 'shop' | 'market' | 'caravans' | 'contracts' | 'rent' | 'toll' | 'stalls' | 'rewards'
   | 'wages' | 'hall' | 'upkeep' | 'goods' | 'haulage' | 'interest' | 'dues' | 'losses'
   | 'building' | 'land' | 'charters' | 'callers' | 'loans'
   /** Interest is added to a loan, not taken from the treasury. This puts it back, so the books balance. */

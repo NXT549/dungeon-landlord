@@ -36,8 +36,8 @@ export type Migrations = Record<number, (s: Json) => void>;
 const MIGRATIONS: Migrations = {
   // Questions came with the news and there was one at a time. Now people bring them, and there may be a few at the door.
   1: (s) => {
-    const { seed, tick, rng, question, coming, goal, settlers } = s as {
-      seed: number; tick: number; rng: Json; question?: Json; coming?: Json; goal: number; settlers: Json[];
+    const { seed, tick, rng, question, coming, goal, settlers, policy, ledger } = s as {
+      seed: number; tick: number; rng: Json; question?: Json; coming?: Json; goal: number; settlers: Json[]; policy: Json; ledger: Json & { past: { book: Json }[] };
     };
     s.rng = { ...seedStreams(seed), ...rng };
     s.callers = isObject(question) ? [question] : [];
@@ -55,6 +55,12 @@ const MIGRATIONS: Migrations = {
     const was = GOALS_V1[goal] ?? 'shown';
     s.goal = GOALS.findIndex((g) => g.id === (was === 'freehold' ? 'great' : was));
     s.goalSince = Math.floor(tick / B.HOURS);
+    // Caravans paid a tariff of their own. Now they pay the toll, like everybody else.
+    delete policy.tariff;
+    for (const book of [ledger.today, ledger.yesterday, ledger.season, ...ledger.past.map((p) => p.book)] as Record<string, number>[]) {
+      if (book.tariff) book.toll = (book.toll ?? 0) + book.tariff;
+      delete book.tariff;
+    }
     // An island that nobody said anything about isn't going to be known for something all of a sudden.
     s.trait = null;
   },

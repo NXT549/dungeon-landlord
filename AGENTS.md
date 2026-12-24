@@ -49,7 +49,7 @@ To follow one feature through the code, take buying land: `DEED` in `src/data/ba
 - **`src/sim` is pure.** No DOM, `Date` or `Math.random`. The same seed and the same moves must give the same game.
 - **Content is data.** Most new things belong in `src/data`, with a drawing to match.
 - **Small numbers have long arms.** Every price, wage and pace feeds the next, so a change that looks harmless can starve
-  a colony in its second winter. Play whole games with `npm run sim` before and after.
+  a colony in its second winter. Play whole games with `npm run soak` before and after.
 - **The steward's list is played by a test** that does nothing else. If your change makes its advice wrong, that test loses.
 - **The art is meant to be rich, and the interface plain.** New drawings should be as detailed as their neighbours. New controls
   and figures shouldn't be on show unless the screen is about them (DESIGN.md, decision 24). Look at both full size, on desktop
@@ -62,8 +62,8 @@ To follow one feature through the code, take buying land: `DEED` in `src/data/ba
 1. Run `npm run typecheck`, `npm run lint` and `npm test`.
 2. If you touched the interface, run `npm run test:e2e` and look at the screenshots in
    `test-results/screens/`. Off Windows, set `PW_CHANNEL` (see CLAUDE.md, under "Testing").
-3. If you touched balance, run `npm run sim -- 12 9 fair`, and the other leases and players, and compare them with
-   "Balance" in DESIGN.md.
+3. If you touched rules or balance, run `npm run soak`. It takes a minute, and it's the only thing that notices when a change to the
+   price of bread makes the hard lease easy.
 4. Update the documents your change makes untrue:
 
 | You changed | Update |

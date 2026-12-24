@@ -4,7 +4,7 @@ import { entries } from './core';
 import { spentOn, upkeepOf } from './build';
 import { times } from './force';
 import { percent, plural } from './format';
-import { priceOf } from './market';
+import { canTake, priceOf, saleValue } from './market';
 import { mood } from './people';
 import type { Book, Building, Flow, Heading, Line, Sim } from './types';
 import { atWork, forecast, output, recipeOf, starter } from './work';
@@ -16,8 +16,7 @@ export const HEADINGS: Record<Heading, { name: string; kind: 'in' | 'out' | 'inv
   caravans: { name: 'Caravans', kind: 'in', text: 'What caravans brought home, less the money they set out with.' },
   contracts: { name: 'Contracts', kind: 'in', text: 'Rewards for contracts kept.' },
   rent: { name: 'Rent', kind: 'in', text: 'From everybody with a home.' },
-  toll: { name: 'Market toll', kind: 'in', text: 'Your share of what the merchants sell.' },
-  tariff: { name: 'Tariffs', kind: 'in', text: 'Your share of what visiting caravans trade.' },
+  toll: { name: 'Market toll', kind: 'in', text: 'Your share of whatever the merchants sell, to your people or to anybody’s caravan.' },
   stalls: { name: 'Stalls', kind: 'in', text: 'Rent from the guilds.' },
   rewards: { name: 'Your steward', kind: 'in', text: 'Small payments for doing as you were told, or as you said you would.' },
   wages: { name: 'Wages', kind: 'out', text: 'For everybody who worked that day.' },
@@ -82,7 +81,8 @@ export function netWorth(sim: Sim, lines?: Line[]): number {
   };
   const worth = (g: GoodId, n: number): number => n * priceOf(sim, 'home', g);
   add(s.coin < 0 ? 'The overdraft' : 'Treasury', s.coin);
-  add('Goods in the stores, at today’s prices', GOOD_LIST.reduce((n, g) => n + worth(g.id, s.stock[g.id]), 0));
+  // A mountain of anything isn't worth its price, because nobody could sell it at that.
+  add('Goods in the stores, for what they’d fetch today', GOOD_LIST.reduce((n, { id }) => n + saleValue(sim, 'home', id, Math.min(s.stock[id], canTake(sim, 'home', id))), 0));
   add('Caravans, and what’s on them', s.caravans.reduce((n, c) => n + c.coin + entries(c.load).reduce((m, [g, q]) => m + worth(g, q), 0), 0));
   add(`Buildings, at ${percent(B.BUILDING_WORTH)} of cost`, s.buildings.reduce((n, b) => n + spentOn(b), 0) * B.BUILDING_WORTH);
   const deeds = s.land.reduce((n, tile) => n + (tile.own ? B.DEED * TERRAINS[tile.t].deed : 0), 0);

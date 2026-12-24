@@ -259,6 +259,12 @@ describe('alerts', () => {
 
   it('say when people are going hungry beside a full store, and which way to put it right', () => {
     const sim = game();
+    sim.s.policy.wage = B.WAGE.start - 0.5;
+    expect(alerts(sim).find((a) => a.id === 'wages')).toMatchObject({ how: 1, page: 'people', text: 'People expect 5 marks a day in a place like this. You pay 4.5, and they’re getting better offers.' });
+    sim.s.policy.wage = B.WAGE.min;
+    expect(alerts(sim).find((a) => a.id === 'wages')).toMatchObject({ how: 1 });
+    sim.s.policy.wage = B.WAGE.start;
+    expect(said(sim, 'wages')).toBe('');
     expect(alerts(sim).find((a) => a.id === 'idle')).toMatchObject({ how: 1, page: 'build', text: '6 settlers have nothing to do. Another workplace would fix that.' });
     for (const p of sim.s.settlers) Object.assign(p, { coin: 0, slate: B.SLATE, supper: null, since: -1 });
     // Two of them have jobs, so it's the prices. The other six need work.

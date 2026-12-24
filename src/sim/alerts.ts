@@ -6,7 +6,7 @@ import { canPetition, daysLeft, inDays, owed, signed } from './crown';
 import { lower, num, plural } from './format';
 import { freeBeds, homeless } from './homes';
 import { lately } from './ledger';
-import { fuelNeed, portion, unfed } from './people';
+import { fuelNeed, goingWage, portion, unfed } from './people';
 import type { Sim } from './types';
 import { jobless, snag, vacancies, wanted } from './work';
 
@@ -97,13 +97,17 @@ export function alerts(sim: Sim): Alert[] {
     if (seen.has(id)) continue;
     const name = lower(BUILDINGS[b.what].name);
     if (k.k === 'hurt' && b.todo === 0) add(2, id, `The ${name} is shut until it’s mended.`, 'build', b.id);
-    else if (k.k === 'without') add(2, id, `The ${name} is out of ${lower(GOODS[k.good].name)}.`, 'trade', b.id);
+    // A mill is quicker than a farm, so on any day something's waiting for something. It's trouble when supper is.
+    else if (k.k === 'without') add(1, id, `The ${name} is out of ${lower(GOODS[k.good].name)}.`, 'trade', b.id);
     else if (k.k === 'full') add(1, id, `No room for more ${lower(GOODS[k.good].name)}, so the ${name} has stopped.`, 'trade', b.id);
     else if (k.k === 'nobody' && wanted(b) > 0) add(1, id, `Nobody to work at the ${name}.`, 'people', b.id);
     else continue;
     seen.add(id);
   }
 
+  // Some people do it on purpose, so it never gets in front of anything.
+  const usual = goingWage(sim);
+  if (s.policy.wage < usual && s.settlers.length > 0) add(1, 'wages', `People expect ${usual} marks a day in a place like this. You pay ${s.policy.wage}, and they’re getting better offers.`, 'people');
   if (s.stock.tools < 1) add(1, 'tools', 'There are no tools in the store, so everyone’s slower.', 'trade');
   if (spare.length > 0 && broke === 0 && jobs === 0) add(1, 'idle', `${plural(spare.length, 'settler has', 'settlers have')} nothing to do. Another workplace would fix that.`, 'build');
   // There's no sense in making up beds for people there's no work for.

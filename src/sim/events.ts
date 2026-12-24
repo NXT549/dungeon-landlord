@@ -16,7 +16,7 @@ export function draw(sim: Sim): void {
   const fits = EVENT_LIST.filter((e) => e.weight > 0 && e.year <= yearOf(s.tick) && e.seasons.includes(now(sim)) && !going(sim, e.id));
   let roll = rnd(s, 'events') * fits.reduce((n, e) => n + e.weight, 0);
   const got = fits.find((e) => (roll -= e.weight) < 0) ?? fits[0];
-  if (got) s.coming = { id: got.id, at: at(s.tick, between(s, 'events', B.COMES.first, B.COMES.last), 9), told: false };
+  if (got) s.coming = { id: got.id, at: at(s.tick, between(s, 'events', B.COMES.first, B.COMES.last), B.COMES.hour), told: false };
 }
 
 /** Days before something happens that you hear about it. It takes somebody who listens. */

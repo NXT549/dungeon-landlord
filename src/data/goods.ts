@@ -40,27 +40,27 @@ export const GOODS: Record<GoodId, GoodDef> = {
     text: 'Supper, with bones in. Harder to find once the mere freezes.',
   },
   ale: {
-    id: 'ale', name: 'Ale', price: 2.8, flow: 4.3, elasticity: 0.65, loads: 1, guild: 'victuallers',
+    id: 'ale', name: 'Ale', price: 2.8, flow: 4.3, elasticity: 0.65, loads: 1, asked: 1, guild: 'victuallers',
     demand: [1, 1.35, 1.1, 0.85], supply: [0.9, 1, 1.15, 0.95],
     text: 'Sold by the tavern to anybody who lives near enough to walk home.',
   },
   wool: {
-    id: 'wool', name: 'Wool', price: 5, flow: 2.4, elasticity: 0.6, loads: 1, guild: 'drapers',
+    id: 'wool', name: 'Wool', price: 5, flow: 2.4, elasticity: 0.6, loads: 1, asked: 1, guild: 'drapers',
     demand: ONE, supply: [1.7, 1.1, 0.8, 0.6],
     text: 'Shorn in spring, wanted in autumn. The space between is called an opportunity.',
   },
   cloth: {
-    id: 'cloth', name: 'Cloth', price: 15, flow: 0.9, elasticity: 0.5, loads: 1, guild: 'drapers',
+    id: 'cloth', name: 'Cloth', price: 15, flow: 0.9, elasticity: 0.5, loads: 1, asked: 1, guild: 'drapers',
     demand: [0.9, 0.7, 1.3, 1.25], supply: ONE,
     text: 'Coats. They wear out, which is the best thing about them.',
   },
   ore: {
-    id: 'ore', name: 'Iron ore', price: 5, flow: 2.4, elasticity: 0.6, loads: 2, guild: 'smiths',
+    id: 'ore', name: 'Iron ore', price: 5, flow: 2.4, elasticity: 0.6, loads: 2, asked: 2, guild: 'smiths',
     demand: ONE, supply: [1, 1.2, 1, 0.7],
     text: 'Red rock with a future.',
   },
   tools: {
-    id: 'tools', name: 'Tools', price: 20, flow: 0.7, elasticity: 0.5, loads: 1, guild: 'smiths',
+    id: 'tools', name: 'Tools', price: 20, flow: 0.7, elasticity: 0.5, loads: 1, asked: 2, guild: 'smiths',
     demand: [1.3, 1, 1.1, 0.7], supply: ONE,
     text: 'Work wears them out. Without any, everything takes longer.',
   },

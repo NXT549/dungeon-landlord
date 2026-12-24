@@ -17,7 +17,7 @@ import { act, handOver, showIn } from './control';
 import { Icon } from './Icon';
 import { Modal, leave, shut } from './Modal';
 import { BringDialog, GivenDialog, KeepDialog, PrintDialog, RecordsDialog } from './Records';
-import { dateText, whole } from './say';
+import { dateText, raise, whole } from './say';
 import { TABS } from './tabs';
 
 function ConfirmDialog() {
@@ -163,6 +163,7 @@ function LibertyDialog({ sim }: { sim: Sim }) {
 function CharterDialog({ sim }: { sim: Sim }) {
   const { rank, name } = sim.s;
   const c = CHARTERS[rank]!;
+  const more = raise(rank);
   return (
     <Modal title={c.name} badge="crown" onClose={shut}>
       <CharterPicture rank={rank} />
@@ -178,6 +179,7 @@ function CharterDialog({ sim }: { sim: Sim }) {
           </li>
         ))}
       </ul>
+      {more && <p class="soft">It’s a better address now, so {more}.</p>}
       <div class="buttons end">
         <button type="button" class="btn btn-main" onClick={() => setUi({ modal: owed(sim) === null ? null : 'liberty' })}>
           {owed(sim) === null ? 'Very good' : 'Claim a liberty'}

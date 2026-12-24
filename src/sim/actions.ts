@@ -181,7 +181,6 @@ function policy(sim: Sim, set: Partial<Policy>): Result {
   p.wage = step(set.wage, p.wage, B.WAGE);
   p.rent = step(set.rent, p.rent, B.RENT);
   p.toll = step(set.toll, p.toll, B.TOLL);
-  p.tariff = step(set.tariff, p.tariff, B.TARIFF);
   if (set.provisions && set.provisions in B.PROVISIONS) p.provisions = set.provisions;
   return OK;
 }

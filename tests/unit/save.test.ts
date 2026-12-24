@@ -169,7 +169,7 @@ describe('a save that isn’t right', () => {
 
   it('fills in anything a new version added', () => {
     expect(unpack(spoil('gifts', undefined)).state.gifts).toBe(0);
-    expect(unpack(spoil('policy.tariff', undefined)).state.policy.tariff).toBeGreaterThan(0);
+    expect(unpack(spoil('policy.toll', undefined)).state.policy.toll).toBeGreaterThan(0);
   });
 
   it('falls back to the last good copy, and says what was wrong', () => {

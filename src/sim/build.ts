@@ -53,8 +53,9 @@ export function upkeepOf(sim: Sim, b: Building, lines?: Line[]): number {
 /** Crew-days a site gets through in a day: one for the crew, one for each of your people helping, and more if somebody's watching. */
 export const crewPace = (sim: Sim, b: Building): number =>
   (1 + sim.s.settlers.filter((p) => p.site === b.id && p.sick === 0).length) * times(sim, 'crews');
-/** The great work, begun or finished. An island only has the one. */
-export const greatWork = (sim: Sim): Building | undefined => sim.s.buildings.find((b) => BUILDINGS[b.what].stages);
+/** Every great work, begun or finished, the first first. Only a freeholder can have more than one. */
+export const greatWorks = (sim: Sim): Building[] => sim.s.buildings.filter((b) => BUILDINGS[b.what].stages);
+export const greatWork = (sim: Sim): Building | undefined => greatWorks(sim)[0];
 
 function spend(sim: Sim, { marks, goods }: Price): void {
   pay(sim, 'building', -marks);
@@ -67,7 +68,7 @@ export function allowed(sim: Sim, what: BuildingId): Result {
   if (what === 'hall') return no('One Hall is plenty.');
   if (def.rank > sim.s.rank) return no(`That takes a ${lower(CHARTERS[def.rank]!.name)}.`);
   if (def.single && sim.s.buildings.some((b) => b.what === what)) return no(`You already have a ${lower(def.name)}.`);
-  if (def.stages && greatWork(sim)) return no('One great work is as many as an island can stand.');
+  if (def.stages && greatWork(sim) && sim.s.rank < CHARTERS.length - 1) return no('One great work is as many as the King can stand. When it’s your island, please yourself.');
   const clause = sim.s.clauses.find((id) => CLAUSES[id].bans?.includes(what));
   if (clause) return no(`The lease doesn’t allow it. That’ll be ${lower(CLAUSES[clause].name)}.`);
   return OK;

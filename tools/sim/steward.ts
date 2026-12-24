@@ -5,9 +5,9 @@
  */
 import { BUILDINGS, CHARTERS, GOALS, GOODS, GOOD_LIST, GREAT, LIBERTY_LIST, type BuildingId, type GoodId } from '../../src/data';
 import {
-  alerts, allowed, answers, beds, canHire, canImprove, canPetition, dispatch, freeBeds, greatWork, hasSquare, isGreat, offers, owed, signed, toward, vacancies, type Sim,
+  alerts, allowed, answers, beds, canHire, canImprove, canPetition, dispatch, freeBeds, goingWage, greatWork, hasSquare, isGreat, offers, owed, signed, toward, vacancies, type Sim,
 } from '../../src/sim';
-import { bestFor, caravans, has, monument, plot, put } from './bot';
+import { bestFor, caravans, flatter, has, monument, plot, put } from './bot';
 
 /** What each good on the list takes, from the ground up. */
 const CHAIN: Partial<Record<GoodId, readonly BuildingId[]>> = {
@@ -52,6 +52,7 @@ function list(sim: Sim): void {
     dispatch(sim, { t: 'buy', good: next.stock, qty: 10 });
   }
   else if ('rank' in next) {
+    flatter(sim);
     if (canPetition(sim).ok) dispatch(sim, { t: 'charter' });
     // Once it's started, it's on the list until it's done.
     else if (greatWork(sim) && !isGreat(sim) && monument(sim, GREAT, 0, Infinity)) return;
@@ -80,6 +81,7 @@ function remedies(sim: Sim): void {
   for (const { id } of alerts(sim)) {
     if (id === 'food') dispatch(sim, { t: 'buy', good: 'bread', qty: 10 });
     if (id === 'fuel') dispatch(sim, { t: 'buy', good: 'firewood', qty: 10 });
+    if (id === 'wages') dispatch(sim, { t: 'policy', set: { wage: goingWage(sim) } });
   }
   const hut = s.buildings.find((b) => b.what === 'woodcutter');
   const recipe = s.stock.firewood < 20 ? 1 : s.stock.timber < 20 ? 0 : hut?.recipe;

@@ -1,7 +1,7 @@
 /** Figures and phrases for the interface. The rules bring their own words; these are for everything round them. */
-import { BUILDINGS, GOODS, RESOLVES, SEASONS, TERRAINS, type BuildingId, type Bundle } from '../data';
+import { BUILDINGS, CHARTERS, GOODS, RESOLVES, SEASONS, TERRAINS, type BuildingId, type Bundle } from '../data';
 import {
-  an, comfort, crewOf, dateOf, deedPrice, entries, forecast, listed, living, lower, num, plural, seasonOf, siting, snag, stageOf, steps, strides, wanted, yearOf,
+  an, comfort, crewOf, dateOf, deedPrice, entries, forecast, inWords, listed, living, lower, num, plural, seasonOf, siting, snag, stageOf, steps, strides, wanted, yearOf,
   type Building, type Line, type Resolve, type Sim, type Snag,
 } from '../sim';
 
@@ -38,6 +38,12 @@ export function soFar(sim: Sim, r: Resolve): string {
   if (RESOLVES[r.id].look === 'deaths') return 'So far, so good';
   const [has, needs] = strides(sim, r);
   return `${num(Math.floor(Math.min(has, needs)))} so far`;
+}
+
+/** What people say about their wages when a charter comes, if they've anything to say. */
+export function raise(rank: number): string | null {
+  const more = CHARTERS[rank]!.wage - CHARTERS[rank - 1]!.wage;
+  return more > 0 ? inWords([{ stat: 'wages', add: more }])[0]! : null;
 }
 
 /** "a cottage", "an iron mine". */

@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "sim": "tsx tools/sim/run.ts",
+    "soak": "tsx tools/sim/soak.ts",
     "docs": "tsx tools/docs.ts",
     "exe": "tsx tools/exe/build.ts",
     "lint": "eslint .",

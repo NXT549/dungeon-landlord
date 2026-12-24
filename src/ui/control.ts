@@ -146,7 +146,7 @@ function tell(e: SimEvent): void {
       return play('goal');
     }
     case 'left':
-      notice('bad', 'people', `${e.name} has left`, `Reason given: ${e.why}.`, 7, 'people');
+      notice('bad', 'people', `${e.name} has left`, `Reason given: ${e.why}.`, 7, 'people', e.why === 'a better offer' ? { people: 'terms' } : undefined);
       return play('lose');
     case 'died':
       notice('bad', 'mood', `${e.name} has died`, `It was ${e.why}.`, 9, 'people');

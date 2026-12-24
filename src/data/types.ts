@@ -32,6 +32,8 @@ export interface GoodDef {
   elasticity: number;
   /** Room one unit takes on a cart. */
   loads: number;
+  /** The charter you need before anybody writes to ask you for it. Nobody asks a village for anvils. */
+  asked?: number;
   guild: GuildId;
   demand: BySeason;
   supply: BySeason;
@@ -162,6 +164,7 @@ export type Stat =
   | 'fuel' // firewood everyone needs
   | 'supper' // food everyone needs
   | 'mood'
+  | 'wages' // what people expect to be paid
   | 'illness' // the chance of falling ill
   | 'arrivals' // how many new settlers come
   | 'rent' // what rents bring in
@@ -342,6 +345,8 @@ export interface CharterDef {
   /** Stalls your market can let, and seats at the Hall. */
   stalls: number;
   seats: number;
+  /** What people in a place like this expect to be paid a day. */
+  wage: number;
   gives: string[];
   text: string;
 }
@@ -370,6 +375,9 @@ export interface PatronDef {
   wants: GoodId[];
   /** One is picked for each offer. {goods} is what they want. */
   letters: string[];
+  /** Multiplies what their contracts pay, and what the court makes of your keeping one. Hardly anybody does well by you both ways. */
+  pays: number;
+  counts: number;
   /** Whoever they aren't speaking to, and will hold it against you for obliging. */
   rival?: PatronId;
   /** What they do for their friends. */

@@ -56,15 +56,31 @@ left alone but don't carry over.
   any ground round whatever the keyboard has hold of, and buttons that look pressed with the pointer still on them. (2026-12-23)
 - `npm run docs` writes the tables in DESIGN.md from `src/data`, and a unit test fails when they're out of date.
   (2026-12-22)
+- `npm run soak`: 116 whole games in about a minute, as 22 kinds of people, from nobody at all to somebody who presses anything. Every
+  number is checked every day, and at the end it says whether the game's still the one DESIGN.md describes. The checks on GitHub run it.
+  (2026-12-24)
 - [AUDIT.md](AUDIT.md), everything found wrong with the game on 2026-12-24, and what became of it. (2026-12-24)
 - Wells put fires out, if they're within two hexes. (2026-12-24)
 - A dialog for when one of the game's own rules breaks. The clock stops, the colony goes back to its last good copy, and there's a
   save code to send to somebody. It used to carry on from half-way through an hour, and save that. (2026-12-24)
 
 ### Changed
+- The whole economy, by playing it a few thousand times. (2026-12-24)
+  - People expect more to be paid as the place goes up in the world. Pay less than that and some of them leave for a better offer, the
+    good ones first.
+  - Happy people work faster than they did, and unhappy ones slower, so rent, wages, free suppers and a tavern are all worth thinking about.
+  - The court forgets a tenth of your standing every season. It also forgets presents, so they get cheaper again.
+  - The Exchequer and the Abbess pay badly and count for a lot at court. The Baron and the Harbourmaster are the other way about.
+  - Dues take a share of what the place is worth as well as so much a hex.
+  - What you're worth counts goods for what they'd really fetch, so a cellar full of cloth isn't a fortune.
+  - The valuer takes off for every year you hang on, not only before the tenth.
+  - Once the island's yours you can put up the other two great works.
+  - A hard lease is harder in the middle, and takes a year or two longer than a fair one.
+- A mill waiting for grain is worth knowing, not trouble, so it no longer gets in front of whoever's at the door. (2026-12-24)
+- Visiting caravans pay your toll. There used to be a tariff as well, and it hardly mattered what it was. (2026-12-24)
 - Saves are at version 2. Older ones open as they were, with whoever was waiting for an answer at the door. (2026-12-24)
-- The leases are different places, not only dearer ones. More goes through the market on a hard one, and people think well of you on a
-  peppercorn. (2026-12-24)
+- The leases are different places, not only dearer ones. On a hard one people know what they're worth, and more caravans call. On a
+  peppercorn they're easy to please. (2026-12-24)
 - The steward drops a suggestion after a year of being ignored, says when your own orders are what's in the way, and still has ideas once
   you've won. (2026-12-24)
 - Tooltips name everything that's changing a figure: the news, your rights, whoever's at the Hall, and friends at court. (2026-12-24)
@@ -82,6 +98,7 @@ left alone but don't carry over.
   hasn't been built on Windows yet. (2026-12-23)
 
 ### Fixed
+- A cook who made suppers go further cost you money, because people paid for what went into the pot. (2026-12-24)
 - A key pressed as a dialog opened went to whatever was behind it, on a slow enough computer. (2026-12-24)
 - A question that opened by itself had its first answer under the keyboard, so somebody reaching for Space to stop the clock could pay
   a war tax. (2026-12-24)

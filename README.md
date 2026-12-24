@@ -15,7 +15,7 @@ takes five to ten in-game years: an hour or so, with pauses to think.
 - **12 goods in five markets,** yours and four towns', all on supply and demand. Sell too much of anything and you've talked
   its price down. What's cheap here is dear up the road, if the caravan gets there.
 - **The Crown** sends contracts with deadlines, collects its dues every season, and grants charters to colonies it likes.
-- **The books are real.** Wages, rent, tolls and tariffs to set, three lenders who compound daily, and a ledger with profit
+- **The books are real.** Wages, rent and tolls to set, three lenders who compound daily, and a ledger with profit
   and loss, a balance sheet and price histories. Point at any figure and it shows its working.
 - **Seasons and bad luck.** Winter days are short, nothing grows, and a night takes eight times the firewood it does in
   summer. There may also be a war tax, a plague, an embargo or a wedding.

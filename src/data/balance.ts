@@ -39,15 +39,22 @@ export const B = {
   /** What the first settlers have put by, enough for a fortnight of looking for work, and what anybody later brings. */
   SAVINGS: 30,
   PURSE: 12,
+  /** How anybody is when they get off the boat: fed, warm and content, out of 100, and how much wear is left in their coat, give or take. */
+  ARRIVES: { food: 80, warmth: 85, mood: 60, coat: 0.25, luck: 0.6 },
   STOCK: { timber: 40, stone: 12, firewood: 40, bread: 72, fish: 24, tools: 4, cloth: 2, ale: 6 },
+  /** The one standing order that comes with the lease: tools, bought in when there are fewer than this. */
+  KEEP_TOOLS: 2,
 
   // --- Work -----------------------------------------------------------------------------------
   /** A worker's pace: this, plus this much of their mood. */
-  PACE: 0.6,
-  PACE_MOOD: 0.5,
+  PACE: 0.46,
+  PACE_MOOD: 0.7,
+  /** The mood a forecast is made for, out of 100. */
+  ORDINARY: 65,
   SKILL: 0.2,
-  /** People who can move house on one morning. */
+  /** People who can move house on one morning, and how much more comfortable it has to be, out of 100, before they'll pack. */
   MOVES: 3,
+  NICER: 8,
   /** Days in one trade to master it. */
   SKILL_DAYS: 48,
   /** Somebody in the trade they were born to: their pace, how many times as fast they learn it, and how far it puts them up the list for a
@@ -94,25 +101,31 @@ export const B = {
   SLATE_SHARE: 0.5,
   MOOD_STEP: 0.25,
   MOOD: {
-    food: 28, warmth: 20, shelter: 20, wage: 4, wageMax: 14, rent: 10, ale: 8, chapel: 7, variety: 4, provisions: { half: 5, free: 9 },
+    food: 28, warmth: 20, shelter: 20, wage: 7, wageMax: 14, rent: 14, ale: 8, chapel: 7, variety: 4, provisions: { half: 8, free: 15 },
     unpaid: 14, idle: 8, slate: 6, gruel: 6, coat: 5, sick: 6,
   },
   WELL: 12,
   /** Mood that makes someone think of leaving, and days they'll stand it. */
   LEAVE_MOOD: 25,
   LEAVE_DAYS: 6,
+  /** People expect half a mark a day more for each of these that the place was worth at the end of last season. */
+  WAGE_WORTH: 20_000,
+  /** The daily chance of somebody taking a better offer, for each mark you pay under what's usual. It's double for a master. */
+  POACHED: 0.012,
   /** Days starving or frozen before somebody dies of it, and the daily chance they get out first. */
   DEATH_DAYS: 4,
   FLEE: 0.6,
-  /** How word gets round. */
-  PULL: { mood: 40, span: 60, wage: 0.08, jobs: 0.06, jobsMax: 0.3, idle: 0.12, rate: 0.5, rank: 0.12, beds: 3 },
-  /** Daily chance of falling ill, more if cold or hungry, less by a well, and how long it lasts. */
+  /** How word gets round. It's what people say about the place that brings others, so wages only count for as much as they please. */
+  PULL: { mood: 45, span: 50, jobs: 0.06, jobsMax: 0.3, idle: 0.12, rate: 0.5, rank: 0.12, beds: 3 },
+  /** Daily chance of falling ill, more with food or warmth under `WEAK`, less by a well, and how long it lasts. */
   SICK: 0.004,
+  WEAK: 30,
   SICK_WEAK: 0.012,
   SICK_WELL: 0.5,
   SICK_DAYS: 4,
-  /** How a plague goes: who's down at the start, how fast it spreads, and a sick person's chance of dying each day. */
-  PLAGUE: { start: 0.2, spread: 0.45, death: 0.012 },
+  /** How a plague goes: who's down at the start, how fast it spreads, what closing the gates does to that, and a sick person's chance of
+      dying each day. */
+  PLAGUE: { start: 0.2, spread: 0.45, shut: 0.5, death: 0.012 },
   /** Days people take a death badly for. */
   MOURNING: 6,
 
@@ -127,9 +140,16 @@ export const B = {
   DRIFT: 0.09,
   /** Markets are jumpier in some seasons than others. */
   JUMPY: [1, 0.8, 1.1, 1.5] as BySeason,
-  /** The most of its stock a market sells in a day, and the most it will hold, in usual stocks. */
+  /** The most of its stock a market sells in a day, and the most and least it's ever left with, in usual stocks. */
   DRAIN: 0.6,
   GLUT: 6,
+  LEFT: 0.02,
+  /** The most of what a market has that it'll sell to you. */
+  GIVES: 0.95,
+  /** Stocks on the first day, against the usual ones, and how much more there could be. */
+  OPENING: { least: 0.85, luck: 0.3 },
+  /** When a town shuts its gates, whatever it sells under `cheap` of the usual price is scarce everywhere else: this much of it still comes in. */
+  SHUT_OUT: { cheap: 0.9, comes: 0.6 },
   /** Merchants' cut, each way. */
   SPREAD: 0.05,
   /** Days it takes a market to grow most of the way to a new size. */
@@ -153,7 +173,6 @@ export const B = {
   WAGE: { min: 2, max: 10, start: 5, step: 0.5 },
   RENT: { min: 0, max: 2, start: 0.4, step: 0.1 },
   TOLL: { min: 0, max: 0.25, start: 0.05, step: 0.01, bite: 3 },
-  TARIFF: { min: 0, max: 0.3, start: 0.08, step: 0.01, bite: 3 },
   PROVISIONS: { full: 1, half: 0.5, free: 0 },
 
   // --- The road -------------------------------------------------------------------------------
@@ -162,10 +181,12 @@ export const B = {
   CARAVAN_DAY: 4,
   /** A yard on standing instructions waits until it has this much of the load. */
   REPEAT_LOAD: 0.6,
-  /** Loading for you: days of what's being used to leave behind, loads at a time, and marks a load that make it worth the lifting. */
+  /** Loading for you: days of what's being used to leave behind, loads at a time, marks a load that make it worth the lifting, and how much
+      of what they ought to take they count on having to spend. */
   RESERVE: 6,
   ARMFUL: 5,
   WORTH_IT: 0.3,
+  CAREFUL: 0.9,
   WINTER_ROAD: 1.4,
   DUTY: 0.12,
   GOODWILL_DUTY: 0.001,
@@ -175,13 +196,18 @@ export const B = {
   ROBBERY: 0.04,
   ROBBED: 0.4,
   GUARDS: 15,
-  VISIT: { min: 10, max: 16, days: 3, loads: 40, carriage: 0.1, winter: 1.5 },
+  /** Caravans that call. Days between them, longer in winter, how long they stay and, if they can't come, days till they try again. They bring
+      a few `sorts` of whatever's `cheap` at home, up to `brings` of what the town has. `carriage` is what the journey adds to a price. Each
+      day they buy `keen` times their daily share, up to `takes` of what your merchants have. */
+  VISIT: { min: 10, max: 16, days: 3, winter: 1.5, again: 2, loads: 40, carriage: 0.1, sorts: 4, cheap: 0.95, brings: 0.5, keen: 1.5, takes: 0.25 },
 
   // --- Money ----------------------------------------------------------------------------------
   BUILDING_WORTH: 0.6,
   LAND_WORTH: 0.8,
   CREDIT: 0.5,
   CREDIT_MIN: 300,
+  /** The least anybody will write out a loan for. They come in lots of this. */
+  LOAN: 10,
   /** What bailiffs give for goods, and seasons nobody lends for afterwards. */
   BAILIFF: 0.6,
   BLACKLIST: 4,
@@ -190,19 +216,23 @@ export const B = {
   GRACE: 12,
 
   // --- The Crown ------------------------------------------------------------------------------
+  /** Dues each season: so much a hex, a share of what the place is worth, and more on top with each charter. */
   DUES: 2,
+  DUES_WORTH: 0.01,
   DUES_RANK: 0.25,
+  /** What the court thinks of you: where it starts, what paying up brings, and how much of it's forgotten every season. */
   STANDING: 20,
   DUES_STANDING: 1,
+  FADE: 0.1,
   GIFT: 100,
   GIFT_GROWTH: 1.5,
   GIFT_STANDING: 5,
   OFFER: { min: 5, max: 10, first: 6, open: 6, most: 3, base: 60, each: 12, low: 0.7, high: 1.6, borough: 1.4 },
-  REWARD: { low: 1.35, high: 1.85, standing: 400 },
+  REWARD: { low: 1.3, high: 1.75, standing: 400 },
   DEADLINE: { min: 12, max: 24 },
   PENALTY: 0.35,
   BROKEN: 8,
-  KEPT: { min: 4, max: 8 },
+  KEPT: { min: 3, max: 6 },
   /** What it takes to be called a Merchant Prince instead. */
   PRINCE: 30_000,
 
@@ -223,20 +253,20 @@ export const B = {
   TALK: 15,
 
   // --- Trouble --------------------------------------------------------------------------------
-  /** Seasons before the first event, the first and last day of a season that one can come on, and days' notice you get of it. */
+  /** Seasons before the first event, the first and last day of a season that one can come on, the hour, and days' notice you get of it. */
   QUIET: 2,
-  COMES: { first: 3, last: 9 },
+  COMES: { first: 3, last: 9, hour: 9 },
   NOTICE: 3,
 
   /** Days your steward goes on suggesting something before they take the hint. Charters, and what comes after, they never drop. */
   NAG: 48,
 
   // --- Handing over ---------------------------------------------------------------------------
-  /** What the valuer gives for an island: for winning either way, for each charter, for each year sooner than `years`, for each settler
-      and each point of mood, for the square root of what it's worth, for each stage of a great work, each thing on show and each contract
+  /** What the valuer gives for an island: for winning either way, for each charter, for each year you'd had it less than `years` (and off
+      for each one more), for each settler and each point of mood, for the square root of what it's worth, for each stage of a great work, each thing on show and each contract
       kept. Then it's times something for the lease. */
   VALUE: {
-    charter: 100, prince: 80, rank: 10, years: 10, year: 12, settler: 0.5, mood: 0.5, worth: 0.25, stage: 10, shown: 5, kept: 1, keptMost: 40,
+    charter: 100, prince: 80, rank: 10, years: 10, year: 20, settler: 0.5, mood: 0.5, worth: 0.25, stage: 10, shown: 5, kept: 1, keptMost: 40,
     lease: { peppercorn: 0.8, fair: 1, hard: 1.3 },
   },
   /** Things to choose from when you leave, and islands to keep a record of. */

@@ -7,7 +7,7 @@ import {
   B, BUILDINGS, CLAUSES, EVENTS, GOODS, HEIRLOOMS, LEASES, LIBERTIES, OFFICERS, ON_SHOW, PATRON_LIST, TRAITS,
   type BuildingId, type ClauseDef, type Effect, type GoodId, type HeirloomDef, type Stat,
 } from '../data';
-import { change, listed, lower, num, upper } from './format';
+import { change, listed, lower, num, plural, upper } from './format';
 import type { Happening, Line, Sim } from './types';
 import { staffed } from './work';
 
@@ -85,7 +85,7 @@ const SAYS: Record<string, (n: number) => string> = {
   cut: (n) => `your merchants keep ${rise(n)} for themselves`,
   stalls: (n) => `stalls pay ${rise(n)}`,
   fuel: (n) => `homes burn ${rise(n)} firewood`,
-  supper: (n) => `people eat ${rise(n)}`,
+  supper: (n) => `a supper takes ${rise(n)} food`,
   illness: (n) => (n >= 2 ? `people fall ill ${n === 2 ? 'twice' : `${n} times`} as often` : `people fall ill ${rise(n, 'more', 'less')} often`),
   arrivals: (n) => `${rise(n)} settlers come`,
   rent: (n) => `rents bring in ${rise(n)}`,
@@ -106,6 +106,7 @@ const SAYS: Record<string, (n: number) => string> = {
 
 const ADDS: Record<string, (n: number) => string> = {
   mood: (n) => `${change(n)} mood`,
+  wages: (n) => `people expect ${Math.abs(n) === 0.5 ? 'half a mark' : plural(Math.abs(n), 'mark')} a day ${n > 0 ? 'more' : 'less'}`,
   robbery: (n) => `${Math.round(Math.abs(n) * 100)} ${n > 0 ? 'more' : 'fewer'} caravans in 100 are robbed`,
   omens: (n) => `you hear what’s coming ${n} days sooner`,
   seats: (n) => (n <= -4 ? 'no seats at the Hall' : `${n} more seat${n === 1 ? '' : 's'} at the Hall`),

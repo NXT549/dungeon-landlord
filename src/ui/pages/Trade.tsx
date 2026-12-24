@@ -346,7 +346,7 @@ function Guild({ sim, id }: { sim: Sim; id: GuildId }) {
 
 function Stalls({ sim }: { sim: Sim }) {
   const { policy, ledger, stalls, visit, nextVisit } = sim.s;
-  const { TOLL, TARIFF } = B;
+  const { TOLL } = B;
   const square = hasSquare(sim);
   const taken = stalls.filter(Boolean).length;
   const lines: Line[] = [];
@@ -368,11 +368,8 @@ function Stalls({ sim }: { sim: Sim }) {
       )}
       <ul class="list terms">
         {square && GUILD_LIST.map((x) => <Guild key={x.id} sim={sim} id={x.id} />)}
-        <Term name="Toll" note={`${marks(ledger.yesterday.toll ?? 0)} yesterday`} tip={`Your share of everything the merchants sell. Each 1% also puts ${TOLL.bite}% of the trade off coming.`}>
+        <Term name="Toll" note={`${marks(ledger.yesterday.toll ?? 0)} yesterday`} tip={`Your share of everything the merchants sell, to your people or to anybody’s caravan. Each 1% also puts ${TOLL.bite}% of the trade off coming, and visitors ${TOLL.bite}% longer about it.`}>
           <Stepper label="Toll" value={policy.toll} min={TOLL.min} max={TOLL.max} step={TOLL.step} show={percent(policy.toll)} set={(n) => act({ t: 'policy', set: { toll: n } })} />
-        </Term>
-        <Term name="Tariff" note={`${marks(ledger.season.tariff ?? 0)} this season`} tip={`Your share of what visiting caravans trade with your merchants. Each 1% also makes them ${TARIFF.bite}% longer in coming.`}>
-          <Stepper label="Tariff" value={policy.tariff} min={TARIFF.min} max={TARIFF.max} step={TARIFF.step} show={percent(policy.tariff)} set={(n) => act({ t: 'policy', set: { tariff: n } })} />
         </Term>
       </ul>
       <dl class="facts">

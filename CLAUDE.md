@@ -20,6 +20,7 @@ unit and browser tests) passes. The same checks run on every other branch and on
 | `npm test` | Vitest (`tests/unit`): the rules, saves, the clock, and whole games checked every day. About 10 s |
 | `npm run test:e2e` | Playwright (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, plays it, and writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` or `chromium` to change). A server already on port 4173 is reused, and then nothing is built |
 | `npm run sim -- 12 9 fair bot` | Plays 12 games of 9 years on the fair lease and prints how they went. `3,` plays seed 3 alone, season by season; `-v` adds events. Instead of `bot`, who can play, there's `steward`, who only does what the game's own list says, and `nobody` |
+| `npm run soak` | Plays 116 games as 22 kinds of people, in about a minute, and fails if anything breaks or if the game isn't the one under "Balance" in DESIGN.md. `-- 2` for half as many islands, `-- --md` for tables to paste |
 | `npm run docs` | Writes the tables in DESIGN.md from `src/data`. A unit test fails until you do |
 | `npm run exe` | Windows only: builds the game, compiles `release\DungeonLandlord.exe` with it inside, then runs the exe's `--self-test` |
 | `npm run lint` / `npm run typecheck` | ESLint; `tsc` over the app, sim and tools configs |
@@ -45,7 +46,8 @@ src/ui/      Preact controls: App.tsx is the table, Board.tsx the island, pages/
              Records.tsx whatever comes up over them
 src/audio/   Web Audio synth: effects (sfx.ts) and music
 src/app/     glue: game.ts (clock, autosave), store.ts (what the player is looking at), settings, storage, open dialogs
-tools/       balance players (sim/), DESIGN.md's tables (docs.ts), Windows launcher (exe/), static server
+tools/       the people who play it headless (sim/: players.ts lists them, bot.ts can play, steward.ts does as it's told, monkey.ts presses
+             anything, watch.ts looks over their shoulders, soak.ts judges), DESIGN.md's tables (docs.ts), Windows launcher (exe/), static server
 tests/unit   Vitest; tests/e2e Playwright
 ```
 
@@ -103,13 +105,16 @@ the board's size (`@container map`). `--cut-top` and its three sisters are what 
 
 - `tests/unit/helpers.ts` has `game(seed, lease)`, `built(sim, what)`, `stock` and `days`. `run.ts` plays years and checks every
   number in the state, and the books, every day: use it for anything that might drift.
-- A new action goes in two more places: `idea` in `monkey.test.ts`, which presses anything at random in the middle of a good
+- A new action goes in two more places: `idea` in `tools/sim/monkey.ts`, which presses anything at random in the middle of a good
   game, and, if it takes a number, `asks` in `odd.test.ts`, which tries it with every number that nobody should send.
+- A new way to make money goes in `tools/sim/players.ts`, as somebody who does nothing else. If `bot.ts` ought to use a new rule and
+  doesn't, the soak blames the rule.
 - `tests/e2e/helpers.ts` has `begin(page)`, for a new game, and `village()` with `resume(page, sim)`, for one made in Node and
   opened as a save. `turnTo` turns to a page and `partOf` to a part of it, and `PAGES` lists them all. Time in a browser test is
   `skip(page, days)`, never waiting. `drawn(page)` waits for the pictures, and
   `shoot(page, name)` takes one of the screen.
-- If you touch balance, run all three players on all three leases and compare them with "Balance" in DESIGN.md.
+- If you touch balance, run `npm run soak`, before and after. If a sentence in it has stopped being true, either the change is wrong or
+  "Balance" in DESIGN.md is.
 - If the only Chromium isn't the one Playwright expects, as in some cloud containers, use a config outside the repository that
   spreads this one, with `channel: undefined` and `launchOptions.executablePath`.
 

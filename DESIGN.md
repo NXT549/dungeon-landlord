@@ -55,8 +55,8 @@ src/render/  everything drawn: art/ (inks, textures, goods, portraits), board/ (
 src/ui/      controls: top bar, ledger pages, inspectors, dialogs, charts
 src/app/     glue: game loop, speed, autosave, settings, interface state
 src/audio/   Web Audio synth: effects and music
-tools/       balance bot (sim/), tables for this file (docs.ts), static server, Windows launcher (exe/)
-tests/unit   Vitest, soak tests included; tests/e2e Playwright
+tools/       everybody who plays it headless (sim/), tables for this file (docs.ts), static server, Windows launcher (exe/)
+tests/unit   Vitest, with a year of everybody in it; tests/e2e Playwright
 ```
 
 `src/sim` may import only `src/data`. ESLint and `tsconfig.sim.json` (no DOM library) enforce it. The interface reads
@@ -99,15 +99,15 @@ and an outbox of events for toasts and sounds. Neither is saved.
 
 An hour before dawn on the first day of spring: a Hall, a cottage, a woodcutter, eight settlers with 30 marks each, and
 in the store 40 timber, 12 stone, 40 firewood, 72 bread, 24 fish, 4 tools, 2 cloth and 6 ale. That's 12 days of food.
-The lease sets the money, how hard the Crown is, and what sort of place it is. The harder ones aren't only dearer: more goes by them,
-so there's more to be made.
+The lease sets the money, how hard the Crown is, and what sort of place it is. A hard one isn't only dearer: people there know what they're
+worth, and so do the caravans that keep calling.
 
 <!-- table:leases -->
 | Lease | Marks | Dues | Charter fees | Trouble, a season | And |
 |---|---|---|---|---|---|
-| Peppercorn lease | 900 | ×0.5 | ×0.75 | 50% | +4 mood and your market gets through 10% less. |
+| Peppercorn lease | 900 | ×0.5 | ×0.75 | 50% | +4 mood, people expect half a mark a day less and your market gets through 10% less. |
 | Fair lease | 600 | ×1 | ×1 | 70% |  |
-| Hard lease | 400 | ×2 | ×1.5 | 90% | Your market gets through 20% more and other towns’ caravans call 50% more often. |
+| Hard lease | 400 | ×2.5 | ×1.5 | 90% | People expect half a mark a day more and other towns’ caravans call 50% more often. |
 <!-- /table -->
 
 Every island's known for something. It goes by the island's number, the title says what it is before you sign, and it's under "What you
@@ -292,15 +292,22 @@ they buy from the merchants, and the money leaves. Out of money, they run up a *
 and it comes out of their wages.
 
 **Mood** moves a quarter of the way each day towards `28 × food + 20 × warmth + 20 × shelter` (as shares of 100), plus
-`4 × (wage − 5)` up to ±14, minus `10 × (rent − 0.4)`, plus tavern and ale 8, chapel 7, two kinds of food 4, and
-minus unpaid 14, idle 8, slate 6, gruel 6, ill 6, no coat 5, plus 5 for half-price provisions or 9 for free ones, and
-whatever is going on.
+`7 × (wage − what's usual)` up to ±14, minus `14 × (rent − 0.4)`, plus tavern and ale 8, chapel 7, two kinds of food 4, and
+minus unpaid 14, idle 8, slate 6, gruel 6, ill 6, no coat 5, plus 8 for half-price provisions or 15 for free ones, and
+whatever is going on. Mood is worth having for itself: a worker's pace is `0.46 + 0.7 × mood`, so a delighted colony gets half as much
+again done as a grumbling one.
 
-**Coming and going.** `pull = (mood − 40) / 60 + 0.08 × (wage − 5) + 0.06 × vacancies (to 0.3) − 0.12 × jobless + 0.12 ×
-charter`. Each day `0.5 × pull × min(1, free beds / 3)` of a settler arrives. After six days under 25 mood somebody
-leaves, and so does anyone without a job who has gone two nights without supper because their credit has run out: a tenth
-of the colony a day at most. From the second day with nothing in them, or frozen, a settler has a 60% chance a day of
-leaving instead, and on the fourth they die of it. A death puts the colony in mourning: mood −5 for 6 days.
+**What people expect.** The usual wage goes up with each charter (they're in the table under "Crown"), by half a mark for every
+20,000 marks the place was worth at the end of last season, and by half a mark on a hard lease. It's half a mark less on a peppercorn. Pay
+under it and, besides the mood, each worker has a 1.2% chance a day for each mark you're short of leaving for a better offer. For a master
+of their trade it's twice that. The People page says what's usual and why, and the steward says so when you fall behind.
+
+**Coming and going.** `pull = (mood − 45) / 50 + 0.06 × vacancies (to 0.3) − 0.12 × jobless + 0.12 × charter`. Each day
+`0.5 × pull × min(1, free beds / 3)` of a settler arrives. It's what people say about the place that brings others, so wages only count
+for as much as they please. After six days under 25 mood somebody leaves, and so does anyone without a job who has gone two nights without
+supper because their credit has run out: a tenth of the colony a day at most. From the second day with nothing in them, or frozen, a
+settler has a 60% chance a day of leaving instead, and on the fourth they die of it. A death puts the colony in mourning: mood −5 for 6
+days.
 
 **Fire** starts in anything with timber in it, and shuts it until it's mended. A burnt home turns people out of doors, and a burnt
 storehouse loses whatever there's no longer room for. A well within two hexes puts it out first.
@@ -344,9 +351,9 @@ you sent, and walk back. Duty is 12% less 0.1% per point of goodwill, which star
 marks traded. The road costs 4 marks a day, takes 1.4 times as long in winter, and 4 trips in 100 are robbed of 40%
 unless you pay 15 for guards. A repeating caravan waits for 60% of its load.
 
-**Their caravans** call every 10 to 16 days if you have a square, `1 / (1 − 3 × tariff)` times as long between visits and
+**Their caravans** call every 10 to 16 days if you have a square, `1 + 3 × toll` times as long between visits and
 half as long again in winter. They stay three days with `40 + settlers` loads. They trade with your merchants wherever
-the price gap beats the tariff and 10% carriage, and with you at their own prices, 10% carriage each way.
+the price gap beats the toll and 10% carriage, and with you at their own prices, 10% carriage each way.
 
 ## Money
 
@@ -355,9 +362,9 @@ the price gap beats the tariff and 10% carriage, and with you at their own price
 | Sales to settlers, to merchants, abroad | Wages |
 | Contracts and goals | Upkeep |
 | Rent | Goods bought |
-| Toll on merchants' sales | Haulage and guards |
-| Tariff on visiting caravans | Interest |
-| Stalls, 2 a day each | Crown dues, war tax, penalties |
+| Toll, on merchants' sales and on what visiting caravans trade | Haulage and guards |
+| Stalls, 2 a day each | Interest |
+| | Crown dues, war tax, penalties |
 
 <!-- table:policies -->
 | Policy | From | To | Starts at |
@@ -365,7 +372,6 @@ the price gap beats the tariff and 10% carriage, and with you at their own price
 | Wage, a day | 2 | 10 | 5 |
 | Rent, a settler a day | 0 | 2 | 0.4 |
 | Toll on merchants’ sales | 0% | 25% | 5% |
-| Tariff on visiting caravans | 0% | 30% | 8% |
 | Provisions, against the market price | free | full | full |
 <!-- /table -->
 
@@ -373,9 +379,9 @@ the price gap beats the tariff and 10% carriage, and with you at their own price
 - **What a workplace clears** in a day is what it makes, less what goes into it, both at your own market's prices, less
   wages and upkeep. Every workplace's file, the People page and the Build page show it.
 - **Toll** shrinks trade by three times its rate, so it earns most near 17% and costs you prices well before that.
-- **Crown dues** are `2 × hexes × (1 + 0.25 × charter) × lease` each season.
-- **Net worth** is coin, goods at local prices, goods and coin on the road, buildings at 60% and deeds at 80% of cost,
-  less debts.
+- **Crown dues** are `(2 × hexes + 1% of net worth) × (1 + 0.25 × charter) × lease` each season.
+- **Net worth** is coin, goods for what the merchants here would give for the lot today, goods and coin on the road, buildings at 60% and
+  deeds at 80% of cost, less debts. A mountain of cloth is worth what a mountain of cloth would fetch, which isn't much.
 
 **Loans** compound: every midnight what's owed is multiplied by `(1 + rate)^(1/12)`, so the rate is what a season costs.
 You can't owe more than half your net worth, or 300 if that's more.
@@ -396,22 +402,24 @@ days in a row the Crown takes the lease back.
 
 ## Crown, contracts and charters
 
-**Standing** runs from 0 to 100 and starts at 20. A contract kept is worth 4 to 8, a season's dues paid 1, a gift at
-court 5 for 100 marks, half as much again each time. A contract broken costs 8, a loan defaulted on 15.
+**Standing** runs from 0 to 100 and starts at 20. A contract kept is worth 3 to 6, more for a big one, times whatever that patron's word
+counts for. A season's dues paid are worth 1, and a gift at court 5 for 100 marks, half as much again each time. A contract broken costs 8,
+a loan defaulted on 15. The court forgets a tenth of it at the end of every season, and one gift, so it has to be kept up: one contract a
+season holds it at about 50, and two at about 90.
 
 **Contracts** come from the Exchequer and four patrons, every 5 to 10 days, and an offer stays open for 6. Three can be
 signed at once. They ask for goods worth `(60 + 12 × settlers) × 0.7 to 1.6`, and 1.4 times that for a borough, within
-12 to 24 days, for 1.35 to 1.85 times the usual price, more with more standing. Goods can be handed over in parts. Late
+12 to 24 days, for 1.3 to 1.75 times the usual price, times what that patron pays. Goods can be handed over in parts. Late
 means no pay, a penalty of 35% of the reward, and lost standing.
 
 <!-- table:charters -->
-| Charter | Settlers | Standing | Fee | Gives |
-|---|---|---|---|---|
-| Lease |  |  |  | Fourteen hexes and the benefit of the doubt |
-| Village charter | 14 |  | 200 | One of three liberties. A seat at the Hall, for somebody useful. Sheepfolds, weavers, brewhouses and taverns. Caravan yards. First improvements. Loans from Bardolf & Sons |
-| Market charter | 26 | 25 | 800 | One of three liberties. A second seat at the Hall. Iron mines and smithies. Townhouses and a chapel. A counting house, and loans from the Goldsmiths. A third market stall. Second improvements |
-| Borough charter | 42 | 40 | 2,500 | One of three liberties. A third seat at the Hall. The right to begin a great work. A fourth market stall. Bigger contracts |
-| Royal Charter | 60 | 60 | 7,000 | The freehold. A fourth seat at the Hall |
+| Charter | Settlers | Standing | Fee | People expect | Gives |
+|---|---|---|---|---|---|
+| Lease |  |  |  | 5 a day | Fourteen hexes and the benefit of the doubt |
+| Village charter | 14 |  | 200 | 5 a day | One of three liberties. A seat at the Hall, for somebody useful. Sheepfolds, weavers, brewhouses and taverns. Caravan yards. First improvements. Loans from Bardolf & Sons |
+| Market charter | 26 | 25 | 800 | 5.5 a day | One of three liberties. A second seat at the Hall. Iron mines and smithies. Townhouses and a chapel. A counting house, and loans from the Goldsmiths. A third market stall. Second improvements |
+| Borough charter | 42 | 40 | 2,500 | 6 a day | One of three liberties. A third seat at the Hall. The right to begin a great work. A fourth market stall. Bigger contracts |
+| Royal Charter | 60 | 60 | 7,000 | 7 a day | The freehold. A fourth seat at the Hall |
 <!-- /table -->
 
 The lease multiplies the fees. The Royal Charter also takes a finished great work: see below.
@@ -426,25 +434,28 @@ A sensible island has claimed for what it already does; an interesting one, for 
 | Estovers | Village | Woodcutters make 25% more and homes burn 25% less firewood. |
 | Sanctuary | Village | 50% more settlers come and +3 mood. |
 | Court of pie powder | Market | Your market gets through 25% more and your merchants keep 40% less for themselves. |
-| Assize of bread and ale | Market | Bakeries and brewhouses make 25% more and people eat 8% less. |
+| Assize of bread and ale | Market | Bakeries and brewhouses make 25% more and a supper takes 8% less food. |
 | Murage | Market | Building costs 25% less money and upkeep is 25% less. |
 | Quittance of toll | Borough | Towns charge your caravans 75% less duty and caravans carry 25% more. |
 | View of frankpledge | Borough | Everybody gets 8% more done. |
 | Free burgage | Borough | Rents bring in 60% more and +4 mood. |
 <!-- /table -->
 
-**Patrons.** The five who write each have a favour for you, from 0 to 10, starting at 2. A contract kept adds 2, and takes 1 off
-with that patron's rival. A broken one takes 3. It fades by a quarter each season, and somebody who thinks well of you writes more
-often: 20% likelier for each point. At 5 they're a friend, and do this for as long as they stay one:
+**Patrons.** The five who write aren't alike. The Baron pays best and nobody at court cares what he thinks; the Exchequer pays worst and
+everybody does. So an offer's worth looking at for who it's from, and what you want at the moment, money or a charter.
+
+Each has a favour for you, from 0 to 10, starting at 2. A contract kept adds 2, and takes 1 off with that patron's rival. A broken one
+takes 3. It fades by a quarter each season, and somebody who thinks well of you writes more often: 20% likelier for each point. At 5
+they're a friend, and do this for as long as they stay one:
 
 <!-- table:patrons -->
-| Patron | Rival | For a friend |
-|---|---|---|
-| The Exchequer | The Harbourmaster | Crown dues are 25% less. |
-| The Castellan | Nobody | Your caravans are never robbed. |
-| The Abbess | The Baron | People fall ill 40% less often and +3 mood. |
-| The Baron | The Abbess | Contracts pay 12% more. |
-| The Harbourmaster | The Exchequer | The road takes 12% less time and towns charge your caravans 30% less duty. |
+| Patron | Pays | Standing | Rival | For a friend |
+|---|---|---|---|---|
+| The Exchequer | ×0.9 | ×1.4 | The Harbourmaster | Crown dues are 25% less. |
+| The Castellan | ×1 | ×1 | Nobody | Your caravans are never robbed. |
+| The Abbess | ×0.85 | ×1.25 | The Baron | People fall ill 40% less often and +3 mood. |
+| The Baron | ×1.2 | ×0.6 | The Abbess | Contracts pay 12% more. |
+| The Harbourmaster | ×1.1 | ×0.75 | The Exchequer | The road takes 12% less time and towns charge your caravans 30% less duty. |
 <!-- /table -->
 
 **Winning:** buy the Royal Charter, or be worth 30,000 marks and be called a Merchant Prince. You can play on.
@@ -482,7 +493,7 @@ the table.
 | Crispin Holt | Master of works | 6 | Everybody gets 8% more done and −4 mood. |
 | Silas Penny | Chapman | 5 | Your merchants keep 60% less for themselves and other towns’ caravans call 35% more often. |
 | Fulk Trumpington | Herald | 5 | Contracts bring 50% more standing and contracts pay 8% more. |
-| Mother Gammon | Cook | 5 | People eat 15% less and +2 mood. |
+| Mother Gammon | Cook | 5 | A supper takes 15% less food and +2 mood. |
 | Brother Anselm | Clerk | 4 | Crown dues are 40% less and interest is 30% less. |
 | Mistress Quill | Schoolmistress | 4 | People learn a trade 2.5 times as fast. |
 <!-- /table -->
@@ -570,8 +581,8 @@ they've kept already.
 
 ## Great works
 
-At Borough you can begin one great work, on its own hex, and only ever one. It goes up in three stages over a couple of years, takes
-more stone than a Hall can hold, and does nothing at all until it's done. The King won't sign the Royal Charter without one, so it's
+At Borough you can begin one great work, on its own hex, and only one until the island's yours. Then you can have the set. Each goes up in
+three stages over a couple of years, takes more stone than a Hall can hold, and does nothing at all until it's done. The King won't sign the Royal Charter without one, so it's
 the bill at the end of the middle game, and choosing which is choosing what sort of place this is.
 
 <!-- table:works -->
@@ -587,12 +598,13 @@ the bill at the end of the middle game, and choosing which is choosing what sort
 Winning isn't the end. You can stay for as long as you like, and when you've had enough you can hand over the keys (`retire`). The
 Crown's valuer puts a figure on the island (`valuation` in `src/sim/record.ts`), which is the sum of:
 
-- 100 for the freehold, or 80 for a Merchant Prince, and 12 for each year sooner than the tenth
+- 100 for the freehold, or 80 for a Merchant Prince, and 20 for each year you'd had it less than ten, or 20 off for each year more
 - 10 for each charter, half of one for each settler, half the average mood, and a quarter of the square root of what it's all worth
-- 10 for each stage of a great work, 5 for each thing on show in the Hall, and 1 for each contract kept, up to 40
+- 10 for each stage of every great work, 5 for each thing on show in the Hall, and 1 for each contract kept, up to 40
 
 and then all of it times 0.8 on a peppercorn lease or 1.3 on a hard one, and more for any small print. The best an island can do is
-open-ended, so there's always a better.
+open-ended, so there's always a better. But it gives up 20 for every year you hang on, so there's a best day to go as well, a couple of
+years after it's yours, when you've put up what you want to be remembered for.
 
 <!-- table:valuers -->
 | From | The valuer calls it |
@@ -623,7 +635,7 @@ can take one of them to each new island:
 | A box of good tools | You start with 14 more tools. Smithies make 10% more. |
 | A friend at court | You start with 15 more standing. Contracts bring 15% more standing. |
 | A purse | You start with 260 more marks. |
-| A jar of leaven | Bakeries make 20% more and people eat 5% less. |
+| A jar of leaven | Bakeries make 20% more and a supper takes 5% less food. |
 | The last landlord’s boots | Crews work 35% faster and building costs 8% less money. |
 | The old ledger | Crown dues are 25% less and interest is 15% less. |
 | A generous map | You start with 4 more hexes of land. |
@@ -761,26 +773,53 @@ the window's, and nothing you'd press goes under a notch.
 
 ## Balance
 
-Settled by playing whole games headless, with players of different kinds. `npm run sim -- 12 9 fair bot` does it again:
-how many games, how many years, which lease, and who plays.
+Settled by playing it. `npm run soak` plays 116 whole games as 22 kinds of people, on every core there is, and checks every number in
+each of them every day and the books every hour. Then it says whether the game's still the one described here, and fails if it isn't, so
+the checks on GitHub do too. It takes about a minute.
 
 | Who | Peppercorn | Fair | Hard |
 |---|---|---|---|
-| `bot`, somebody who can play: 12 games of 9 years | All 12 buy the freehold, in year 4 to 7 | All 12, in year 5 to 7 | All 12, in year 6 to 9 |
-| `steward`, somebody who only does what the list says: 12 games of 8 years | All 12 buy the freehold, in year 6 or 7 | 10 do, in year 6 to 8, and the other 2 have a borough | All 12 have a borough, and none the freehold yet |
-| `nobody`: 8 games of 6 years | Deserted in year 2 or 3 | Deserted in year 1 to 3 | Deserted, or broke, in year 1 or 2 |
+| `bot`, somebody who can play | Owns it in the middle of year 4 | Early in year 5 | Middle of year 6 |
+| `steward`, somebody who only does what the list says | Late in year 5 | Late in year 6 | A borough in year 5, and not the freehold in nine years |
+| `nobody` | Deserted, mostly in year 3 | Deserted late in year 2 | Deserted, or broke, early in year 2 |
 
-- **The opening.** There's food for 12 days, and nobody leaves before the 14th even if nothing is done. Somebody following
-  the list has a village early in year 2, five minutes in at 1×. On the fair lease something happens nearly every
-  day of the first hundred, and never less than once in six.
-- **The list is a way to win, not the best one.** It's slower than thinking for yourself by a year or two. Given longer, the
-  other two on the fair lease buy the freehold in years 9 and 10, and four of the six tried on the hard one do by year 12.
-  When the list gave bad advice, the people who took it starved, so the soak tests now play by it.
-- **No policy wins at its limit.** Wages of 4 or 5 beat both 3, which nobody will work for, and 7, which nobody can
-  afford. Rent of 1 beats 0 and 2. Free provisions lost 2 games out of 4. Tolls and tariffs hardly matter to a
-  colony that sells most of what it makes itself.
-- **Carelessness loses.** Spending every mark as it comes in, or building nothing but cottages, is over by early in
-  year 2.
+What it holds the game to:
+
+- **It can always be finished, and never by accident.** Anybody who can play owns the place on every lease. Somebody who isn't there
+  loses it, though not at once. Money alone keeps a place going and gets it nowhere: two people after six years.
+- **The list is a way to win, not the best one.** Following it takes nearly two years longer than thinking. On a hard lease it isn't enough.
+- **A harder lease takes longer,** for both of them.
+- **There's no trick.** Eighteen people think they've found one: borrow everything, flatter the court, sell nothing till it's dear, let rooms,
+  buy cheap and carry, change the prices twice a day, buy all the land, or make only one thing. None gets there sooner, or leaves an
+  island worth more. A miser and a saint both lose it.
+- **There's always something to spend money on,** until it's yours. About a fifth of what the place is worth is in the treasury, taking one
+  year with another. After that there's a best day to go, and it's about two years later.
+- **Something comes up most days.** In any of the first five years, fewer than one day in three has nothing in it.
+- **Everything there is to build gets built by somebody.**
+
+No policy wins at its limit, and there's more than one way to be right in the middle:
+
+| On a fair lease, played well | Owns it in | Worth after seven years | To the valuer |
+|---|---|---|---|
+| What people expect, and everything else as it starts | year 4.8 | 60,000 | 513 |
+| A mark a day less than they expect | not in seven years | 39,000 | 320 |
+| A mark a day more | year 5.4 | 34,000 | 501 |
+| No rent | year 4.8 | 52,000 | 509 |
+| Rent of 1.5 | year 4.9 | 71,000 | 529 |
+| Rent of 2 | year 6.3 | 41,000 | 453 |
+| Half-price provisions | year 5.9 | 25,000 | 468 |
+| No toll | year 4.9 | 55,000 | 515 |
+| Toll of 25% | year 6.4 | 21,000 | 447 |
+
+Which liberties you claim, which great work you begin and who sits in the Hall each move the day it's yours by less than half a year either
+way, so they're about what sort of place it is and not about which is right.
+
+For one kind of game rather than all of them, `npm run sim -- 12 9 fair bot` plays 12 games of 9 years and says how each went.
+
+- **The opening.** There's food for 12 days, and nobody leaves before the 14th even if nothing is done. A village comes in the second half
+  of the first year, three or four minutes in at 1×.
+- **Carelessness loses.** Spending every mark as it comes in, or building nothing but cottages, is over by early in year 2.
+- **When the list gives bad advice, the people who take it starve,** so the soak plays by it.
 
 ## Saves
 
@@ -892,5 +931,27 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
     more out of one trade is enough to start with that trade, and there's nothing to learn: it's in the same tooltips as the rest.
 37. **The steward knows when to drop it.** One suggestion that somebody wouldn't take used to hold up all the rest, and one of them could
     be made impossible by a standing order. Somebody playing by the list sat on "Lay in firewood" for six years.
+
+38. **The game's judged by playing it.** Balance used to be three players and somebody's eye. Now it's 22, most of them up to no good, and a
+    list of sentences that have to stay true. It found that a hard lease took hardly longer than an easy one, that following the list was
+    nearly as good as thinking, and that changing prices twice a day beat everything. Whoever changes a number finds out in a minute what
+    else they changed. The cost is that the players have to be kept up with the game, because a bot that plays badly blames the rules.
+39. **Standing leaks.** It used to climb to 100 and stay there, so the last two charters asked for nothing you hadn't already got, and nobody
+    who'd won cared who wrote. Now a tenth goes every season, and so does one gift's worth of being used to presents. A quiet year with the
+    court is something you have to make up for.
+40. **People can see your carts.** A rich colony used to pay what a poor one did, and the money had nowhere to go. Expectations go up with the
+    charter and with what the place is worth, which is a sink that grows by itself and that you can choose to ignore. Ignoring it is a real
+    way to play: it makes a small, rich place, a Merchant Prince if you like, and the valuer doesn't care for it.
+41. **Mood does the work, and money buys mood.** High rent always paid and free suppers never did, because mood hardly touched anything. A
+    worker's pace now depends on it more than on turning up. So rent, wages, provisions, ale and a chapel are all prices for the same
+    thing, and the right mixture depends on what you've got cheap.
+42. **One toll, not a toll and a tariff.** They were two controls for one idea, and no amount of playing could find a setting of the second
+    that mattered. Whoever trades here pays the toll, carts and all.
+43. **Patrons pay differently.** Five people asking for sacks of grain on the same terms are one person with five hats. Now money and
+    standing pull apart, and the right answer to a letter changes as the game does.
+44. **The valuer counts the years.** An island used to be worth more the longer anybody sat on it, which made handing over a mistake. Time's
+    worth 20 a year in either direction, against 30 for a finished great work, so staying on has to be for something.
+45. **A freeholder can have the set.** Money piles up once the charters are bought. Two more great works are something to do with it, and the
+    skyline's better.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

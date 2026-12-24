@@ -1,10 +1,10 @@
 /** Whatever changes the rules, and there's a lot of it: that all of it does what it says, and that it can say what it does. */
 import { describe, expect, it } from 'vitest';
 import {
-  B, BUILDING_LIST, CLAUSE_LIST, EVENT_LIST, HEIRLOOM_LIST, LIBERTY_LIST, OFFICER_LIST, PATRON_LIST, type BuildingId, type Effect, type GoodId,
+  B, BUILDING_LIST, CLAUSE_LIST, EVENT_LIST, HEIRLOOM_LIST, LEASE_LIST, LIBERTY_LIST, OFFICER_LIST, PATRON_LIST, TRAIT_LIST, type BuildingId, type Effect, type GoodId,
 } from '../../src/data';
 import {
-  arrivals, cartRoom, crewPace, danger, doingOf, dues, duty, evening, feeling, fuelNeed, homeSize, inWords, marketDay, notice, plus, portion, priceOf, priceToBuild, rate, rateFrom,
+  arrivals, cartRoom, crewPace, danger, doingOf, dues, duty, evening, feeling, fuelNeed, goingWage, homeSize, inWords, marketDay, notice, plus, portion, priceOf, priceToBuild, rate, rateFrom,
   refresh, roadDays, seats, sentence, shareOut, spread, stallRent, times, upkeepOf, visitors, wearOut, write, type Line, type Sim,
 } from '../../src/sim';
 import { built, game, stock } from './helpers';
@@ -15,6 +15,8 @@ const SOURCES: [name: string, effects: readonly Effect[], have: (sim: Sim) => vo
   ...LIBERTY_LIST.map((l): (typeof SOURCES)[0] => [`a liberty: ${l.id}`, l.effects, (sim) => void sim.s.liberties.push(l.id)]),
   ...OFFICER_LIST.map((o): (typeof SOURCES)[0] => [`a seat for the ${o.id}`, o.effects, (sim) => void sim.s.household.push({ id: o.id, since: 0, unpaid: 0 })]),
   ...PATRON_LIST.map((p): (typeof SOURCES)[0] => [`a friend: ${p.id}`, p.boon, (sim) => void (sim.s.favour[p.id] = B.FAVOUR.friend)]),
+  ...LEASE_LIST.map((l): (typeof SOURCES)[0] => [`a lease: ${l.id}`, l.effects ?? [], (sim) => void (sim.s.lease = l.id)]),
+  ...TRAIT_LIST.map((t): (typeof SOURCES)[0] => [`an island: ${t.id}`, t.effects, (sim) => void (sim.s.trait = t.id)]),
   ...CLAUSE_LIST.map((c): (typeof SOURCES)[0] => [`a clause: ${c.id}`, c.effects ?? [], (sim) => void sim.s.clauses.push(c.id)]),
   ...HEIRLOOM_LIST.map((h): (typeof SOURCES)[0] => [`an heirloom: ${h.id}`, h.effects ?? [], (sim) => void (sim.s.heirloom = h.id)]),
   ...BUILDING_LIST.map((b): (typeof SOURCES)[0] => [
@@ -60,7 +62,12 @@ const STATS: Record<string, (sim: Sim, which: string) => number> = {
   stalls: (sim) => stallRent(sim),
   fuel: (sim) => fuelNeed(sim, { home: 1, coat: 5 }),
   supper: (sim) => portion(sim),
-  mood: (sim) => feeling(sim, sim.s.settlers[0]!),
+  mood: (sim) => {
+    // Whatever they expect to be paid, they get.
+    sim.s.policy.wage = goingWage(sim);
+    return feeling(sim, sim.s.settlers[0]!);
+  },
+  wages: (sim) => goingWage(sim),
   arrivals: (sim) => arrivals(sim),
   rent: (sim) => {
     for (const p of sim.s.settlers) p.coin = 50;

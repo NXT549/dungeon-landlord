@@ -153,9 +153,9 @@ test('starts something that will be finished by somebody else, and is asked for 
   await page.mouse.click(...(await spot(page)));
   const begun = await state(page);
   expect(begun.buildings.filter((b) => b.what === 'minster')).toHaveLength(1);
-  // There's only the one.
+  // There's only the one, until the place is theirs.
   await page.getByRole('button', { name: /^Lighthouse/ }).click();
-  await expect(page.getByText('One great work is as many as an island can stand.')).toBeVisible();
+  await expect(page.getByText('One great work is as many as the King can stand.')).toBeVisible();
   await turnTo(page, 'Crown');
   await expect(page.locator('.needs li', { hasText: 'A great work' })).toContainText('Your minster is going up');
   expect(errors, 'console errors').toEqual([]);

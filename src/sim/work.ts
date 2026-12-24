@@ -218,7 +218,7 @@ export function forecast(sim: Sim, what: BuildingId, at: number | null, lines?: 
   const { hands } = BUILDINGS[what];
   const r = starter(sim, what);
   if (!r) return {};
-  const base = hands * (B.PACE + B.PACE_MOOD * 0.65);
+  const base = hands * (B.PACE + (B.PACE_MOOD * B.ORDINARY) / 100);
   lines?.push({ text: `${hands} hands`, base });
   return scale(r.makes, (base * conditions(sim, { what, at, level: 1 }, r, lines) * B.DAYLIGHT[now(sim)]) / r.hours);
 }

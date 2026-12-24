@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { B, CALLERS, CHARTERS, LEASES, LIBERTIES, LIBERTY_LIST, PATRONS, PATRON_LIST } from '../../src/data';
+import { B, CALLERS, CHARTERS, GOODS, LEASES, LIBERTIES, LIBERTY_LIST, PATRONS, PATRON_LIST } from '../../src/data';
 import {
-  callerAt, charterFee, court, dispatch, dues, forget, friendly, giftPrice, happen, hours, letter, levy, offers, owed, payDues, post, signed, step, times, win, write, type Contract, type Sim,
+  callerAt, charterFee, court, dispatch, dues, forget, friendly, giftPrice, happen, hours, letter, levy, netWorth, offers, owed, payDues, post, signed, step, times, win, write,
+  type Contract, type Line, type Sim,
 } from '../../src/sim';
 import { built, days, game, ok, stock, why } from './helpers';
 
@@ -21,12 +22,32 @@ describe('a contract', () => {
       expect(c.qty).toBeGreaterThanOrEqual(5);
       expect(c.reward).toBeGreaterThan(0);
       expect(c.penalty).toBe(Math.round(c.reward * B.PENALTY));
-      expect(c.standing).toBeGreaterThanOrEqual(B.KEPT.min);
-      expect(c.standing).toBeLessThanOrEqual(B.KEPT.max);
+      const { counts } = PATRONS[c.patron];
+      expect(c.standing).toBeGreaterThanOrEqual(Math.floor(B.KEPT.min * counts));
+      expect(c.standing).toBeLessThanOrEqual(Math.ceil(B.KEPT.max * counts));
       if (sim.s.rank === 0) expect(['wool', 'cloth', 'ale', 'ore', 'tools']).not.toContain(c.good);
       expect(letter(c)).toMatch(new RegExp(`${c.qty}`.replace(/\B(?=(\d{3})+$)/, ',')));
       expect(letter(c)).not.toContain('{');
     }
+  });
+
+  it('pays better from some people, and counts for more from others', () => {
+    const sim = game();
+    sim.s.rank = 3;
+    const got = Object.fromEntries(PATRON_LIST.map((p) => [p.id, { over: [] as number[], standing: [] as number[] }]));
+    for (let i = 0; i < 2000; i++) {
+      const c = write(sim);
+      got[c.patron]!.over.push(c.reward / (c.qty * GOODS[c.good].price));
+      got[c.patron]!.standing.push(c.standing);
+    }
+    const mean = (list: number[]): number => list.reduce((a, b) => a + b, 0) / list.length;
+    const usual = (B.REWARD.low + B.REWARD.high) / 2;
+    for (const { id, pays } of PATRON_LIST) expect(mean(got[id]!.over) / usual, id).toBeCloseTo(pays, 1);
+    // Nobody's best at both, or there'd be nothing to think about.
+    const by = (what: 'pays' | 'counts'): string[] => [...PATRON_LIST].sort((a, b) => b[what] - a[what]).map((p) => p.id);
+    expect(by('pays').slice(0, 2)).not.toContain(by('counts')[0]);
+    expect(by('counts').slice(0, 2)).not.toContain(by('pays')[0]);
+    expect(mean(got.exchequer!.standing)).toBeGreaterThan(mean(got.baron!.standing) * 1.6);
   });
 
   it('pays the reward and standing once the last of it is delivered', () => {
@@ -103,13 +124,21 @@ describe('a contract', () => {
 });
 
 describe('the Crown', () => {
-  it('charges by the hex, the charter and the lease', () => {
+  it('charges by the hex, by what it’s worth, the charter and the lease', () => {
     const [fair, hard, soft] = [game(1), game(1, 'hard'), game(1, 'peppercorn')];
-    expect(dues(fair)).toBe(B.LEASED * B.DUES);
-    expect(dues(hard)).toBe(B.LEASED * B.DUES * LEASES.hard.dues);
-    expect(dues(soft)).toBe(B.LEASED * B.DUES * LEASES.peppercorn.dues);
+    const base = (sim: Sim): number => B.LEASED * B.DUES + netWorth(sim) * B.DUES_WORTH;
+    expect(dues(fair)).toBe(Math.round(base(fair)));
+    expect(dues(hard)).toBe(Math.round(base(hard) * LEASES.hard.dues));
+    expect(dues(soft)).toBe(Math.round(base(soft) * LEASES.peppercorn.dues));
     fair.s.rank = 2;
-    expect(dues(fair)).toBe(B.LEASED * B.DUES * (1 + 2 * B.DUES_RANK));
+    const lines: Line[] = [];
+    const bill = dues(fair, lines);
+    expect(bill).toBe(Math.round(base(fair) * (1 + 2 * B.DUES_RANK)));
+    expect(lines.reduce((n, l) => (n + (l.base ?? 0) + (l.add ?? 0)) * (l.mul ?? 1), 0)).toBeCloseTo(bill, -0.5);
+    // Somebody who sits on their money pays for the pleasure.
+    fair.s.coin += 10_000;
+    expect(dues(fair) - bill).toBeCloseTo(10_000 * B.DUES_WORTH * (1 + 2 * B.DUES_RANK), -0.5);
+    fair.s.coin -= 10_000;
     payDues(fair);
     expect(fair.s.standing).toBe(B.STANDING + 1);
     fair.s.coin = 0;
@@ -159,12 +188,34 @@ describe('the Crown', () => {
     expect(charterFee(game(), 4)).toBe(CHARTERS[4]!.fee);
   });
 
-  it('likes presents, and gets used to them', () => {
+  it('likes presents, gets used to them, and forgets', () => {
     const sim = game();
     const first = giftPrice(sim);
     ok(sim, { t: 'gift' });
     expect(sim.s.standing).toBe(B.STANDING + B.GIFT_STANDING);
-    expect(giftPrice(sim)).toBeGreaterThan(first * 1.4);
+    const second = giftPrice(sim);
+    expect(second).toBeGreaterThan(first * 1.4);
+    ok(sim, { t: 'gift' });
+    forget(sim);
+    expect(giftPrice(sim)).toBe(second);
+    for (let i = 0; i < 5; i++) forget(sim);
+    expect(giftPrice(sim)).toBe(first);
+  });
+
+  it('has a short memory for anybody who stops writing', () => {
+    const sim = game();
+    sim.s.standing = 80;
+    sim.s.nextOffer = 1e6;
+    sim.s.nextCaller = 1e6;
+    // Dues paid in full only slow it down.
+    days(sim, 4 * B.DAYS);
+    expect(sim.s.standing).toBeGreaterThan(80 * (1 - B.FADE) ** 4);
+    expect(sim.s.standing).toBeLessThan(60);
+    // Breaking a contract with nothing left to lose loses nothing.
+    court(sim, 'baron', 0);
+    sim.s.standing = 0;
+    forget(sim);
+    expect(sim.s.standing).toBe(0);
   });
 
   it('calls anybody rich enough a Merchant Prince', () => {

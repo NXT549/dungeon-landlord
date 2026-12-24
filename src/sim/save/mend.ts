@@ -46,7 +46,6 @@ export function mend(s: GameState): void {
   s.policy.wage = within(s.policy.wage, B.WAGE);
   s.policy.rent = within(s.policy.rent, B.RENT);
   s.policy.toll = within(s.policy.toll, B.TOLL);
-  s.policy.tariff = within(s.policy.tariff, B.TARIFF);
   for (const o of Object.values(s.orders)) o.keep = Math.min(Math.floor(o.keep), B.KEEP_MOST);
 
   s.goal = Math.min(s.goal, GOALS.length);
