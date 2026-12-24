@@ -1,0 +1,51 @@
+/* What's falling, laid over the window the island's seen through. */
+.falling {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  animation: begin 1.6s ease-out;
+}
+
+.falling.over {
+  opacity: 0;
+  transition: opacity 1s;
+}
+
+.falling > div {
+  position: absolute;
+  inset: 0;
+}
+
+.falling canvas {
+  position: absolute;
+  animation: fall var(--pace) linear infinite;
+}
+
+@keyframes begin {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: rotate(var(--turn)) translateY(calc(var(--tile) * -0.5));
+  }
+  to {
+    transform: rotate(var(--turn)) translateY(calc(var(--tile) * 0.5));
+  }
+}
+
+.drift {
+  animation: drift 4.6s ease-in-out infinite alternate;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-15px);
+  }
+  to {
+    transform: translateX(15px);
+  }
+}

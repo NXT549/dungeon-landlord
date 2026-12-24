@@ -85,10 +85,13 @@
 }
 
 .purse {
+  position: relative;
+  align-self: stretch;
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
+  margin: 0 0 -6px auto;
+  padding-bottom: 6px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -118,6 +121,48 @@
   color: var(--tomato-deep);
   text-decoration: underline wavy 2px;
   text-underline-offset: 4px;
+}
+
+/* What's just come or gone hangs out from under the bar for a moment, as if somebody had opened a drawer. */
+.rung {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.rung > span {
+  display: block;
+  padding: 3px 14px 6px 10px;
+  background: var(--mustard);
+  font-size: 0.95rem;
+  line-height: 1.2;
+  animation: drawer 0.26s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+.rung > .going-up {
+  transform: translateY(-101%);
+  transition: transform 0.2s ease-in;
+}
+
+@keyframes drawer {
+  from {
+    transform: translateY(-101%);
+  }
+}
+
+/* On its way to the purse. */
+.coin.flying {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  pointer-events: none;
 }
 
 .stats {
@@ -514,6 +559,20 @@
   font-weight: 700;
 }
 
+/* Yes, this one. */
+:is(.tabs, .bottom-tabs) .on .badge {
+  animation: nod 0.3s cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+
+@keyframes nod {
+  40% {
+    transform: translateY(-3px) rotate(-7deg) scale(1.1);
+  }
+  75% {
+    transform: translateY(1px) rotate(2deg);
+  }
+}
+
 /* Tabs are packed edge to edge, so their ring goes inside. */
 :is(.tabs, .bottom-tabs) button:focus-visible {
   outline-offset: -4px;
@@ -718,6 +777,11 @@
   animation: rise-up 0.18s ease-out;
 }
 
+/* So that whatever the file's about can be brought out from under it. */
+.table:has(.sheet) .map-scroll {
+  padding-bottom: 62cqh;
+}
+
 /* ---------------------------------------------------------------- a phone on its side */
 
 /* There's width to spare and no height, so the tabs go down the left, and a file opens beside the island, not over it. */
@@ -768,6 +832,21 @@
     width: min(400px, 56%);
     max-height: none;
     box-shadow: -3px 0 #0c333859;
+  }
+
+  .table:has(.sheet) .map-scroll {
+    display: flex;
+    padding-bottom: 0;
+  }
+
+  .map-stage {
+    flex: none;
+  }
+
+  .table:has(.sheet) .map-scroll::after {
+    content: '';
+    flex: none;
+    width: min(400px, 56cqw);
   }
 
   .notices {
@@ -824,6 +903,10 @@
 }
 
 /* Less motion, whether it's the player or their computer that asked. */
-.calm :is(.notice, .sheet) {
+.calm :is(.notice, .sheet, .rung > span, .tabs .badge, .bottom-tabs .badge) {
   animation: none;
+}
+
+.calm .rung > .going-up {
+  transition: none;
 }

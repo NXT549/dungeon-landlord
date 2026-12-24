@@ -6,16 +6,20 @@ import type { ComponentChild } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../app/game';
 import { reducedMotion } from '../app/settings';
-import { setUi, ui } from '../app/store';
+import { setUi, ui, type Picked as Pick } from '../app/store';
 import { BUILDINGS, type BuildingId } from '../data';
 import { Choices, Cursor, Ghost, Picked, Reach, Tag, Way } from '../render/board/Marks';
 import { Island } from '../render/board/Island';
 import { viewOf } from '../render/board/Land';
 import { Movers } from '../render/board/Movers';
+import { Weather } from '../render/board/Weather';
 import { BOARD, centre, hexFrom, wayTo } from '../render/board/geometry';
 import { chartOf } from '../render/board/Sea';
+import { skyOf } from '../render/weather';
 import { NEXT, canPlace, clamp, colOf, dayOf, deedPrice, entries, fits, hexAt, now, recipeOf, rowOf, suits, toward, within, type Sim } from '../sim';
 import { act, pick, showIn } from './control';
+import { partyAt } from './Cheer';
+import { board } from './till';
 import { useSize } from './hooks';
 import { BuildBar } from './BuildBar';
 import { Icon } from './Icon';
@@ -148,18 +152,46 @@ export function Board() {
     if (ready) show(hall, true);
   }, [ready, sim.s.seed]);
 
-  /** Where a hex is in the window, and how much of the window isn't under the bar. */
-  const inWindow = (at: number): { x: number; y: number; clear: number } => ({
-    x: centre(at)[0] * scale + ox - frame.current!.scrollLeft,
-    y: centre(at)[1] * scale + oy - frame.current!.scrollTop,
-    clear: h - (bar.current ? bar.current.offsetHeight + 12 : 0),
+  // Whatever's been picked might be out of sight, or under its own file.
+  const chosen = placeOf(sim, ui.picked);
+  useEffect(() => {
+    if (ready && chosen !== undefined && outBy(chosen) > 0) show(chosen, true);
+  }, [chosen, ready]);
+
+  /** Where a hex is in the window, and how far across and down there's nothing lying over it: no bar, and no file. */
+  const inWindow = (at: number): { x: number; y: number; right: number; foot: number } => {
+    const el = frame.current!;
+    const file = el.closest('.table')?.querySelector<HTMLElement>('.sheet');
+    const under = file && file.offsetWidth >= w ? file.offsetTop : h;
+    return {
+      x: centre(at)[0] * scale + ox - el.scrollLeft,
+      y: centre(at)[1] * scale + oy - el.scrollTop,
+      right: file && file.offsetWidth < w ? file.offsetLeft : w,
+      foot: under - (bar.current ? bar.current.offsetHeight + 12 : 0),
+    };
+  };
+  // Coins come from somewhere, if it's anywhere to be seen.
+  useEffect(() => {
+    board.find = (at) => {
+      const r = frame.current!.getBoundingClientRect();
+      const { x, y } = inWindow(at);
+      return r.width > 0 && x > 0 && y > 0 && x < r.width && y < r.height ? [r.left + x, r.top + y] : null;
+    };
+    return () => {
+      board.find = null;
+    };
   });
+  /** How far a hex is from being properly in view. */
+  const outBy = (at: number): number => {
+    const { x, y, right, foot } = inWindow(at);
+    return Math.hypot(x - clamp(x, 40, right - 40), y - clamp(y, 40, foot - 40));
+  };
   /** Scrolls until a hex is comfortably in view, or right to the middle. */
   const show = (at: number, middle = false): void => {
-    const { x, y, clear } = inWindow(at);
-    const [mx, my] = middle ? [w / 2, clear / 2] : [Math.min(w / 2, 90), Math.min(clear / 2, 90)];
-    frame.current!.scrollLeft += x - clamp(x, mx, w - mx);
-    frame.current!.scrollTop += y - clamp(y, my, clear - my);
+    const { x, y, right, foot } = inWindow(at);
+    const [mx, my] = middle ? [right / 2, foot / 2] : [Math.min(right / 2, 90), Math.min(foot / 2, 90)];
+    frame.current!.scrollLeft += x - clamp(x, mx, right - mx);
+    frame.current!.scrollTop += y - clamp(y, my, foot - my);
   };
 
   // ----- Pressing things -----
@@ -274,7 +306,7 @@ export function Board() {
 
   // ----- What to draw over it -----
 
-  const view = viewOf(sim);
+  const view = viewOf(sim, sim.s.tick < ui.party);
   const moving = !reducedMotion(game.settings);
   const { placing } = ui;
   const at = hover >= 0 ? hover : cursor;
@@ -287,13 +319,9 @@ export function Board() {
   useEffect(() => {
     if (!placing || !ready) return;
     const { spots, sale } = roomFor(sim, placing, seen);
-    const off = (hex: number): number => {
-      const { x, y, clear } = inWindow(hex);
-      return Math.hypot(x - clamp(x, 40, w - 40), y - clamp(y, 40, clear - 40));
-    };
     const next = toward(sim, placing)?.at;
-    const [nearest] = (spots || next === undefined ? hexesIn(spots || sale) : [next]).sort((a, b) => off(a) - off(b));
-    if (nearest !== undefined && off(nearest) > 0) show(nearest, true);
+    const [nearest] = (spots || next === undefined ? hexesIn(spots || sale) : [next]).sort((a, b) => outBy(a) - outBy(b));
+    if (nearest !== undefined && outBy(nearest) > 0) show(nearest, true);
   }, [placing, ready, view.own]);
 
   // People keep pace with the clock, and stop when it does.
@@ -312,7 +340,7 @@ export function Board() {
   }, [rate]);
 
   const marks = placing ? <Placing sim={sim} what={placing} at={at} seen={seen} letters={view.letters} /> : shown(sim, at, keys && hover < 0, view.letters);
-  const text = at >= 0 ? describe(sim, at, view.letters) : '';
+  const text = at < 0 ? '' : at === partyAt(sim) ? 'A party. It’s for you.' : describe(sim, at, view.letters);
   return (
     <div class={`map ${placing ? 'placing' : ''}`}>
       <div
@@ -336,7 +364,7 @@ export function Board() {
             <>
               <Island view={view} scale={scale} ox={ox} oy={oy} w={sw} h={sh} frame={frame} />
               <div class="movers" style={{ transform: `translate(${ox}px,${oy}px) scale(${scale})` }} aria-hidden="true">
-                <Movers sim={sim} frac={game.frac} road={view.road} moving={moving} tracks={view.tracks} />
+                <Movers sim={sim} frac={game.frac} road={view.road} moving={moving} tracks={view.tracks} news={view.news} works={view.works} />
               </div>
               {marks && (
                 <svg class="marks" viewBox={box} aria-hidden="true">
@@ -347,6 +375,7 @@ export function Board() {
           )}
         </div>
       </div>
+      {ready && moving && <Weather sky={skyOf(sim)} w={w} h={h} />}
       {text !== '' && !placing && (
         <p class="plaque" aria-hidden="true">
           {text}
@@ -361,6 +390,14 @@ export function Board() {
       {placing && <BuildBar bar={bar} sim={sim} what={placing} at={at} build={() => place(at, false)} />}
     </div>
   );
+}
+
+/** The hex that somebody or something is on, if there's one that would do. */
+function placeOf(sim: Sim, picked: Pick | null): number | undefined {
+  if (picked?.k === 'hex') return picked.at;
+  const p = picked?.k === 'settler' ? sim.s.settlers.find((q) => q.id === picked.id) : undefined;
+  const id = picked?.k === 'building' ? picked.id : (p?.job ?? p?.home);
+  return id == null ? undefined : sim.plan.byId.get(id)?.at;
 }
 
 /** What the plaque says about a hex. The sea has nothing to declare. */

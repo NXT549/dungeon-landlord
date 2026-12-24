@@ -196,7 +196,7 @@ export function Meter({ value, max = 100, label, tone = '' }: { value: number; m
   const share = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
   return (
     <span class={`meter ${tone}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} aria-label={label}>
-      <span class="meter-fill" style={{ width: `${(share * 100).toFixed(1)}%` }} />
+      <span class="meter-fill" style={{ transform: `scaleX(${share.toFixed(3)})` }} />
     </span>
   );
 }

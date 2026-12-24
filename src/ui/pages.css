@@ -339,6 +339,14 @@
   margin: 10px 0 6px;
 }
 
+.going {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
 .file > .seg {
   margin-top: 8px;
 }

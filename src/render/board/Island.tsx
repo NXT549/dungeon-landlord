@@ -66,7 +66,7 @@ const PAUSE_MS = 80;
 const FADE_MS = 180;
 
 const STAGE = ['scale', 'ox', 'oy', 'w', 'h'] as const;
-const VIEW = ['letters', 'road', 'own', 'works', 'tracks'] as const;
+const VIEW = ['letters', 'road', 'own', 'works', 'tracks', 'news'] as const;
 const alike = <T,>(a: T, b: T, keys: readonly (keyof T)[]): boolean => keys.every((k) => a[k] === b[k]);
 
 /** As far as anything on a hex reaches from the middle of it, and a little more. Whatever changes there, going over this much covers it. */
@@ -85,6 +85,7 @@ export function changed(a: View, b: View): number[] {
     for (const one of [...x, ...y]) if (!x.has(one) || !y.has(one)) for (const at of hexes(one)) out.add(at);
   };
   compare(a.works, b.works, (one) => [parseInt(one)]);
+  compare(a.news, b.news, (one) => [parseInt(one)]);
   compare(a.tracks, b.tracks, (one) => pairsOf(one)[0]!);
   [...a.own].forEach((mine, at) => mine !== b.own[at] && out.add(at));
   return [...out];

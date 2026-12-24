@@ -1,5 +1,6 @@
 /** Where goods wait, change hands, set off, and get counted. */
 import type { ComponentChildren } from 'preact';
+import type { TownId } from '../../data/types';
 import { Line } from '../art/Line';
 import { C } from '../art/palette';
 import { flecks, scallop } from '../art/strokes';
@@ -193,6 +194,9 @@ export const Mule = ({ x, y, s = 1, flip = false, pack = false }: { x: number; y
     )}
   </At>
 );
+
+/** What each town paints its wagons with. */
+export const STRIPES: Record<TownId, string> = { ashby: C.leaf, cragfast: C.orange, wether: C.green, merrowport: C.pinkDark };
 
 /** A wagon under canvas. Faces right, like everyone with somewhere to be. */
 export const Wagon = ({ x = 0, y = 0, s = 1, flip = false, stripe = C.red }: { x?: number; y?: number; s?: number; flip?: boolean; stripe?: string }) => (

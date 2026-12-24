@@ -49,7 +49,7 @@ const Backdrop = still<{ seed: number; moving: boolean }>(({ seed, moving }) => 
         <>
           <Island view={view} scale={scale} ox={ox} oy={oy} w={w} h={h} />
           <div class="movers" style={{ transform: `translate(${ox}px,${oy}px) scale(${scale})` }}>
-            <Movers sim={sim} frac={0} road={view.road} moving={moving} tracks={view.tracks} quiet />
+            <Movers sim={sim} frac={0} road={view.road} moving={moving} tracks={view.tracks} news={view.news} works={view.works} quiet />
           </div>
         </>
       )}

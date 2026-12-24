@@ -96,7 +96,8 @@ for (const [width, height] of [[390, 844], [1280, 800]] as const) {
       const errors = watchConsole(page);
       const look = async (): Promise<Buffer> => {
         await drawn(page);
-        await page.addStyleTag({ content: '.movers, .message, .notices, .zoom { visibility: hidden !important; }' });
+        // Only the island. Whatever lies over it comes and goes as it likes, and some of it's the weather.
+        await page.addStyleTag({ content: '.movers, .message, .notices, .zoom, .rung, .falling { visibility: hidden !important; }' });
         return page.locator('.map-scroll').screenshot();
       };
       const sim = village();

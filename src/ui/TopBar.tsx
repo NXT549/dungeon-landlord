@@ -1,17 +1,18 @@
 /** The date, the clock, the money, and whether anybody is about to be hungry, cold or homeless. */
 import { game } from '../app/game';
 import { reducedMotion } from '../app/settings';
-import { setUi } from '../app/store';
+import { setUi, ui } from '../app/store';
 import { B, EVENTS, FOODS, GOODS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
 import { Dial } from '../render/art/Dial';
+import { SKIES, skyOf } from '../render/weather';
 import {
-  HEADINGS, HEADING_IDS, arrivals, beds, dateOf, dayOf, daysLeft, doingOf, foodDays, freeBeds, fuelDays, fuelNeed, grievance, hourOf, inDays, lower, mood, now, num, plural, portion,
+  HEADINGS, HEADING_IDS, arrivals, beds, dateOf, dayOf, doingOf, foodDays, freeBeds, fuelDays, fuelNeed, grievance, hourOf, inDays, lower, mood, now, num, plural, portion,
   profit, sentence, spirits, yearOf, type Line, type Sim,
 } from '../sim';
 import { Stat } from './bits';
 import { shift, togglePause } from './control';
 import { Icon } from './Icon';
-import { clockText, dateText, signed, tenth, whole } from './say';
+import { clockText, dateText, forMore, signed, tenth, whole } from './say';
 import { Sum, Tip } from './Tip';
 
 const YEAR = B.DAYS * 4;
@@ -22,7 +23,7 @@ const Going = ({ sim }: { sim: Sim }) => (
     {sim.s.events.map((h) => (
       <p key={h.id}>
         <b>{EVENTS[h.id].name}</b>
-        {h.town && ` at ${TOWNS[h.town].name}`}, for {plural(daysLeft(sim, h.until), 'more day')}. {sentence(doingOf(h))}
+        {h.town && ` at ${TOWNS[h.town].name}`}, {forMore(sim, h)}. {sentence(doingOf(h))}
       </p>
     ))}
     {sim.s.coming?.told && (
@@ -48,6 +49,7 @@ function When({ sim }: { sim: Sim }) {
             {dateText(tick)}, {clockText(tick)}
           </h4>
           <p>{SEASON_TEXT[n]}</p>
+          <p>{SKIES[skyOf(sim)]}</p>
           <p>
             There’s light enough to work from {B.DAWN[n]}:00 to {B.DAWN[n] + B.DAYLIGHT[n]}:00. {SEASONS[(n + 1) % 4]} is {plural(left, 'day')} away.
           </p>
@@ -85,6 +87,25 @@ function Clock() {
   );
 }
 
+/** How long it takes to go back under the bar. */
+const AWAY_MS = 220;
+
+/** Whatever's just come in or gone out all at once, and what for. */
+const Rung = () => {
+  const now = Date.now();
+  return (
+    <span class="rung" aria-hidden="true">
+      {ui.rung
+        .filter((r) => r.until > now)
+        .map((r) => (
+          <span key={r.id} class={r.until - now < AWAY_MS ? 'going-up' : undefined}>
+            <b>{signed(r.n)}</b> {HEADINGS[r.on].name}
+          </span>
+        ))}
+    </span>
+  );
+};
+
 function Purse({ sim }: { sim: Sim }) {
   const book = sim.s.ledger.yesterday;
   const made = profit(book);
@@ -113,6 +134,7 @@ function Purse({ sim }: { sim: Sim }) {
         {signed(made)}
         <small> yesterday</small>
       </span>
+      <Rung />
     </Tip>
   );
 }

@@ -5,7 +5,7 @@
 import type { BuildGroup, BuildingId, CallerId, ClauseId, GoodId, HeirloomId, LenderId, OfficerId, PatronId, TownId } from '../data';
 import type { BadgeName } from '../render/art/Badge';
 import type { Sitter } from '../render/art/people';
-import type { Page, SimEvent, TripPlan } from '../sim';
+import type { Heading, Page, SimEvent, TripPlan } from '../sim';
 
 export type ModalId = 'settings' | 'help' | 'caller' | 'charter' | 'liberty' | 'won' | 'over' | 'records' | 'keep' | 'bring' | 'print' | null;
 
@@ -25,6 +25,14 @@ export interface Notice {
   page?: Page;
   /** Whatever else pressing it opens. */
   also?: Partial<Ui>;
+  until: number;
+}
+
+/** Money that's just come or gone, under the purse for a moment. */
+export interface Rung {
+  id: number;
+  on: Heading;
+  n: number;
   until: number;
 }
 
@@ -74,6 +82,10 @@ export const ui = {
   said: null as Answered | null,
   confirm: null as Confirm | null,
   notices: [] as Notice[],
+  rung: [] as Rung[],
+  /** When the paper stops falling, and the hour the party's over. */
+  cheer: 0,
+  party: 0,
   /** On the title: whether you're being asked which island, and what you've said so far about what goes in the lease and on the boat. */
   asking: false,
   clauses: [] as ClauseId[],
@@ -122,5 +134,5 @@ export const tidyUi = (): void =>
   setUi({
     page: 'build', map: true, group: 'food', deed: null, people: 'work', officer: null, trade: 'market', crown: 'contracts', letter: null, patron: null, accounts: 'books', lender: null,
     good: null, trip: null, placing: null, picked: null, modal: null, caller: null, said: null, confirm: null, notices: [],
-    asking: false, clauses: [], heirloom: null,
+    rung: [], cheer: 0, party: 0, asking: false, clauses: [], heirloom: null,
   });

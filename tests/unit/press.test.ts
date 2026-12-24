@@ -9,6 +9,7 @@ import { CharterPicture } from '../../src/render/charters';
 import { NOWHERE, both, moved, roomOf, set, type Box, type Mark } from '../../src/render/press';
 import { Print } from '../../src/render/Print';
 import { Heading, Lid } from '../../src/render/scenes';
+import { SEASONS as INKS } from '../../src/render/seasons';
 import { finish } from '../../src/render/spare';
 import { Road, TownPicture } from '../../src/render/towns';
 import { Plot } from '../../src/ui/pages/Build';
@@ -19,7 +20,7 @@ import { YEAR, run } from './run';
 // People are painted, not printed, and there's nothing to paint on here.
 vi.mock('../../src/render/art', () => ({ portraitUrl: () => '', sitFor: () => Promise.resolve() }));
 
-const SEASONS = [0, 1, 2, 3];
+const SEASONS = INKS.map((_, i) => i);
 const marksOf = (art: ComponentChildren, season = 1, stamping = false): Mark[] => {
   const marks: Mark[] = [];
   finish(set(art, caseFor(season), marks, stamping));

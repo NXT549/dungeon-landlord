@@ -5,20 +5,23 @@ import { goTo, notice, setUi, ui, type Picked, type Ui } from '../app/store';
 import { unlockAudio, wantAudio } from '../audio/context';
 import { configureMusic, setMood } from '../audio/music';
 import { configureSound, play } from '../audio/sfx';
-import { BUILDINGS, CALLERS, CHARTERS, EVENTS, LENDERS, LIBERTIES, OFFICERS, PATRONS, SEASONS, SEASON_TEXT, TOWNS, type EventId } from '../data';
+import { BUILDINGS, CALLERS, CHARTERS, EVENTS, LENDERS, LIBERTIES, OFFICERS, PATRONS, SEASONS, SEASON_TEXT, TOWNS, season, type EventId } from '../data';
 import type { BadgeName } from '../render/art/Badge';
 import { OFFICER_ART, PATRON_ART, STEWARD } from '../render/art/cast';
-import { callerAt, inDays, lower, num, seasonOf, sentence, spoken, the, titleOf, yearOf, type Action, type Result, type SimEvent } from '../sim';
+import { seenAt } from '../render/board/Land';
+import { callerAt, inDays, lower, num, profit, seasonOf, sentence, spoken, the, titleOf, yearOf, type Action, type Result, type SimEvent } from '../sim';
 import { faceOf } from './bits';
-import { bundle } from './say';
+import { cheer } from './Cheer';
+import { bundle, eventText, signed } from './say';
 import { TABS } from './tabs';
+import { byAsking, watchFinger } from './till';
 
 /** Things that make no noise of their own. */
 const CLICKS = new Set<Action['t']>(['hands', 'first', 'recipe', 'assign', 'order', 'policy', 'stall', 'stay', 'sign', 'decline', 'rename', 'dismiss']);
 
 /** Runs an action and complains properly if it fails. */
 export function act(a: Action): Result {
-  const r = game.act(a);
+  const r = byAsking(() => game.act(a));
   if (!r.ok) {
     notice('error', 'trouble', r.why, '', 3.5);
     play('error');
@@ -99,10 +102,6 @@ const EVENT_BADGE: Record<EventId, BadgeName> = {
 };
 export const eventBadge = (id: EventId): BadgeName => EVENT_BADGE[id];
 
-/** An event's text with the names filled in. */
-export const eventText = (text: string, e: { town?: keyof typeof TOWNS; what?: keyof typeof BUILDINGS }): string =>
-  text.replace('{town}', e.town ? TOWNS[e.town].name : 'A town').replace('{building}', e.what ? lower(BUILDINGS[e.what].name) : 'kitchen');
-
 /** Shows somebody in, or whoever ought to be seen first. */
 export const showIn = (caller: Ui['caller'] = null): void => setUi({ modal: 'caller', caller, said: null });
 
@@ -127,9 +126,17 @@ function tell(e: SimEvent): void {
   switch (e.t) {
     case 'placed':
       return play('place');
-    case 'built':
-      notice('good', 'house', `${BUILDINGS[e.what].name} ${e.level === 1 ? 'open' : 'improved'}`, '', 4, 'build');
+    case 'built': {
+      const { name, stages, effects } = BUILDINGS[e.what];
+      if (stages && e.level > stages.length) {
+        cheer();
+        notice('good', 'medal', `${name}: finished`, sentence(effects ?? []), 12, 'build', { group: 'great' });
+        return play('charter');
+      }
+      if (stages) notice('good', 'medal', `${name}: ${e.level === 1 ? 'a start' : lower(stages[e.level - 2]!.name)}, done`, `Next, ${lower(stages[e.level - 1]!.name)}.`, 7, 'build', { group: 'great' });
+      else notice('good', 'house', `${name} ${e.level === 1 ? 'open' : 'improved'}`, '', 4, 'build');
       return play('built');
+    }
     case 'mended':
       notice('good', 'tools', `${BUILDINGS[e.what].name} open again`, '', 4, 'build');
       return play('built');
@@ -184,8 +191,9 @@ function tell(e: SimEvent): void {
       const def = EVENTS[e.id];
       const text = eventText((e.saved && def.saved) || def.text, e);
       const lost = e.lost && Object.keys(e.lost).length > 0 ? ` With it went ${bundle(e.lost, (n) => num(Math.ceil(n)))}.` : '';
+      const at = seenAt(sim, e.id);
       // If somebody's come about it, they'll say so themselves.
-      if (!def.brings) notice(e.saved || def.tone === 'good' ? 'good' : def.tone === 'bad' ? 'bad' : 'news', eventBadge(e.id), def.name, text + lost, 12, e.id === 'fire' ? 'build' : undefined);
+      if (!def.brings) notice(e.saved || def.tone === 'good' ? 'good' : def.tone === 'bad' ? 'bad' : 'news', eventBadge(e.id), def.name, text + lost, 12, e.id === 'fire' ? 'build' : undefined, at === undefined ? undefined : { map: true, picked: { k: 'hex', at } });
       return play(def.tone === 'good' ? 'arrive' : 'alarm');
     }
     case 'eventOver': {
@@ -247,20 +255,26 @@ function tell(e: SimEvent): void {
       return notice('good', 'coin', 'Back in credit', 'The Crown has put its pen down.', 6, 'accounts');
     case 'charter':
       if (!CHARTERS[e.rank + 1]) return;
+      cheer();
       setUi({ modal: 'charter' });
       return play('charter');
     case 'goal':
       notice('good', 'goal', `Done: ${e.title}`, e.reward > 0 ? `The Crown has sent ${num(e.reward)} marks, to encourage you.` : '', 6);
       return play('goal');
     case 'season': {
-      // Nobody needs telling twice what a winter is.
       const n = seasonOf(sim.s.tick);
-      return yearOf(sim.s.tick) === 1 ? notice('news', SEASON_BADGE[n]!, SEASONS[n], SEASON_TEXT[n], 8) : undefined;
+      const last = sim.s.ledger.past.at(-1);
+      const came = last ? `${SEASONS[season(last.n)]} came to ${signed(profit(last.book))} marks.` : '';
+      // Nobody needs telling twice what a winter is.
+      const text = yearOf(sim.s.tick) === 1 ? `${SEASON_TEXT[n]} ${came}` : came;
+      return notice('news', SEASON_BADGE[n]!, SEASONS[n], text, 8, 'accounts', { accounts: 'books', books: 'seasons' });
     }
     case 'won':
+      cheer();
       setUi({ modal: 'won' });
       return play('win');
     case 'over':
+      if (e.how === 'given') cheer();
       setUi({ modal: 'over' });
       return play(e.how === 'given' ? 'win' : 'lose');
   }
@@ -289,6 +303,7 @@ export function wireControls(): void {
   addEventListener('keydown', onKey);
   addEventListener('click', onClick);
   addEventListener('pointerdown', () => unlockAudio(), { capture: true });
+  watchFinger();
   game.onEvents((events) => events.forEach(tell));
   tune();
   game.subscribe(tune);

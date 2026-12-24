@@ -38,7 +38,13 @@ date. The formulas are kept by hand, so where they and `src/sim` disagree, the c
 - **Mid-century board game:** flat colour, square corners, no outlines or gloss. Light from the left, a darker plane
   on the right, a hard shadow falling up and to the right, fine engraved lines inside flat shapes. This is the look
   the owner asked for, so new drawings match the detail of the old ones.
-- **The board turns with the year.** Ground and leaves take their inks from the season: blossom, green, rust, snow.
+- **The board turns with the year.** Ground and leaves take their inks from the season: blossom, green, rust, snow. A dry spell has a
+  set of its own.
+- **There's weather,** a couple of days of each: cloud, rain, snow, falling leaves. It's worked out from the island's seed and the day,
+  and does nothing at all, except that a harsh winter is always a blizzard and a dry spell never rains. The dial says what it is.
+- **Whatever's going on is out there to be seen.** Every event has a picture on a hex, or somewhere it shows: a fair with a bear on the
+  green, tents along the King's Road, a barrier at the gate, a queue of people who can't sleep. They choose somewhere empty near the
+  square, keep to it, and move over for anything you build. Press one and it says what it is, how long it'll be there, and what it does.
 - **Busy pictures, quiet pages.** Pattern, shadow and detail are for the drawings. Words sit on plain paper with a thin line
   between one row and the next, and controls are flat (decision 24).
 - **Ink:** `#22202b` ink, `#fffdf6` paper, `#f6ecd6` cream (something to press), `#f2b632` mustard, `#c93a22` tomato (the one
@@ -763,8 +769,12 @@ the window's, and nothing you'd press goes under a notch.
 - **Files.** Press a building, a hex or a settler for everything about them, and everything you can do to them.
 - **Buttons.** Anything that costs or pays marks has the sum on its button. If it can't be done now the button goes pale, and
   says why not when it's pressed.
-- **News** comes up at the edge for a few seconds. What you did yourself is only a sound, and so are people moving in, once
-  there are twenty.
+- **News** comes up at the edge for a few seconds, and goes to its hex if you press it. What you did yourself is only a sound, and so are
+  people moving in, once there are twenty. Each season's turn says what the last one came to.
+- **Money that comes or goes all at once** hangs out from under the purse for a moment: how much, and what for. If it's coming in, a few
+  coins follow it, from your finger, the yard or the Hall. What trickles in all day is yesterday's figure, and the Accounts.
+- **Big days** are a charter, a great work finished, the freehold and handing over. There's paper, and then a party on the green for two
+  days. Anything finished or mended goes up in a cloud of dust. None of it waits for you, and none of it's in the save.
 - **Charts** are drawn from the histories in the save. One axis each, never more than two lines, told apart by a key as
   well as a colour (`#00809c` and `#c93a22`, checked for colour blindness). A finger, a mouse or the arrow keys read any
   day, and the same figures are in a table folded away underneath.
@@ -953,5 +963,11 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
     worth 20 a year in either direction, against 30 for a finished great work, so staying on has to be for something.
 45. **A freeholder can have the set.** Money piles up once the charters are bought. Two more great works are something to do with it, and the
     skyline's better.
+46. **The island says what's going on.** Thirty-six things could be happening, and all but the snow were a line of type. Now each is a
+    picture of about a hex, printed with the ground, with two or three live pieces on top. So the news costs nothing while it's
+    standing there, and one hex when it comes and goes.
+47. **Weather's for looking at.** Rules that changed with the rain would need a forecast, and there's one already, for things that matter.
+    It comes from the seed, so it isn't saved and can't drift. It's one canvas the size of the board, painted once and slid along by
+    the browser, because a hundred live drops of rain would cost more than the rest of the island.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

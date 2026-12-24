@@ -10,12 +10,13 @@ import { OFFICER_ART, STEWARD, settlerArt } from '../render/art/cast';
 import { Textures } from '../render/art/Textures';
 import { Season } from '../render/Print';
 import { Heading } from '../render/scenes';
-import { wear } from '../render/seasons';
+import { DRY, wear } from '../render/seasons';
 import { Paused } from '../render/still';
 import { GOALS } from '../data';
-import { dayOf, now, type Page, type Sim } from '../sim';
+import { dayOf, going, now, type Page, type Sim } from '../sim';
 import { faceOf } from './bits';
 import { Board } from './Board';
+import { Cheer } from './Cheer';
 import { wireControls } from './control';
 import { Dialogs } from './Dialogs';
 import { useMedia, useRefresh } from './hooks';
@@ -158,7 +159,7 @@ export function App() {
   useEffect(() => wireControls(), []);
   const calm = reducedMotion(game.settings);
   const { sim } = game;
-  const season = sim ? now(sim) : 1;
+  const season = !sim ? 1 : going(sim, 'drought') ? DRY : now(sim);
   useLayoutEffect(() => void document.documentElement.classList.toggle('calm', calm), [calm]);
   useLayoutEffect(() => wear(season), [season]);
   // Portraits are drawn in spare moments, so that no page has to wait for its people.
@@ -179,6 +180,7 @@ export function App() {
       {sim ? <Play key={sim.s.seed} /> : <Title />}
       <Dialogs />
       <Notices />
+      <Cheer />
       <TipLayer />
     </Season.Provider>
   );

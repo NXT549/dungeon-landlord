@@ -62,8 +62,25 @@ const WINTER: Inks = {
   '--summer': 'hidden', '--winter': 'visible', '--snow': 'visible', '--bare': 'visible', '--leaves': 'hidden',
 };
 
-/** In the order the calendar has them: 0 is spring. */
-export const SEASONS: readonly Inks[] = [SPRING, SUMMER, AUTUMN, WINTER];
+/** A summer that hasn't been told when to stop. */
+const DROUGHT: Inks = {
+  ...SUMMER,
+  '--sky': '#f7e6bd', '--mist': '#f1e3c2', '--track': '#fbf1d8', '--track-edge': '#c79a62',
+  '--meadow': '#dccf86', '--meadow-1': '#bfa958', '--meadow-2': '#f2e8b6',
+  '--soil': '#e6bd80', '--soil-1': '#c4904f', '--soil-2': '#c0a052', '--loam': '#b87d48',
+  '--forest': '#b3b983', '--forest-1': '#8c9760', '--forest-2': '#d5cf9a',
+  '--hills': '#e2d389', '--hills-1': '#c1ab57', '--hills-2': '#b39a49', '--hill-l': '#d6c573', '--hill-d': '#b59f50', '--hill-c': '#f3e8b0',
+  '--mere': '#58a0a0', '--reed': '#9a8538', '--shore': '#f7e2ab',
+  '--al': '#a9bf78', '--am': '#6f9457', '--ad': '#547a49',
+  '--bl': '#e5d688', '--bm': '#bfa84b', '--bd': '#978237',
+  '--cl': '#bcc98c', '--cm': '#89a05b', '--cd': '#6a8146',
+};
+
+/** Which set of inks a dry spell's printed in. */
+export const DRY = 4;
+
+/** In the order the calendar has them: 0 is spring. The last isn't on the calendar. */
+export const SEASONS: readonly Inks[] = [SPRING, SUMMER, AUTUMN, WINTER, DROUGHT];
 
 /** Puts a season on the page. */
 export function wear(season: number): void {

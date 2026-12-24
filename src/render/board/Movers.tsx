@@ -2,60 +2,32 @@
  * Whatever moves: people carrying what they've made, smoke, sails, ships, caravans. It's laid over the board rather
  * than drawn into it, so the browser needn't paint the whole island again every time somebody takes a step.
  */
-import type { ComponentChildren } from 'preact';
+import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { BUILDINGS, CALLERS, type BuildingId, type GoodId, type TownId } from '../../data';
-import { dayOf, entries, flood, foremost, jobOf, living, now, open, profit, recipeOf, snag, wanted, type Building, type Caravan, type Sim } from '../../sim';
+import { dayOf, entries, flood, foremost, going, jobOf, living, now, open, profit, recipeOf, snag, wanted, type Building, type Caravan, type Sim } from '../../sim';
 import { GoodMark } from '../art/goods';
 import { Line } from '../art/Line';
 import { C } from '../art/palette';
 import { scallop } from '../art/strokes';
 import { still } from '../still';
+import { Bit, Smoke } from './Bit';
 import { CHIMNEY } from './buildings';
 import { HUB_OF_MILL, Sails } from './food';
+import { Goings } from './Goings';
 import { BOARD, FOOT, centre, walkAlong, wayTo, type P } from './geometry';
 import { roadAlong } from './Land';
+import { Charger } from './occasions';
 import { Pawn } from './parts';
 import { chartOf, lettersOf } from './Sea';
-import { Mule, Wagon } from './trades';
+import { Mule, STRIPES, Wagon } from './trades';
+import { CLOUD_WAYS, Shadows } from './Weather';
+import { skyOf, type Sky } from '../weather';
 import './movers.css';
 
 // ---------------------------------------------------------------------------------------------
 // Moving things about
 // ---------------------------------------------------------------------------------------------
-
-interface BitProps {
-  x?: number;
-  y?: number;
-  /** A route to follow, by the name of its keyframes, with how long it takes and how far along to start. */
-  path?: string;
-  seconds?: number;
-  late?: number;
-  /** A class that does something to the picture itself: hop, turn, rise. */
-  motion?: string;
-  /** Goes on when the clock stops: weather, birds, and news on its way up. */
-  free?: boolean;
-  /** Something carried half the way round and not the other half. */
-  load?: ComponentChildren;
-  children: ComponentChildren;
-}
-
-/**
- * One moving thing. Each is a small picture of its own rather than part of a big one, and only ever slides, turns or
- * fades: the graphics card does that alone, without the page lifting a finger.
- */
-const Bit = ({ x = 0, y = 0, path, seconds = 0, late = 0, motion, free = false, load, children }: BitProps) => (
-  <div class={free ? 'bit free' : 'bit'} style={path ? { animation: `${path} ${seconds}s linear ${-late}s infinite` } : { transform: `translate(${x}px,${y}px)` }}>
-    <svg class={motion} style={motion && !path ? { animationDelay: `${-late}s` } : undefined}>
-      {children}
-    </svg>
-    {load && (
-      <svg class="load" style={{ '--trip': `${seconds}s`, '--late': `${-late}s` }}>
-        {load}
-      </svg>
-    )}
-  </div>
-);
 
 const lengths = (at: readonly P[]): number[] => {
   const far = [0];
@@ -136,16 +108,6 @@ const Turning = still<{ x: number; y: number; moving: boolean; late: number }>((
   </Bit>
 ));
 
-const Smoke = still<{ x: number; y: number; dark: boolean; late: number }>(({ x, y, dark, late }) => (
-  <>
-    {[0, 1.35].map((more) => (
-      <Bit key={more} x={x} y={y} motion="rise" late={late + more} free>
-        <path d={scallop(0, 0, 3, 2.4, 7)} fill={dark ? C.stoneDark : C.paper} />
-      </Bit>
-    ))}
-  </>
-));
-
 /** A trading ship, on a course nobody else can see. */
 const Ship = ({ sail, trim }: { sail: string; trim: string }) => (
   <>
@@ -201,8 +163,6 @@ const Gulls = still<Record<string, never>>(() => (
 // The road
 // ---------------------------------------------------------------------------------------------
 
-const STRIPES: Record<TownId, string> = { ashby: C.leaf, cragfast: C.orange, wether: C.green, merrowport: C.pinkDark };
-
 /** The end of the trip you can see from here, in hours. The rest of it is somebody else's scenery. */
 const IN_SIGHT = 9;
 
@@ -218,11 +178,12 @@ function routeOf(sim: Sim, c: Caravan, road: string): P[] | null {
   return [...walkAlong(wayTo(ways.from, yard.at)), ...roadAlong(road).slice(1)];
 }
 
-const Cart = still<{ x: number; y: number; flip: boolean; town: TownId; own: boolean }>(({ x, y, flip, town, own }) => (
+const Cart = still<{ x: number; y: number; flip: boolean; horse: boolean }>(({ x, y, flip, horse }) => (
   <div class="bit glide" style={{ transform: `translate(${x}px,${y}px)` }}>
     <svg>
-      <Mule x={flip ? -15 : 15} y={0} s={0.72} flip={flip} />
-      <Wagon s={0.72} flip={flip} stripe={own ? C.red : STRIPES[town]} />
+      {horse ? <Charger x={flip ? -17 : 17} y={0} s={0.74} flip={flip} /> : <Mule x={flip ? -15 : 15} y={0} s={0.72} flip={flip} />}
+      <Wagon s={0.72} flip={flip} />
+      {horse && <Mule x={0} y={-14} s={0.6} flip={flip} />}
     </svg>
   </div>
 ));
@@ -239,7 +200,7 @@ function Caravans({ sim, frac, road }: { sim: Sim; frac: number; road: string })
         const share = away / IN_SIGHT;
         const [x, y] = along(way, share);
         const [nx] = along(way, share + 0.04);
-        return <Cart key={c.id} x={Math.round(x * 10) / 10} y={Math.round(y * 10) / 10 + 2} flip={c.home ? nx > x : nx < x} town={c.town} own />;
+        return <Cart key={c.id} x={Math.round(x * 10) / 10} y={Math.round(y * 10) / 10 + 2} flip={c.home ? nx > x : nx < x} horse={going(sim, 'horse')} />;
       })}
     </>
   );
@@ -308,6 +269,53 @@ function Takings({ sim, x, y }: { sim: Sim; x: number; y: number }) {
   );
 }
 
+/** How long it takes to settle. */
+const DUST_MS = 1300;
+/** Which way it goes, and what was lying about when it went up. */
+const PUFFS: [far: number, up: number, size: number][] = [[-27, 1, 1.1], [25, 0, 1], [-15, 8, 0.8], [17, 8, 0.85]];
+const BITS: [far: number, up: number, turn: number, c: string][] = [
+  [-24, -27, -340, C.yellow], [-13, -37, 260, C.red], [-3, -43, -220, C.paper], [9, -40, 380, C.teal], [19, -31, -300, C.yellow], [27, -21, 240, C.lilac],
+];
+
+/** Something's just been finished, or mended, or gone up in the world: a thump, some dust, and whatever was on the scaffolding. */
+function Dust({ sim, works }: { sim: Sim; works: string }) {
+  const [puffs, setPuffs] = useState<{ key: number; at: number }[]>([]);
+  const seen = useRef<Map<number, number> | null>(null);
+  useEffect(() => {
+    // How far on each one is. The Hall goes by your charter, and anything burnt has further to go.
+    const now = new Map(sim.s.buildings.map((b) => [b.id, b.hurt ? -1 : b.what === 'hall' ? 1 + sim.s.rank : b.level]));
+    const was = seen.current;
+    seen.current = now;
+    const done = was ? sim.s.buildings.filter((b) => was.has(b.id) && now.get(b.id)! > was.get(b.id)!) : [];
+    if (done.length === 0) return;
+    const fresh = done.map((b) => ({ key: b.id + performance.now(), at: b.at }));
+    setPuffs((old) => [...old, ...fresh]);
+    setTimeout(() => setPuffs((old) => old.filter((p) => !fresh.includes(p))), DUST_MS);
+  }, [works, sim.s.rank]);
+  return (
+    <>
+      {puffs.map(({ key, at }) => {
+        const [x, y] = centre(at);
+        return (
+          <Fragment key={key}>
+            {PUFFS.map(([far, up, size]) => (
+              <Bit key={far} x={x} y={y + FOOT} motion="puff" vars={{ '--far': `${far}px`, '--up': `${up}px` }} free>
+                <path d={scallop(0, 0, 8 * size, 5 * size, 8)} fill={C.cream} />
+                <path d={scallop(1.5 * size, 1.6 * size, 5.6 * size, 3 * size, 7)} fill={C.creamDark} />
+              </Bit>
+            ))}
+            {BITS.map(([far, up, turn, c]) => (
+              <Bit key={far} x={x} y={y + FOOT - 10} motion="fling" vars={{ '--far': `${far}px`, '--up': `${up}px`, '--turn': `${turn}deg` }} free>
+                <path d="M-1.8-1.1h3.6v2.2h-3.6z" fill={c} />
+              </Bit>
+            ))}
+          </Fragment>
+        );
+      })}
+    </>
+  );
+}
+
 type Mark = 'nobody' | 'sick' | 'hurt' | 'full' | 'without';
 
 /** A ticket over a workplace that has stopped, with the reason on it. */
@@ -349,6 +357,8 @@ const Progress = still<{ x: number; y: number; done: number }>(({ x, y, done }) 
 /** Enough to look busy. Any more and it's a crowd, and somebody would have to be paid to manage it. */
 const PORTERS = 26;
 const CHIMNEYS = 16;
+/** In a blizzard there's nothing to cast one. */
+const CLOUDS: Record<Sky, number> = { clear: 0, blossom: 1, cloud: 2, leaves: 2, snow: 2, rain: 3, blizzard: 0 };
 
 export interface MoversProps {
   sim: Sim;
@@ -359,6 +369,10 @@ export interface MoversProps {
   moving: boolean;
   /** Changes when anybody's way to work does. */
   tracks: string;
+  /** What's going on where. */
+  news: string;
+  /** Changes whenever a building does. */
+  works: string;
   /** Leaves out anything that needs reading. */
   quiet?: boolean;
 }
@@ -374,7 +388,7 @@ function errands(sim: Sim, tracks: string): { css: string; lengths: Map<number, 
   const key = `${sim.s.seed}|${tracks}|${works.map((b) => `${b.id}@${b.at}`).join()}`;
   if (planned?.key === key) return planned;
   const far = new Map<number, number>();
-  let css = GULLS.map((g, i) => loop(`gull-${i}`, g)).join('');
+  let css = CLOUD_WAYS + GULLS.map((g, i) => loop(`gull-${i}`, g)).join('');
   for (const b of works) {
     const way = wayTo(sim.plan.walk, b.at);
     if (way.length < 2) continue;
@@ -386,7 +400,7 @@ function errands(sim: Sim, tracks: string): { css: string; lengths: Map<number, 
   return planned;
 }
 
-export function Movers({ sim, frac, road, moving, tracks, quiet = false }: MoversProps) {
+export function Movers({ sim, frac, road, moving, tracks, news, works, quiet = false }: MoversProps) {
   const { s } = sim;
   const { css, lengths: far } = errands(sim, tracks);
   const letters = lettersOf(s.land);
@@ -407,6 +421,7 @@ export function Movers({ sim, frac, road, moving, tracks, quiet = false }: Mover
     <>
       <Ways css={css} />
       <Fleet letters={letters} moving={moving} />
+      {moving && <Shadows n={CLOUDS[skyOf(sim)]} />}
       {s.buildings.map((b) => {
         if (b.what !== 'mill' || b.level === 0 || b.hurt) return null;
         const [x, y] = foot(b.at);
@@ -416,7 +431,7 @@ export function Movers({ sim, frac, road, moving, tracks, quiet = false }: Mover
         smoking.slice(0, CHIMNEYS).map((b) => {
           const [x, y] = foot(b.at);
           const [cx, cy] = CHIMNEY[b.what]!;
-          return <Smoke key={`s${b.id}`} x={x + cx} y={y + cy} dark={b.what === 'smithy'} late={(b.id * 1.7) % 2.7} />;
+          return <Smoke key={`s${b.id}`} x={x + cx} y={y + cy} c={b.what === 'smithy' ? C.stoneDark : C.paper} late={(b.id * 1.7) % 2.7} />;
         })}
       {moving &&
         porters.slice(0, PORTERS).map((b) => {
@@ -430,6 +445,8 @@ export function Movers({ sim, frac, road, moving, tracks, quiet = false }: Mover
           const [x, y] = foot(b.at);
           return Array.from({ length: crew }, (_, n) => <Builder key={`b${b.id}.${n}`} x={x + [-9, 12, 1][n]!} y={y + [7, 6, 11][n]!} n={n} />);
         })}
+      <Goings sim={sim} news={news} road={road} lively={moving} />
+      {moving && !quiet && <Dust key={s.seed} sim={sim} works={works} />}
       {s.visit && <Visitor x={sx + (square === hall ? 25 : 27)} y={sy + 13} town={s.visit.town} />}
       {caller && <Caller key={caller.id} x={hx - 25} y={hy + 14} coat={COATS[(caller.id.length * 5 + caller.id.charCodeAt(0)) % COATS.length]!} urgent={CALLERS[caller.id].urgent === true} />}
       <Caravans sim={sim} frac={frac} road={road} />

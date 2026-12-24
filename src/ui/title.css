@@ -273,6 +273,38 @@ kbd {
   }
 }
 
+/* ---------------------------------------------------------------- a big day */
+
+.paper {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.paper > i {
+  position: absolute;
+  top: -24px;
+  left: var(--x);
+  animation: flutter var(--fall) cubic-bezier(0.3, 0.2, 0.7, 0.9) var(--late) both;
+}
+
+@keyframes flutter {
+  from {
+    transform: translate(0, 0) rotate(0);
+  }
+  35% {
+    transform: translate(var(--far), 38vh) rotate(calc(var(--turn) * 0.35)) scaleX(0.3);
+  }
+  70% {
+    transform: translate(calc(var(--far) * -0.4), 76vh) rotate(calc(var(--turn) * 0.7)) scaleX(1);
+  }
+  to {
+    transform: translate(calc(var(--far) * 0.5), 112vh) rotate(var(--turn)) scaleX(0.4);
+  }
+}
+
 /* ---------------------------------------------------------------- the lid of the box */
 
 .title-screen {

@@ -1,20 +1,24 @@
 /** The file on whatever has been pressed: a building, somebody, or a bit of ground. */
 import type { ComponentChildren } from 'preact';
 import { setUi, ui } from '../app/store';
-import { B, BUILDABLE, BUILDINGS, CHARTERS, GOODS, SEASONS, TERRAINS, type BuildingId, type Price } from '../data';
+import { B, BUILDABLE, BUILDINGS, CHARTERS, EVENTS, GOODS, SEASONS, TERRAINS, type BuildingId, type Price } from '../data';
+import { Badge } from '../render/art/Badge';
 import { settlerArt } from '../render/art/cast';
 import { Good } from '../render/art/goods';
+import { goingOnAt } from '../render/board/Land';
+import { sceneOf } from '../render/board/news';
 import {
   afford, allowed, bentOf, canBuyDeed, canImprove, canMend, comfort, crewOf, crewPace, dayOf, deedPrice, entries, feeling, fits, jobOf, learns, listed, living, lower, mastered, num, output,
   paceOf, places, plural, priceToBuild, priceToImprove, priceToMend, rate, recipeOf, salvage, seasonOf, sentence, snag, spirits, stageOf, steps, upkeepOf, upper, wanted, yearOf,
   type Building, type Line, type Result, type Settler, type Sim,
 } from '../sim';
 import { Bust, Clears, Cost, Fact, Meter, Part, Press, Stepper, Tick } from './bits';
-import { act, pick } from './control';
+import { partyAt } from './Cheer';
+import { act, eventBadge, pick } from './control';
 import { Icon } from './Icon';
 import { Plot } from './pages/Build';
 import { born, doing } from './pages/People';
-import { a, bundle, marks, prospect, status, tenth } from './say';
+import { a, about, bundle, forMore, marks, prospect, status, tenth } from './say';
 import { Sum, Tip } from './Tip';
 
 const close = (): void => setUi({ picked: null });
@@ -97,6 +101,20 @@ function Makes({ sim, b }: { sim: Sim; b: Building }) {
 
 const DEMOLISH: Partial<Record<BuildingId, string>> = { cottage: 'Whoever lives there will need somewhere else to.', townhouse: 'Whoever lives there will need somewhere else to.' };
 
+/** What's going on in there, if it's anything out of the ordinary. */
+const News = ({ sim, at }: { sim: Sim; at: number }) => (
+  <>
+    {goingOnAt(sim, at).map((h) => (
+      <p key={h.id} class="going">
+        <Badge name={eventBadge(h.id)} size={28} />
+        <span>
+          <b>{EVENTS[h.id].name}</b>, {forMore(sim, h)}. {about(h)}
+        </span>
+      </p>
+    ))}
+  </>
+);
+
 function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
   const def = BUILDINGS[b.what];
   const { text, ok } = status(sim, b);
@@ -107,12 +125,14 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
   const pull = b.level === 0 ? 'Call it off' : 'Pull it down';
   const stage = stageOf(b);
   const stages = def.stages && def.stages.length + 1;
+  const news = goingOnAt(sim, b.at)[0];
   return (
     <File title={def.name} under={stages && (stage || b.level === 0) ? `${text}. ${b.level} of ${stages} stages done` : def.improves && b.level > 1 ? `${text}. Improved ${b.level === 2 ? 'once' : 'twice'}` : text} wrong={!ok}>
       <div class="file-top">
-        <Plot what={b.what} on={sim.s.land[b.at]!.t} level={b.level} stage={b.todo > jobOf(b) * 0.66 ? 0 : b.todo > jobOf(b) * 0.33 ? 1 : 2} variant={b.id} busy={b.todo > 0 && b.level > 0} hurt={b.hurt} />
+        <Plot what={b.what} on={sim.s.land[b.at]!.t} level={b.level} stage={b.todo > jobOf(b) * 0.66 ? 0 : b.todo > jobOf(b) * 0.33 ? 1 : 2} variant={b.id} busy={b.todo > 0 && b.level > 0} hurt={b.hurt} scene={news && sceneOf(news)} town={news?.town} />
         <p>{def.text}</p>
       </div>
+      <News sim={sim} at={b.at} />
 
       {b.todo > 0 && (
         <>
@@ -376,9 +396,20 @@ function HexFile({ sim, at }: { sim: Sim; at: number }) {
   const def = TERRAINS[tile.t];
   const could = tile.own ? BUILDABLE.filter((d) => allowed(sim, d.id).ok && fits(sim, d.id, at).ok) : [];
   const later = tile.own ? BUILDABLE.filter((d) => d.rank > sim.s.rank && fits(sim, d.id, at).ok) : [];
+  const whose = tile.own ? 'In your lease' : tile.t === 'water' ? 'Nobody’s' : 'The Crown’s';
+  const news = goingOnAt(sim, at)[0];
+  const party = at === partyAt(sim);
   return (
-    <File title={def.name} under={tile.own ? 'In your lease' : tile.t === 'water' ? 'Nobody’s' : 'The Crown’s'}>
-      <p>{def.text}</p>
+    <File title={party ? 'A party' : news ? EVENTS[news.id].name : def.name} under={party ? 'It’s for you' : news ? upper(forMore(sim, news)) : whose}>
+      {party || news ? (
+        <div class="file-top">
+          <Plot on={tile.t} scene={news ? sceneOf(news) : 'party'} town={news?.town} />
+          <p>{news ? about(news) : 'The pig had a name until this morning. There’ve been speeches, and somebody slept through yours.'}</p>
+        </div>
+      ) : (
+        <p>{def.text}</p>
+      )}
+      {(party || news) && could.length > 0 && <p class="soft">If you build here, they’ll move over.</p>}
       {!tile.own && tile.t !== 'water' && (
         <Pay
           main

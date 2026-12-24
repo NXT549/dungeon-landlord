@@ -10,6 +10,14 @@ A new game, Freehold, took the place of Dungeon Landlord on 2026-12-23. Entries 
 left alone but don't carry over.
 
 ### Added
+- The island shows its news: over thirty pictures, from a fair with a bear to a queue of people who can't sleep. They find somewhere
+  empty near the square, move over for whatever you build, and say what they are when pressed. (2026-12-24)
+- Weather: cloud, rain, snow, blossom and falling leaves, blizzards in a harsh winter, and an island gone yellow in a dry spell. It never
+  touches a rule. (2026-12-24)
+- Money you can see. Whatever comes or goes all at once is rung up under the purse, with coins to follow if it's coming in, and every
+  season's turn says what the last one came to. (2026-12-24)
+- Dust and bits of paper when something's finished, and for a charter, a great work, the freehold or the handing over, a good deal more
+  paper and a party on the green. Buttons give a little when they're pressed. (2026-12-24)
 - People come to the Hall wanting an answer: forty-four of them, from the last landlord, who's back for his boots, to a bear. They wait
   outside and never interrupt, apart from the King's collector and news of plague. Each answer says what it costs and what comes of
   it. (2026-12-24)

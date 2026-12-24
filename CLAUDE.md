@@ -91,9 +91,16 @@ name has to say everything about how it looks but the season and the size. The b
 - Canvases are asked for with `willReadFrequently`, on purpose. DESIGN.md, decision 23, says why.
 
 **The board** is `Land`, printed; `Movers` over it, which are HTML so that the browser can slide them about by itself; and pencil marks
-over both (`Marks`), live. Move things only with CSS `transform` and `opacity`. Seasons are sets of inks (`seasons.ts`): the press
-looks them up, and `wear` puts them on `<html>` as CSS variables for whatever's live. `.calm` on `<html>` stops everything that isn't
-the game.
+over both (`Marks`), live. Move things only with CSS `transform` and `opacity`. Seasons are sets of inks (`seasons.ts`), and a dry spell
+is a fifth: the press looks them up, and `wear` puts them on `<html>` as CSS variables for whatever's live. `.calm` on `<html>` stops
+everything that isn't the game.
+
+**What's going on** is printed on the island too. `news.ts` says which hex each event is on (a new one needs a line in `WHERE`, and
+`news.test.ts` wants a picture or a reason), `occasions.tsx` has the pictures, and `Goings.tsx` whatever moves in them. The weather is
+`weather.ts`, worked out from the seed and the day, never saved, and slid over the island by `Weather.tsx` as one sheet.
+
+**Fuss** is the interface's own, and never the rules'. `till.ts` watches the books and rings up money that comes or goes all at once; run
+anything the player presses through `act`, so that it knows. `cheer()` is for the biggest days there are.
 
 **Stylesheets** are global, one for each part of the screen: `style` (inks, type, buttons, cards), `table` (top bar, island,
 notices), `pages` (Build, People, files), `trade` (Trade, charts), `office` (Crown, Accounts), `title` (the lid, dialogs). Three

@@ -237,6 +237,8 @@ dd {
   display: block;
   height: 100%;
   background: var(--teal);
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
 
 .meter.low .meter-fill {
@@ -456,6 +458,20 @@ select {
   .stepper button:hover:enabled {
     background: var(--rule);
   }
+}
+
+/* Whatever you press gives a little, and comes back a little further than it was. */
+:is(.btn, .price.can, .choice, .zoom, .others, .stepper button, .clock button) {
+  transition: transform 0.26s cubic-bezier(0.3, 2.2, 0.5, 1);
+}
+
+:is(.btn, .price.can, .choice, .zoom, .others, .stepper button, .clock button):active:not(:disabled) {
+  transform: scale(0.95);
+  transition-duration: 0.04s;
+}
+
+.calm :is(.btn, .price, .choice, .zoom, .others, .stepper button, .clock button, .meter-fill) {
+  transition: none;
 }
 
 /* Held down. */

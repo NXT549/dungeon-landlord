@@ -1,12 +1,15 @@
 /** Everything you can put up, a kind at a time. Open one to see what it's for, and build it to be handed the pencil. */
 import { useEffect, useRef } from 'preact/hooks';
 import { setUi, ui } from '../../app/store';
-import { B, BUILDABLE, BUILDINGS, CHARTERS, GOALS, GOODS, GREAT, TERRAINS, type BuildGroup, type BuildingDef, type BuildingId, type Condition, type GoodId, type TerrainId } from '../../data';
+import { B, BUILDABLE, BUILDINGS, CHARTERS, GOALS, GOODS, GREAT, TERRAINS, type BuildGroup, type BuildingDef, type BuildingId, type Condition, type GoodId, type TerrainId, type TownId } from '../../data';
 import { Badge, type BadgeName } from '../../render/art/Badge';
 import { Good } from '../../render/art/goods';
 import { FOOT } from '../../render/board/geometry';
+import { Posed } from '../../render/board/Goings';
 import { Tile } from '../../render/board/Ground';
 import { Works } from '../../render/board/buildings';
+import type { Scene } from '../../render/board/news';
+import { Occasion } from '../../render/board/occasions';
 import { Print } from '../../render/Print';
 import { still } from '../../render/still';
 import { afford, allowed, bentOf, entries, fits, forecast, listed, lower, num, plural, priceToBuild, priceToImprove, sentence, starter, type Line, type Sim } from '../../sim';
@@ -25,14 +28,33 @@ const GROUPS: { id: BuildGroup; name: string; badge?: BadgeName; good?: GoodId }
   { id: 'great', name: 'Great works', badge: 'medal' },
 ];
 
-/** A building on the ground it likes best, cut out of the board. */
-export const Plot = still<{ what: BuildingId; on: TerrainId; level?: number; stage?: number; variant?: number; busy?: boolean; hurt?: boolean }>(
-  ({ what, on, level = 1, stage = 0, variant = 1, busy = false, hurt = false }) => (
-    <Print name={`plot ${what} ${on} ${level} ${stage} ${variant} ${busy} ${hurt}`} class="plot" viewBox="-37.5 -45 75 82" over={24}>
+interface PlotProps {
+  on: TerrainId;
+  what?: BuildingId | undefined;
+  level?: number;
+  stage?: number;
+  variant?: number;
+  busy?: boolean;
+  hurt?: boolean;
+  /** Whatever's going on there, and which town it's to do with. */
+  scene?: Scene | undefined;
+  town?: TownId | undefined;
+}
+
+/** A hex cut out of the board, with a building on it, or whatever's going on there, or both. */
+export const Plot = still<PlotProps>(
+  ({ on, what, level = 1, stage = 0, variant = 1, busy = false, hurt = false, scene, town }) => (
+    <Print name={`plot ${what} ${on} ${level} ${stage} ${variant} ${busy} ${hurt} ${scene} ${town}`} class="plot" viewBox="-37.5 -45 75 82" over={24}>
       <path d="M36-17V17L0 34-36 17V-17L0-34z" fill="#22202b" fill-opacity="0.35" transform="translate(2.5 3)" />
       <Tile t={on} />
       <g transform={`translate(0 ${FOOT})`}>
-        <Works what={what} level={level} stage={stage} variant={variant} busy={busy} hurt={hurt} sails />
+        {what && <Works what={what} level={level} stage={stage} variant={variant} busy={busy} hurt={hurt} sails />}
+        {scene && (
+          <>
+            <Occasion id={scene} town={town} />
+            <Posed scene={scene} />
+          </>
+        )}
       </g>
     </Print>
   ),

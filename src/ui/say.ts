@@ -1,9 +1,10 @@
 /** Figures and phrases for the interface. The rules bring their own words; these are for everything round them. */
-import { BUILDINGS, CHARTERS, GOODS, RESOLVES, SEASONS, TERRAINS, type BuildingId, type Bundle } from '../data';
+import { BUILDINGS, CHARTERS, EVENTS, GOODS, RESOLVES, SEASONS, TERRAINS, TOWNS, type BuildingId, type Bundle, type TownId } from '../data';
 import {
-  an, comfort, crewOf, dateOf, deedPrice, entries, forecast, inWords, listed, living, lower, num, plural, seasonOf, siting, snag, stageOf, steps, strides, wanted, yearOf,
-  type Building, type Line, type Resolve, type Sim, type Snag,
+  an, comfort, crewOf, dateOf, daysLeft, deedPrice, doingOf, entries, forecast, inWords, listed, living, lower, num, plural, seasonOf, sentence, siting, snag, stageOf, steps, strides, wanted, yearOf,
+  type Building, type Happening, type Line, type Resolve, type Sim, type Snag,
 } from '../sim';
+import { goingOnAt } from '../render/board/Land';
 
 /** Whole marks, rounded the way a treasurer would. */
 export const whole = (n: number): string => num(Math.floor(n + 1e-6)).replace('-', '−');
@@ -78,11 +79,31 @@ export function status(sim: Sim, b: Building): { text: string; ok: boolean; dull
   return { text: 'Open', ok: true };
 }
 
+// ---------------------------------------------------------------------------------------------
+// Whatever's going on
+// ---------------------------------------------------------------------------------------------
+
+/** An event's text with the names filled in. */
+export const eventText = (text: string, e: { town?: TownId | undefined; what?: BuildingId | undefined }): string =>
+  text.replace('{town}', e.town ? TOWNS[e.town].name : 'A town').replace('{building}', e.what ? lower(BUILDINGS[e.what].name) : 'kitchen');
+
+/** "for 5 more days". */
+export const forMore = (sim: Sim, h: Happening): string => `for ${plural(daysLeft(sim, h.until), 'more day')}`;
+
+/** What something is and what it's doing. The kingdom's news has its figures in it already, and whatever comes of a caller hasn't. */
+export function about(h: Happening): string {
+  const def = EVENTS[h.id];
+  const text = eventText(def.text, h);
+  return def.weight > 0 || !def.effects ? text : `${text} ${sentence(doingOf(h))}`;
+}
+
 /** One line on a hex: what it is, whose it is, and what's on it. */
 export function hexText(sim: Sim, at: number): string {
   const tile = sim.s.land[at]!;
   const b = sim.plan.at[at];
-  if (b) return `${BUILDINGS[b.what].name}. ${b.what === 'hall' && sim.s.callers.length > 0 ? 'Somebody’s at the door' : status(sim, b).text}.`;
+  const news = goingOnAt(sim, at).map((h) => `${EVENTS[h.id].name}, ${forMore(sim, h)}.`).join(' ');
+  if (b) return `${BUILDINGS[b.what].name}. ${b.what === 'hall' && sim.s.callers.length > 0 ? 'Somebody’s at the door' : status(sim, b).text}. ${news}`.trim();
+  if (news) return news;
   const name = TERRAINS[tile.t].name;
   if (tile.t === 'water') return `${name}. Not for sale.`;
   return tile.own ? `${name}. Yours, and empty.` : `${name}. Not in your lease: the deed is ${num(deedPrice(sim, at))} marks.`;

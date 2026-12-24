@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { BUILDINGS, OFFICERS, type CallerId } from '../../src/data';
-import { bentOf, call, feeOf, refresh, type Sim } from '../../src/sim';
+import { B, BUILDINGS, OFFICERS, type CallerId } from '../../src/data';
+import { viewOf } from '../../src/render/board/Land';
+import { itemsOf } from '../../src/render/board/news';
+import { bentOf, call, dateOf, feeOf, profit, refresh, wake, type Sim } from '../../src/sim';
+import { signed } from '../../src/ui/say';
 import { overflow, partOf, resume, shoot, skip, spot, state, turnTo, village, watchConsole } from './helpers';
 
 // Everybody who comes to the Hall: with something to ask, for a chair, or for somewhere to be buried.
@@ -189,5 +192,39 @@ for (const [width, height] of [[375, 812], [320, 568], [800, 360]] as const) {
       await shoot(page, `liberty-${width}`);
       expect(errors, 'console errors').toEqual([]);
     });
+  });
+}
+
+for (const calm of [false, true]) {
+  test(`makes ${calm ? 'less of a' : 'a'} fuss of a good day${calm ? ' for anybody who’d rather it didn’t' : ''}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    if (calm) await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors = watchConsole(page);
+    await resume(page, village());
+    await turnTo(page, 'Crown');
+    await partOf(page, 'Charters');
+    await page.getByRole('button', { name: /Petition the Crown/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Village charter' })).toBeVisible();
+    // Paper, unless things are being kept still. Either way it's soon gone, and nothing has to be shut to be rid of it.
+    await expect(page.locator('.paper')).toHaveCount(calm ? 0 : 1);
+    await expect(page.locator('.paper')).toHaveCount(0, { timeout: 8000 });
+    await page.keyboard.press('Escape');
+
+    // There's a party on the green, and it says who it's for.
+    const sim = wake(await state(page));
+    const party = itemsOf(viewOf(sim, true).news).find((n) => n.scene === 'party')!;
+    await page.evaluate((at) => window.freehold.setUi({ map: true, picked: { k: 'hex', at } }), party.at);
+    const file = page.getByRole('region', { name: 'A party' });
+    await expect(file).toContainText('It’s for you');
+    await shoot(page, `party-${calm ? 'calm' : '1280'}`);
+    // Two days of it is plenty.
+    await skip(page, 3);
+    await expect(file).toHaveCount(0);
+    // And when a season's over, it says what it came to.
+    await skip(page, B.DAYS + 1 - dateOf((await state(page)).tick));
+    const { ledger } = await state(page);
+    const [last] = ledger.past.slice(-1);
+    await expect(page.locator('.notice', { hasText: ` came to ${signed(profit(last!.book))} marks.` })).toBeVisible();
+    expect(errors, 'console errors').toEqual([]);
   });
 }
