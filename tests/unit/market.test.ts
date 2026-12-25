@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { B, GOODS, GOOD_LIST, TOWNS, TOWN_IDS } from '../../src/data';
 import {
-  MARKETS, area, bring, buyCost, buyable, canGive, canTake, dearness, dispatch, homeSize, marketDay, priceOf, saleValue, step, usualPrice, usualStock,
+  MARKETS, afford, another, area, bring, buyCost, buyable, canGive, canTake, dearness, dispatch, homeSize, marketDay, priceOf, saleValue, shortfall, step, usualPrice, usualStock,
 } from '../../src/sim';
 import { built, days, game, ok, stock, why } from './helpers';
 
@@ -115,6 +115,52 @@ describe('a trade', () => {
     const n = buyable(sim, 'ashby', 'grain', 40);
     expect(buyCost(sim, 'ashby', 'grain', n)).toBeCloseTo(40, 3);
     expect(buyable(sim, 'ashby', 'grain', 1e9)).toBe(canGive(sim, 'ashby', 'grain'));
+  });
+});
+
+describe('something you’re short of', () => {
+  it('comes to what the merchants want for it, and then you aren’t', () => {
+    const sim = game();
+    sim.s.coin = 500;
+    stock(sim, { timber: 6.4, stone: 8, cloth: 9 });
+    const price = { marks: 100, goods: { timber: 10, stone: 12, cloth: 2 } };
+    const short = shortfall(sim, price)!;
+    expect(short.goods).toEqual([['timber', 4], ['stone', 4]]);
+    for (const [good, qty] of short.goods) ok(sim, { t: 'buy', good, qty });
+    expect(sim.s.coin).toBeCloseTo(500 - short.marks, 9);
+    expect(afford(sim, price.marks, price.goods).ok).toBe(true);
+    expect(shortfall(sim, price)).toBeNull();
+  });
+
+  it('isn’t offered if you couldn’t pay for both, or there isn’t that much, or there’s nowhere to put it', () => {
+    const sim = game();
+    stock(sim, { timber: 0 });
+    const price = { marks: 100, goods: { timber: 5 } };
+    const both = 100 + buyCost(sim, 'home', 'timber', 5);
+    sim.s.coin = both - 0.1;
+    expect(shortfall(sim, price)).toBeNull();
+    sim.s.coin = both + 0.1;
+    expect(shortfall(sim, price)).not.toBeNull();
+    sim.s.coin = 1e6;
+    expect(shortfall(sim, { marks: 0, goods: { timber: Math.ceil(canGive(sim, 'home', 'timber')) + 1 } })).toBeNull();
+    expect(shortfall(sim, { marks: 0, goods: { timber: sim.plan.room + 1 } })).toBeNull();
+  });
+
+  it('doesn’t stop you putting up another, unless one’s enough or there’s no paying for it', () => {
+    const sim = game();
+    sim.s.coin = 5000;
+    stock(sim, { timber: 5 });
+    expect(another(sim, 'cottage')).toBe(true);
+    expect(another(sim, 'mine')).toBe(false);
+    // The merchants don't carry enough for a whole one yet.
+    stock(sim, { timber: 0 });
+    expect(another(sim, 'cottage')).toBe(false);
+    stock(sim, { timber: 100, stone: 100 });
+    expect(another(sim, 'market')).toBe(true);
+    built(sim, 'market');
+    expect(another(sim, 'market')).toBe(false);
+    sim.s.coin = 10;
+    expect(another(sim, 'cottage')).toBe(false);
   });
 });
 

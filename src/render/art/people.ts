@@ -5,7 +5,8 @@
  * The proportions are chibi on purpose. On a card a portrait is about 40 pixels tall, so the head, the eyes and
  * one signature prop have to carry it. The rest is for anybody who looks closer.
  */
-import { INK, at, box, canvas, cel, dot, etch, fill, ink, inside, oval, shade, stitch, type Ctx } from './draw';
+import { CREAM, GOLD, INK, RED, WHITE, at, box, canvas, cel, dot, etch, fill, ink, inside, oval, shade, stitch, type Ctx } from './draw';
+import { drawBeast, type Beast } from './beasts';
 import { hold, type Prop } from './props';
 
 /** A portrait in words. Colours are #rrggbb. */
@@ -17,10 +18,15 @@ export interface PersonArt {
   alt: string;
   hat?: Hat;
   hatColor?: string;
+  /** What's under the hat, and on the lip. Somebody bareheaded doesn't need it: it's their hat. */
+  hair?: string;
   eyes?: 'dots' | 'angry' | 'sleepy';
   held?: Prop;
   extras?: Extra[];
 }
+
+/** Anybody who can have their portrait done. */
+export type Sitter = PersonArt | { beast: Beast };
 
 export type Hat = 'hair' | 'helm' | 'hood' | 'mitre' | 'feather' | 'scarf' | 'tonsure' | 'bonnet';
 export type Extra =
@@ -33,10 +39,6 @@ const CH = 72;
 const FEET = 66;
 
 const METAL = '#cbd5de';
-const GOLD = '#f2c14e';
-const WHITE = '#ffffff';
-const CREAM = '#fff6e3';
-const RED = '#d9483b';
 const LEATHER = '#6b4a33';
 const BOOT = '#4a3428';
 
@@ -93,7 +95,7 @@ function eyes(g: Ctx, art: PersonArt): void {
 }
 
 const beardColor = (art: PersonArt): string =>
-  art.hat === 'tonsure' || art.hat === 'hair' ? art.hatColor! : shade(art.alt, 0.1);
+  art.hair ?? (art.hat === 'tonsure' || art.hat === 'hair' ? art.hatColor! : shade(art.alt, 0.1));
 
 /** Skin, ears, nose, mouth and whatever has happened to them. */
 function face(g: Ctx, art: PersonArt, plain = false): void {
@@ -151,7 +153,7 @@ function faceExtras(g: Ctx, art: PersonArt): void {
     });
     whiskers(g, shade(hair, 0.16), strand);
   } else if (has(art, 'moustache')) {
-    const hair = art.hatColor ?? INK;
+    const hair = art.hair ?? art.hatColor ?? INK;
     cel(g, 'M2.3 7C-.5 5-3.5 6-5 8.5-6.5 10.5-9.5 10-9.5 7.5-11.5 12-6 13.5-2.5 11.5 0 10.2 1.5 9.5 2.3 9.5 3.5 9.5 5 10.3 7.5 11.5 11 13.5 16 11.5 13.5 7.5 13.5 10 10.5 10.5 9 8.5 7.5 6 4.8 5 2.3 7z', hair, 1);
     ink(g, 'M-7 10.5q3-.5 5-2M11 10.5q-3-.5-5-2', shade(hair, 0.4), 0.6);
   }
@@ -186,7 +188,7 @@ function star(x: number, y: number, r: number): string {
 
 /** Everything that hangs down behind a head, drawn before the body. */
 function hairBehind(g: Ctx, art: PersonArt): void {
-  const c = art.hat === 'hair' ? art.hatColor! : shade(art.alt, 0.1);
+  const c = art.hair ?? (art.hat === 'hair' ? art.hatColor! : shade(art.alt, 0.1));
   if (has(art, 'bun')) {
     cel(g, oval(-6.5, -15, 5.8, 5.2), c, 1.8);
     ink(g, 'M-11-16q3-4 7.5-3M-11.5-13.5q4-4 9.5-2.5M-9.5-11q3-2.5 6.5-1.5', shade(c, -0.35), 0.7);
@@ -531,7 +533,7 @@ function person(g: Ctx, art: PersonArt, stout: boolean): void {
   arm(g, 35 - w, top + 5, 30 - w, top + 15, sleeve, cuff, art.skin, 3.3);
   at(g, 32, top, 1, () => outfit(g, art, w, h));
   if (has(art, 'braids')) {
-    const c = art.hat === 'hair' ? art.hatColor! : '#d9a24a';
+    const c = art.hair ?? (art.hat === 'hair' ? art.hatColor! : '#d9a24a');
     for (const x of [-12.5, 12]) onHead(g, head, () => braid(g, x, 7, c));
   }
   headOn(g, art, head);
@@ -548,8 +550,9 @@ function person(g: Ctx, art: PersonArt, stout: boolean): void {
 }
 
 /** Somebody facing right, standing at (CW / 2, FEET) of a CW x CH canvas. */
-export function drawPerson(art: PersonArt): HTMLCanvasElement {
+export function drawSitter(art: Sitter): HTMLCanvasElement {
   const { c, g } = canvas(CW, CH);
-  person(g, art, art.body === 'stout');
+  if ('beast' in art) drawBeast(g, art.beast);
+  else person(g, art, art.body === 'stout');
   return c;
 }

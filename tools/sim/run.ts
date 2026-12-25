@@ -2,8 +2,8 @@
  * Plays whole games and prints how they went: `npm run sim -- [how many games, or "3," for one seed] [years] [lease] [who] [-v]`.
  * Who plays: `bot` knows what it's doing, `steward` only does what the steward's list says, `nobody` lets it run.
  */
-import { B, LEASES, type LeaseId } from '../../src/data';
-import { create, dayOf, foodDays, mood, netWorth, profit, seasonNo, step, type Sim } from '../../src/sim';
+import { LEASES, type LeaseId } from '../../src/data';
+import { YEAR, create, dayOf, foodDays, mood, netWorth, profit, seasonNo, step, type Sim } from '../../src/sim';
 import { play } from './bot';
 import { follow } from './steward';
 
@@ -18,9 +18,9 @@ console.log('seed  village  market borough  freehold  prince  over      people  
 for (const seed of list) {
   const sim = create({ seed, lease: (lease in LEASES ? lease : 'fair') as LeaseId, name: 'Bot' });
   const when: Record<string, string> = {};
-  const day = (): string => `y${(dayOf(sim.s.tick) / (B.DAYS * 4) + 1).toFixed(1)}`;
+  const day = (): string => `y${(dayOf(sim.s.tick) / YEAR + 1).toFixed(1)}`;
   if (verbose) console.log('season  people  mood   food   coin   worth  profit  built  land');
-  for (let d = 0; d < Number(years) * B.DAYS * 4 && !sim.s.over; d++) {
+  for (let d = 0; d < Number(years) * YEAR && !sim.s.over; d++) {
     step(sim, d === 0 ? 3 : 24);
     daily(sim);
     for (const e of sim.out) {

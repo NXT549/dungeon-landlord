@@ -1,79 +1,25 @@
-/** The dialogs: a question from outside, a new charter, the end of the game, settings and saving, and how it works. */
-import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+/** The dialogs: somebody at the door, a new charter, a liberty to claim, the end of the game, settings and saving, and how it works. */
+import { useEffect, useState } from 'preact/hooks';
 import { game } from '../app/game';
-import { pushModal } from '../app/modals';
-import { notice, setUi, tidyUi, ui } from '../app/store';
+import { byHand, copy, install } from '../app/offline';
+import { notice, setUi, tidyUi, ui, type Ui } from '../app/store';
 import { unlockAudio } from '../audio/context';
-import { B, CHARTERS, EVENTS, LEASES } from '../data';
+import { B, CALLERS, CHARTERS, LEASES, LIBERTY_LIST } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { STEWARD } from '../render/art/cast';
 import { CharterPicture } from '../render/charters';
-import { dayOf, inDays, lower, netWorth, num, plural, warTax, yearOf, type Sim } from '../sim';
+import {
+  YEAR, answers, callerAt, dayOf, foremost, inDays, lower, netWorth, num, owed, plural, sentence, silent, spoken, yearOf,
+  type Answer, type Caller, type Sim, type Upshot,
+} from '../sim';
 import { importCode } from '../sim/save';
-import { Away, Bust, Marks } from './bits';
-import { act, eventBadge, eventText } from './control';
+import { Away, Bust, Cost, faceOf } from './bits';
+import { act, handOver, showIn } from './control';
 import { Icon } from './Icon';
-import { dateText, whole } from './say';
+import { Modal, leave, shut } from './Modal';
+import { BringDialog, GivenDialog, KeepDialog, PrintDialog, RecordsDialog } from './Records';
+import { dateText, raise, whole } from './say';
 import { TABS } from './tabs';
-
-interface ModalProps {
-  title: string;
-  children: ComponentChildren;
-  onClose?: () => void;
-  badge?: BadgeName;
-}
-
-function Modal({ title, children, onClose, badge }: ModalProps) {
-  const ref = useRef<HTMLDivElement | null>(null);
-  // The entry keeps pointing at the latest onClose, so Escape always runs the current one.
-  const entry = useRef<{ close?: () => void }>({});
-  entry.current.close = onClose;
-  useEffect(() => {
-    const before = document.activeElement;
-    // Whatever's inside comes first. Failing that, the way out.
-    const find = (what: string) => ref.current?.querySelector<HTMLElement>(what);
-    const el = find('[data-first]') ?? find('.modal-body button, .modal-body input, .modal-body select, .modal-body textarea') ?? find('button');
-    el?.focus({ preventScroll: true });
-    const pop = pushModal(entry.current);
-    return () => {
-      pop();
-      if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
-    };
-  }, []);
-  /** Tab goes round and round inside it, and never behind it. */
-  const onKeyDown = (e: KeyboardEvent): void => {
-    if (e.key !== 'Tab') return;
-    const all = [...ref.current!.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select, textarea, summary, a[href], [tabindex="0"]')].filter((x) => x.offsetParent !== null);
-    const [first, last] = [all[0], all.at(-1)];
-    const at = document.activeElement;
-    if (e.shiftKey && at === first) {
-      e.preventDefault();
-      last?.focus();
-    } else if (!e.shiftKey && at === last) {
-      e.preventDefault();
-      first?.focus();
-    }
-  };
-  return (
-    <div class="modal-back" onClick={(e) => e.target === e.currentTarget && onClose?.()}>
-      <div ref={ref} class="modal" role="dialog" aria-modal="true" aria-label={title} onKeyDown={onKeyDown}>
-        <header class="modal-head">
-          {badge && <Badge name={badge} size={34} />}
-          <h2>{title}</h2>
-          {onClose && (
-            <button type="button" class="quiet" onClick={onClose} aria-label="Close" title="Close (Esc)">
-              <Icon name="close" size={18} />
-            </button>
-          )}
-        </header>
-        <div class="modal-body">{children}</div>
-      </div>
-    </div>
-  );
-}
-
-const shut = (): void => setUi({ modal: null });
 
 function ConfirmDialog() {
   const c = ui.confirm;
@@ -108,41 +54,109 @@ function ConfirmDialog() {
 // Things the game has to say
 // ---------------------------------------------------------------------------------------------
 
-/** Somebody at the gate who won't go away without an answer. */
-function QuestionDialog({ sim }: { sim: Sim }) {
-  const q = sim.s.question;
-  const def = q && EVENTS[q.id];
-  // It may have been settled, or have settled itself, since it was opened.
-  useEffect(() => {
-    if (!q) shut();
-  }, [q]);
-  if (!q || !def?.choices) return null;
-  const about = sim.s.events.find((h) => h.id === q.id);
+/** What comes of an answer: always, or so much of the time. */
+function comes({ odds, then, or }: Answer): string {
+  const say = (list: readonly Upshot[]): string => list.map((u) => u.text).join('. ') || 'Nothing else';
+  if (odds === 1) return `${say(then)}.`;
+  return `${odds === 0.5 ? 'Half the time' : `${Math.round(odds * 100)}% of the time`}: ${say(then)}. Otherwise: ${say(or)}.`;
+}
+
+/** Somebody at the door, and everything they could be told. */
+function Asking({ sim, c }: { sim: Sim; c: Caller }) {
+  const list = answers(sim, c);
+  const silence = list.find((a) => a.n === silent(c)) ?? list.at(-1)!;
   return (
-    <Modal title={def.name} badge={eventBadge(q.id)} onClose={shut}>
-      <p>{eventText(def.text, { town: about?.town })}</p>
+    <Modal title={spoken(CALLERS[c.id].name, c)} onClose={shut}>
+      {/* The keyboard starts here and not on an answer: whoever's pressing Space to stop the clock hasn't decided anything. */}
+      <div class="asked" data-first tabIndex={-1}>
+        <Bust art={faceOf(sim, c)} size={96} />
+        <p>{spoken(CALLERS[c.id].text, c)}</p>
+      </div>
       <div class="choices">
-        {def.choices.map((c, i) => (
-          <button
-            key={c.label}
-            type="button"
-            class="choice"
-            onClick={() => {
-              shut();
-              act({ t: 'answer', choice: i as 0 | 1 });
-            }}
-          >
+        {list.map((a) => (
+          <button key={a.n} type="button" class={`choice ${a.can.ok ? '' : 'cannot'}`} onClick={() => act({ t: 'answer', who: c.id, choice: a.n })}>
             <b>
-              {c.label}
-              {q.id === 'tax' && i === 0 && <Marks>{num(warTax(sim))}</Marks>}
+              {spoken(a.def.label, c)}
+              <Cost sim={sim} price={a.price} />
             </b>
-            <small>{c.text}</small>
+            <small>{spoken(a.def.text, c)}</small>
+            <small class="comes">{comes(a)}</small>
+            {!a.can.ok && <small class="wont">{a.can.why}</small>}
           </button>
         ))}
       </div>
       <p class="soft">
-        You can close this and think about it. If nobody’s heard from you in {inDays(sim, q.until)}, it’s “{lower(def.choices[0].label)}”.
+        You can close this and think about it. They’ll wait {inDays(sim, c.until)}, and after that it’s “{lower(spoken(silence.def.label, c))}”.
       </p>
+    </Modal>
+  );
+}
+
+const TONES = { good: 'check', bad: 'close', mixed: 'go' } as const;
+const TONE_WORDS = { good: 'Good', bad: 'Bad', mixed: 'Hard to say' } as const;
+
+/** What they said to that, and what came of it. */
+function Answered({ sim, e }: { sim: Sim; e: NonNullable<Ui['said']> }) {
+  const next = foremost(sim);
+  return (
+    <Modal title={spoken(CALLERS[e.id].name, e)} onClose={shut}>
+      <div class="asked">
+        <Bust art={faceOf(sim, e)} size={96} />
+        <p>{e.says}</p>
+      </div>
+      {e.upshots.length > 0 && (
+        <ul class="gives upshots">
+          {e.upshots.map((u) => (
+            <li key={u.text} class={u.tone}>
+              <Icon name={TONES[u.tone]} size={14} />
+              <span>
+                <span class="sr">{TONE_WORDS[u.tone]}: </span>
+                {u.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div class="buttons end">
+        <button type="button" class="btn btn-main" data-first onClick={() => (next ? showIn(next.id) : shut())}>
+          {next ? 'Who’s next?' : 'Very good'}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+function CallerDialog({ sim }: { sim: Sim }) {
+  const { said } = ui;
+  const c = (ui.caller && callerAt(sim, ui.caller)) || foremost(sim);
+  // They may have given up, or been answered, since it was opened.
+  const gone = !said && !c;
+  useEffect(() => {
+    if (gone) shut();
+  }, [gone]);
+  if (said) return <Answered key={`said ${said.id}`} sim={sim} e={said} />;
+  return c ? <Asking key={c.id} sim={sim} c={c} /> : null;
+}
+
+/** The three that came with a charter. One's yours, and the other two are nobody's fault but yours. */
+function LibertyDialog({ sim }: { sim: Sim }) {
+  const rank = owed(sim);
+  useEffect(() => {
+    if (rank === null) shut();
+  }, [rank]);
+  if (rank === null) return null;
+  return (
+    <Modal key={rank} title="Claim a liberty" badge="key" onClose={shut}>
+      <p>Your {lower(CHARTERS[rank]!.name)} comes with one of these, and it’s for good. The other two go to somebody else.</p>
+      <div class="choices">
+        {LIBERTY_LIST.filter((l) => l.rank === rank).map((l) => (
+          <button key={l.id} type="button" class="choice" onClick={() => act({ t: 'liberty', id: l.id })}>
+            <b>{l.name}</b>
+            <small>{l.text}</small>
+            <small class="comes">{sentence(l.effects)}</small>
+          </button>
+        ))}
+      </div>
     </Modal>
   );
 }
@@ -150,6 +164,7 @@ function QuestionDialog({ sim }: { sim: Sim }) {
 function CharterDialog({ sim }: { sim: Sim }) {
   const { rank, name } = sim.s;
   const c = CHARTERS[rank]!;
+  const more = raise(rank);
   return (
     <Modal title={c.name} badge="crown" onClose={shut}>
       <CharterPicture rank={rank} />
@@ -165,9 +180,10 @@ function CharterDialog({ sim }: { sim: Sim }) {
           </li>
         ))}
       </ul>
+      {more && <p class="soft">It’s a better address now, so {more}.</p>}
       <div class="buttons end">
-        <button type="button" class="btn btn-main" onClick={shut}>
-          Very good
+        <button type="button" class="btn btn-main" onClick={() => setUi({ modal: owed(sim) === null ? null : 'liberty' })}>
+          {owed(sim) === null ? 'Very good' : 'Claim a liberty'}
         </button>
       </div>
     </Modal>
@@ -176,7 +192,7 @@ function CharterDialog({ sim }: { sim: Sim }) {
 
 const Score = ({ sim }: { sim: Sim }) => {
   const { s } = sim;
-  const [years, days] = [yearOf(s.tick) - 1, dayOf(s.tick) % (B.DAYS * 4)];
+  const [years, days] = [yearOf(s.tick) - 1, dayOf(s.tick) % YEAR];
   const made = Object.entries(s.count).reduce((n, [k, v]) => (k.startsWith('made.') ? n + v : n), 0);
   const rows: [string, string][] = [
     ['Lease', LEASES[s.lease].name],
@@ -202,12 +218,6 @@ const Score = ({ sim }: { sim: Sim }) => {
   );
 };
 
-/** Back to the lid of the box, for another go. */
-function leave(): void {
-  game.quit();
-  tidyUi();
-}
-
 function WonDialog({ sim }: { sim: Sim }) {
   const prince = sim.s.won?.how === 'prince';
   return (
@@ -220,11 +230,11 @@ function WonDialog({ sim }: { sim: Sim }) {
       </p>
       <Score sim={sim} />
       <div class="buttons end">
-        <button type="button" class="btn btn-plain" onClick={leave}>
-          Back to the title
+        <button type="button" class="btn btn-plain" onClick={() => handOver(sim.s.name, () => act({ t: 'retire' }))}>
+          Hand over the keys
         </button>
         <button type="button" class="btn btn-main" data-first onClick={shut}>
-          Keep playing
+          Stay
         </button>
       </div>
     </Modal>
@@ -270,6 +280,87 @@ function OverDialog({ sim }: { sim: Sim }) {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Things that shouldn't happen
+// ---------------------------------------------------------------------------------------------
+
+/** Puts the save on the clipboard, if the browser will let it. */
+function copyCode(): string {
+  const text = game.exportSave();
+  navigator.clipboard?.writeText(text).then(
+    () => notice('good', 'letter', 'Save code copied', 'Paste it somewhere safe.'),
+    () => undefined,
+  );
+  return text;
+}
+
+/** A rule threw. The game is back where it last made sense: see `safely` in game.ts. */
+function FaultDialog({ what, lost }: { what: string; lost: number | null }) {
+  const [code, setCode] = useState('');
+  const done = (): void => {
+    game.fault = null;
+    tidyUi();
+  };
+  return (
+    <Modal title="Something’s gone wrong" badge="trouble">
+      <div class="asked">
+        <Bust art={STEWARD} size={76} />
+        <p>
+          That’s the game’s fault, not yours.{' '}
+          {lost === null
+            ? 'There was no copy of the colony that would open, so we’re back at the title. '
+            : `I’ve stopped the clock and put everything back as it was ${lost < 2 ? 'a moment' : plural(lost, 'second')} ago. `}
+          If it does it again, {lost === null ? '' : 'a save code and '}the words below are what somebody would need to mend it.
+        </p>
+      </div>
+      <p class="soft">{what}</p>
+      {code && <textarea class="code" readOnly value={code} rows={3} onFocus={(e) => e.currentTarget.select()} aria-label="Your save code" />}
+      <div class="buttons end">
+        {lost !== null && (
+          <button type="button" class="btn btn-plain" onClick={() => setCode(copyCode())}>
+            Copy save code
+          </button>
+        )}
+        <button type="button" class="btn btn-main" data-first onClick={done}>
+          Carry on
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+/** The same game is open somewhere else, and two windows would take turns to save over each other. */
+function ElsewhereDialog({ sim }: { sim: Sim }) {
+  return (
+    <Modal title="Open in another window" badge="house">
+      <div class="asked">
+        <Bust art={STEWARD} size={76} />
+        <p>Somebody’s opened a game in another window, so {sim.s.name} is standing still in this one. We can’t both keep the books.</p>
+      </div>
+      <div class="buttons end">
+        <button type="button" class="btn btn-plain" onClick={leave}>
+          Back to the title
+        </button>
+        <button
+          type="button"
+          class="btn btn-main"
+          data-first
+          onClick={() => {
+            try {
+              game.takeBack();
+              tidyUi();
+            } catch (e) {
+              notice('error', 'trouble', message(e, 'That save wouldn’t open.'));
+            }
+          }}
+        >
+          Play here instead
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Settings and saving
 // ---------------------------------------------------------------------------------------------
 
@@ -287,14 +378,7 @@ function SaveTools() {
           type="button"
           class="btn btn-plain"
           disabled={!game.sim}
-          onClick={() => {
-            const text = game.exportSave();
-            setCode(text);
-            navigator.clipboard?.writeText(text).then(
-              () => notice('good', 'letter', 'Save code copied', 'Paste it somewhere safe.'),
-              () => undefined,
-            );
-          }}
+          onClick={() => setCode(copyCode())}
         >
           Copy save code
         </button>
@@ -372,7 +456,7 @@ function SaveTools() {
             setUi({
               confirm: {
                 title: 'Delete everything?',
-                text: 'This throws away your colony and its backup. It can’t be undone.',
+                text: 'This throws away your colony, its backup, and every island you’ve had. It can’t be undone.',
                 yes: 'Delete everything',
                 danger: true,
                 run: () => game.hardReset(),
@@ -411,6 +495,21 @@ const Level = ({ name, on, set, loud, turn }: { name: string; on: boolean; set: 
   </div>
 );
 
+/** Whether the game's on this device, and how to give it an icon there. */
+const Copy = () => (
+  <>
+    {copy.kept && <p>The whole game’s on this device now, so it opens with or without the internet. When there’s a newer edition, it’ll fetch that by itself.</p>}
+    {copy.offer && (
+      <div class="buttons">
+        <button type="button" class="btn btn-plain" onClick={install}>
+          Install it
+        </button>
+      </div>
+    )}
+    {byHand() && <p>To have it on your home screen, press Share, then Add to Home Screen. It starts with clean books there, so take a save code with you.</p>}
+  </>
+);
+
 function SettingsDialog() {
   const s = game.settings;
   const { sim } = game;
@@ -426,8 +525,18 @@ function SettingsDialog() {
           </button>
         )}
       </div>
-      <Level name="Sounds" on={s.sound} set={(sound) => game.updateSettings({ sound })} loud={s.volume} turn={(volume) => game.updateSettings({ volume })} />
-      <Level name="Music" on={s.music} set={(music) => game.updateSettings({ music })} loud={s.musicVolume} turn={(musicVolume) => game.updateSettings({ musicVolume })} />
+      <div class="level">
+        <Check on={s.mute} set={(mute) => game.updateSettings({ mute })}>
+          Not a sound
+        </Check>
+      </div>
+      {!s.mute && (
+        <>
+          <Level name="Sounds" on={s.sound} set={(sound) => game.updateSettings({ sound })} loud={s.volume} turn={(volume) => game.updateSettings({ volume })} />
+          <Level name="Music" on={s.music} set={(music) => game.updateSettings({ music })} loud={s.musicVolume} turn={(musicVolume) => game.updateSettings({ musicVolume })} />
+          <Level name="Sea and sheep" on={s.place} set={(place) => game.updateSettings({ place })} loud={s.placeVolume} turn={(placeVolume) => game.updateSettings({ placeVolume })} />
+        </>
+      )}
       <div class="level">
         <Check on={s.motion === 'reduced'} set={(on) => game.updateSettings({ motion: on ? 'reduced' : 'auto' })}>
           Keep the board still
@@ -439,8 +548,11 @@ function SettingsDialog() {
           <input type="text" class="text" maxLength={24} value={sim.s.name} onChange={(e) => act({ t: 'rename', name: e.currentTarget.value })} />
         </label>
       )}
-      {game.saveFailed && <p class="error">The browser refused the last save. Copy a save code, to be safe.</p>}
-      <Away name="Save codes and backups">{() => <SaveTools />}</Away>
+      {game.saveFailed && <p class="error">The browser won’t keep the game: its storage is full, or turned off. Copy a save code before you close this window, or that’s the last of it.</p>}
+      <Away name="Save codes and backups" out={game.saveFailed}>
+        {() => <SaveTools />}
+      </Away>
+      {(copy.kept || copy.offer) && <Away name="Without the internet">{() => <Copy />}</Away>}
     </Modal>
   );
 }
@@ -450,13 +562,13 @@ function SettingsDialog() {
 // ---------------------------------------------------------------------------------------------
 
 const RULES: [badge: BadgeName, about: string, text: string][] = [
-  ['key', 'You lease an island', 'from the Crown. Grow the colony, stay solvent, and buy the island outright with a Royal Charter.'],
+  ['key', 'You lease an island', 'from the Crown. Grow the colony, stay solvent, and buy the island outright with a Royal Charter. After that you can hand over the keys, and take something with you to the next.'],
   ['build', 'Build', 'on the hexes in your lease. Where a thing goes matters, and the figures on the board say how much. To buy more land, press some just outside the white line.'],
-  ['people', 'Settlers', 'come for beds, wages and work, and leave if they’re miserable. They find their own jobs. You say how many each place gets.'],
-  ['food', 'Every evening', 'they’re paid, and buy a meal and some firewood from your stores. In winter they burn eight times what they do in summer.'],
-  ['sun', 'Seasons', 'matter. Grain grows from spring to autumn, wool comes in spring, and winter days are short.'],
+  ['people', 'Settlers', 'come for beds, wages and work, and leave if they’re miserable or somebody pays better. Each was born to one trade, and finds a way to it. Every evening they buy a meal and some firewood from your stores.'],
+  ['sun', 'Seasons', 'matter. Grain grows from spring to autumn, wool comes in spring, and in winter people burn eight times the firewood they do in summer.'],
+  ['letter', 'People come to the door', 'wanting an answer. Each one says what it costs and what comes of it. They’ll wait a few days, and then answer for you.'],
   ['trade', 'Prices', 'answer supply and demand. Whatever you sell gets cheaper, and takes days to recover. What’s cheap here is dear in another town.'],
-  ['crown', 'The Crown', 'sends contracts, collects dues every season, and grants charters. Each charter allows better buildings.'],
+  ['crown', 'The Crown', 'sends contracts, collects dues every season, and grants charters. Each brings better buildings, a liberty to claim, and a seat at the Hall for somebody useful. It forgets you unless you keep doing it favours.'],
   ['trouble', 'If the treasury is empty', `for ${B.GRACE} days in a row, the Crown takes the island back. Sell something, or borrow.`],
 ];
 
@@ -466,8 +578,9 @@ const KEYS: [string, string][] = [
   [TABS.map((t) => t.name[0]).join('  '), 'The pages'],
   ['Arrows', 'Move over the island, once you’ve pressed it'],
   ['Enter', 'Pick or build there'],
-  ['Shift', 'Hold it to build more than one'],
+  ['Shift', 'Hold it to build more than one with a mouse'],
   ['+  −  0', 'Zoom'],
+  ['M', 'Not a sound, or all of it back'],
   ['Esc', 'Put down whatever you’re holding'],
 ];
 
@@ -507,13 +620,19 @@ export function Dialogs() {
   const { sim } = game;
   return (
     <>
-      {sim && ui.modal === 'question' && <QuestionDialog sim={sim} />}
+      {sim && ui.modal === 'caller' && <CallerDialog sim={sim} />}
       {sim && ui.modal === 'charter' && <CharterDialog sim={sim} />}
+      {sim && ui.modal === 'liberty' && <LibertyDialog sim={sim} />}
       {sim && ui.modal === 'won' && <WonDialog sim={sim} />}
-      {sim?.s.over && <OverDialog sim={sim} />}
+      {ui.modal === 'keep' ? <KeepDialog /> : sim?.s.over === 'given' ? <GivenDialog sim={sim} /> : sim?.s.over && <OverDialog sim={sim} />}
+      {ui.modal === 'records' && <RecordsDialog />}
+      {ui.modal === 'bring' && <BringDialog />}
+      {ui.modal === 'print' && <PrintDialog />}
       {ui.modal === 'settings' && <SettingsDialog />}
       {ui.modal === 'help' && <HelpDialog />}
       <ConfirmDialog />
+      {game.fault && <FaultDialog {...game.fault} />}
+      {sim && game.elsewhere && <ElsewhereDialog sim={sim} />}
     </>
   );
 }

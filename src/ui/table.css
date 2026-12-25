@@ -47,9 +47,15 @@
 }
 
 .dial {
+  position: relative;
   flex: none;
   width: 48px;
   height: 48px;
+}
+
+.dial > svg {
+  position: absolute;
+  inset: 0;
 }
 
 .when b {
@@ -88,7 +94,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -118,6 +123,67 @@
   color: var(--tomato-deep);
   text-decoration: underline wavy 2px;
   text-underline-offset: 4px;
+}
+
+/* What's just come or gone stands beside the purse for a moment. It has whatever room nobody else wants, and it's the same room empty. */
+.rung {
+  container: rung / inline-size;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  line-height: 1.05;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rung > span {
+  min-width: 0;
+  animation: ring 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+/* What it's for can be cut short, but never how much it was. If it's a tight fit it goes over the left edge, where there's nothing. */
+.rung b {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.rung small {
+  display: block;
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+}
+
+.rung > .going {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+@container rung (max-width: 44px) {
+  .rung > span {
+    display: none;
+  }
+}
+
+@keyframes ring {
+  from {
+    transform: translateX(14px);
+    opacity: 0;
+  }
+}
+
+/* On its way to the purse. */
+.coin.flying {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  pointer-events: none;
 }
 
 .stats {
@@ -306,6 +372,11 @@
   margin-left: auto;
 }
 
+/* No word on a line by itself. */
+.word button > span {
+  text-wrap: balance;
+}
+
 .word-3 button {
   background: var(--tomato);
   color: #fff;
@@ -349,6 +420,7 @@
 .build-bar p {
   margin: 0;
   line-height: 1.24;
+  text-wrap: balance;
 }
 
 .build-do {
@@ -514,6 +586,25 @@
   font-weight: 700;
 }
 
+/* There have to be six across a phone, however big somebody likes their letters. */
+.bottom-tabs button {
+  font-size: min(0.86rem, 3.9vw);
+}
+
+/* Yes, this one. */
+:is(.tabs, .bottom-tabs) .on .badge {
+  animation: nod 0.3s cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+
+@keyframes nod {
+  40% {
+    transform: translateY(-3px) rotate(-7deg) scale(1.1);
+  }
+  75% {
+    transform: translateY(1px) rotate(2deg);
+  }
+}
+
 /* Tabs are packed edge to edge, so their ring goes inside. */
 :is(.tabs, .bottom-tabs) button:focus-visible {
   outline-offset: -4px;
@@ -632,17 +723,22 @@
   /* Where the second row starts. */
   .topbar::before {
     content: '';
-    order: 1;
+    order: 2;
     flex-basis: 100%;
     margin-top: -4px;
   }
 
-  .when {
-    flex: 1;
+  /* There's no room beside the purse, but there is over it. */
+  .topbar :is(.clock, .quiet) {
+    order: 1;
   }
 
   .topbar :is(.purse, .stats) {
-    order: 2;
+    order: 3;
+  }
+
+  .rung > :not(:last-child) {
+    display: none;
   }
 
   .purse {
@@ -701,10 +797,6 @@
   .topbar .stat b {
     font-size: 0.98rem;
   }
-
-  .bottom-tabs button {
-    font-size: 0.78rem;
-  }
 }
 
 /* A file laid over the bottom of the island. */
@@ -716,6 +808,11 @@
   padding: 0 var(--edge) 18px;
   box-shadow: 0 -3px 0 #0c333859;
   animation: rise-up 0.18s ease-out;
+}
+
+/* So that whatever the file's about can be brought out from under it. */
+.table:has(.sheet) .map-scroll {
+  padding-bottom: 62cqh;
 }
 
 /* ---------------------------------------------------------------- a phone on its side */
@@ -768,6 +865,21 @@
     width: min(400px, 56%);
     max-height: none;
     box-shadow: -3px 0 #0c333859;
+  }
+
+  .table:has(.sheet) .map-scroll {
+    display: flex;
+    padding-bottom: 0;
+  }
+
+  .map-stage {
+    flex: none;
+  }
+
+  .table:has(.sheet) .map-scroll::after {
+    content: '';
+    flex: none;
+    width: min(400px, 56cqw);
   }
 
   .notices {
@@ -824,6 +936,10 @@
 }
 
 /* Less motion, whether it's the player or their computer that asked. */
-.calm :is(.notice, .sheet) {
+.calm :is(.notice, .sheet, .rung > span, .tabs .badge, .bottom-tabs .badge) {
   animation: none;
+}
+
+.calm .rung > .going {
+  transition: none;
 }

@@ -1,8 +1,7 @@
 /** The still half of the board. Each layer is drawn again only when its own few strings change. */
 import { BUILDINGS } from '../../data/buildings';
-import type { BuildingId } from '../../data/types';
-import type { Sim } from '../../sim/types';
-import { Line } from '../art/Line';
+import type { BuildingId, EventId, TownId } from '../../data/types';
+import type { Happening, Sim } from '../../sim/types';
 import { C } from '../art/palette';
 import { Stamped } from '../press';
 import { still } from '../still';
@@ -10,6 +9,8 @@ import { FOOT, centre, exits, hexPath, kingsRoad, lane, outline, pairsOf, smooth
 import { Growth, Tile, standing } from './Ground';
 import { Sea, chartOf, lettersOf } from './Sea';
 import { Works } from './buildings';
+import { itemsOf, newsOf, sceneOf, type Scene } from './news';
+import { Occasion } from './occasions';
 
 /** Everything the still layers need to know about a game, as plain strings. */
 export interface View {
@@ -21,19 +22,24 @@ export interface View {
   tracks: string;
   /** The King's Road, as JSON, because it only ever changes with the island. */
   road: string;
+  /** What's going on where: "at:scene:town", joined by spaces. */
+  news: string;
 }
 
 const stageOf = (left: number, crew: number): number => (left > crew * 0.66 ? 0 : left > crew * 0.33 ? 1 : 2);
 
-let roads: { key: string; road: string } | undefined;
+let roads: { key: string; road: string; way: number[] } | undefined;
 
 /** The King's Road never moves, so it's laid once for each island. */
-function roadOf(sim: Sim): string {
+function roadOf(sim: Sim): { road: string; way: number[] } {
   const letters = lettersOf(sim.s.land);
   const hall = sim.s.buildings.find((b) => b.what === 'hall')?.at ?? 0;
   const key = `${letters}${hall}`;
-  if (roads?.key !== key) roads = { key, road: JSON.stringify(kingsRoad(sim.s.land, chartOf(letters).sea, hall)) };
-  return roads.road;
+  if (roads?.key !== key) {
+    const laid = kingsRoad(sim.s.land, chartOf(letters).sea, hall);
+    roads = { key, road: JSON.stringify(laid), way: laid.way };
+  }
+  return roads;
 }
 
 /** How grand a building looks. Most say so themselves, but the Hall goes by your charter and the market by its stalls. */
@@ -44,8 +50,11 @@ function gradeOf(sim: Sim, b: { what: BuildingId; level: number }): number {
   return b.level;
 }
 
-export function viewOf(sim: Sim): View {
+/** What an island looks like from here. `party` puts one on. */
+export function viewOf(sim: Sim, party = false): View {
   const { s, plan } = sim;
+  const tracks = tracksOf(plan.walk, s.buildings.map((b) => b.at));
+  const { road, way } = roadOf(sim);
   return {
     letters: lettersOf(s.land),
     own: s.land.map((l) => (l.own ? 1 : 0)).join(''),
@@ -55,9 +64,20 @@ export function viewOf(sim: Sim): View {
         return [b.at, b.what, gradeOf(sim, b), b.level === 0 ? stageOf(b.todo, BUILDINGS[b.what].crew) : 0, flags, b.id].join(':');
       })
       .join(' '),
-    tracks: tracksOf(plan.walk, s.buildings.map((b) => b.at)),
-    road: roadOf(sim),
+    tracks,
+    road,
+    news: party || s.events.length > 0 ? newsOf(sim, way, new Set(pairsOf(tracks).flat()), party) : '',
   };
+}
+
+/** Where to go to see something that's going on, if it's anywhere in particular. */
+export const seenAt = (sim: Sim, id: EventId): number | undefined => itemsOf(viewOf(sim).news).find((item) => (item.scene === 'gripe' ? 'talk' : item.scene) === id)?.at;
+
+/** Whatever's to be seen going on at a hex. */
+export function goingOnAt(sim: Sim, at: number): Happening[] {
+  if (sim.s.events.length === 0) return [];
+  const here = itemsOf(viewOf(sim).news).filter((item) => item.at === at);
+  return sim.s.events.filter((h) => here.some((item) => item.scene === sceneOf(h)));
 }
 
 /** The King's Road as points: from the Hall's front door, over the causeway and off the board. */
@@ -100,15 +120,13 @@ const Lease = still<{ letters: string; own: string }>(({ letters, own }) => {
   );
 });
 
-/** Where the island stops and the King's expense begins. The barrier is up. It's always up. */
+/** Where the island stops and the King's expense begins. The barrier isn't here, because it moves: see Goings.tsx. */
 const Gate = ({ at: [x, y] }: { at: P }) => (
   <g transform={`translate(${x} ${y})`}>
     <path d="M-11 5.5v-7h22v7z" fill={C.stone} />
     <path d="M-11 5.5v-7h22v7z" fill="url(#t-stones)" />
     <path d="M-11-1.5h22v1.4h-22z" fill={C.stoneLight} />
     <path d="M-11 5.5v1.6h22V5.5z" fill={C.stoneDeep} />
-    <Line d="M-8.6-6.6-1.4-25" c={C.paper} w={1.9} />
-    <Line d="M-8.6-6.6-1.4-25" c={C.red} w={1.9} dash="2.8 2.8" />
     {[-9, 9].map((px) => (
       <g key={px} transform={`translate(${px} 0)`}>
         <path d="M-3.2 6v-13.5h6.4V6z" fill={C.stoneLight} />
@@ -152,17 +170,21 @@ interface CellProps {
   exits: number;
   /** This hex's part of View.works, or nothing. */
   work: string;
+  /** What's going on here: "scene:town", joined by spaces, or nothing. */
+  news: string;
 }
 
 /** Everything standing on one hex. */
-const Cell = still<CellProps>(({ at, letters, exits: out, work }) => {
+const Cell = still<CellProps>(({ at, letters, exits: out, work, news }) => {
   const t = chartOf(letters).terrain[at]!;
   const [x, y] = centre(at);
   const [, what, level, stage, flags = '', id] = work.split(':');
-  const list = standing(at, t, work !== '', out);
+  // Whatever's going on needs as much room as a building does.
+  const full = work !== '' || news !== '';
+  const list = standing(at, t, full, out);
   return (
     <g transform={`translate(${x} ${y})`}>
-      <Growth spots={what ? list.filter((s) => s.y < FOOT) : list} />
+      <Growth spots={full ? list.filter((s) => s.y < FOOT) : list} />
       {what && (
         <g transform={`translate(0 ${FOOT})`}>
           <Stamped name={work.slice(work.indexOf(':'))}>
@@ -170,7 +192,19 @@ const Cell = still<CellProps>(({ at, letters, exits: out, work }) => {
           </Stamped>
         </g>
       )}
-      {what && <Growth spots={list.filter((s) => s.y >= FOOT)} />}
+      {news !== '' && (
+        <g transform={`translate(0 ${FOOT})`}>
+          {news.split(' ').map((one) => {
+            const [scene, town] = one.split(':') as [Scene, TownId | ''];
+            return (
+              <Stamped key={one} name={`going ${one}`}>
+                <Occasion id={scene} town={town || undefined} />
+              </Stamped>
+            );
+          })}
+        </g>
+      )}
+      {full && <Growth spots={list.filter((s) => s.y >= FOOT)} />}
     </g>
   );
 });
@@ -179,27 +213,28 @@ const Cell = still<CellProps>(({ at, letters, exits: out, work }) => {
 const SOUTH = (1 << 1) | (1 << 2);
 
 /** Drawn a row at a time from the back of the board, so whatever's in front stands in front. */
-const Furniture = still<Pick<View, 'letters' | 'works' | 'tracks' | 'road'>>(({ letters, works, tracks, road }) => {
+const Furniture = still<Pick<View, 'letters' | 'works' | 'tracks' | 'road' | 'news'>>(({ letters, works, tracks, road, news }) => {
   const { terrain } = chartOf(letters);
   const by = new Map(works.split(' ').filter(Boolean).map((w) => [Number(w.split(':')[0]), w]));
+  const going = (at: number): string => itemsOf(news).flatMap((item) => (item.at === at ? [`${item.scene}:${item.town ?? ''}`] : [])).join(' ');
   const { way } = JSON.parse(road) as Road;
   const pairs = [...pairsOf(tracks), ...way.slice(1).map((at, i): [number, number] => [way[i]!, at])];
   // Whatever stood where the causeway comes ashore has been moved, with compensation.
   const last = way[way.length - 1]!;
   return (
     <>
-      {terrain.map((t, at) => t !== 'water' && <Cell key={at} at={at} letters={letters} exits={exits(pairs, at) | (at === last ? SOUTH : 0)} work={by.get(at) ?? ''} />)}
+      {terrain.map((t, at) => t !== 'water' && <Cell key={at} at={at} letters={letters} exits={exits(pairs, at) | (at === last ? SOUTH : 0)} work={by.get(at) ?? ''} news={news && going(at)} />)}
     </>
   );
 });
 
 /** Sea, land, roads and everything standing on them. */
-export const Land = still<View>(({ letters, own, works, tracks, road }) => (
+export const Land = still<View>(({ letters, own, works, tracks, road, news }) => (
   <>
     <Sea letters={letters} road={road} />
     <Cardboard letters={letters} />
     <Tracks tracks={tracks} road={road} />
     <Lease letters={letters} own={own} />
-    <Furniture letters={letters} works={works} tracks={tracks} road={road} />
+    <Furniture letters={letters} works={works} tracks={tracks} road={road} news={news} />
   </>
 ));

@@ -40,7 +40,12 @@ function ticks(lo: number, hi: number): number[] {
   return list;
 }
 
-const tickText = (n: number): string => (Math.abs(n) >= 10_000 ? `${num(n / 1000)}K` : num(n)).replace('-', '−');
+/** There's room for four or five letters in the gutter, whatever anybody's worth. */
+const SHORT: [from: number, over: number, letter: string][] = [[1e10, 1e9, 'B'], [1e7, 1e6, 'M'], [1e4, 1e3, 'K']];
+export function tickText(n: number): string {
+  const [, over, letter] = SHORT.find(([from]) => Math.abs(n) >= from) ?? [0, 1, ''];
+  return `${num(n / over)}${letter}`.replace('-', '−');
+}
 
 /** The figures over a chart: today's, or the day's that's being pointed at. */
 const Keys = ({ when, children }: { when: string; children: ComponentChildren }) => (

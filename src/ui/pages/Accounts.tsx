@@ -1,19 +1,20 @@
 /** The books: what came in, what went out, what it's all worth, how that's been going, and who's owed. */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import { game } from '../../app/game';
 import { goTo, setUi, ui } from '../../app/store';
-import { B, GOODS, GOOD_LIST, LENDERS, LENDER_LIST, SEASONS, TOWNS, TOWN_LIST, season, type GoodId, type LenderId, type TownId } from '../../data';
+import { B, BUILDINGS, GOODS, GOOD_LIST, LENDERS, LENDER_LIST, SEASONS, TOWNS, TOWN_LIST, season, type GoodId, type LenderId, type TownId } from '../../data';
 import { LENDER_ART } from '../../render/art/cast';
 import {
-  HEADINGS, HEADING_IDS, alerts, canBorrow, creditLimit, dateOf, dayOf, daysLeft, debt, grown, hasClerks, hours, inDays, lower, mood, netWorth, now, num, offer,
+  HEADINGS, HEADING_IDS, canBorrow, creditLimit, dateOf, dayOf, daysLeft, debt, grown, hours, inDays, inWords, lower, manned, mood, netWorth, now, num, offer,
   percent, plural, priceOf, profit, rateFrom, seasonNo, seasonOf, the, total, yearOf,
   type Book, type Line, type Loan, type Sim,
 } from '../../sim';
 import { Away, Bust, Fact, Fold, Marks, Part, Press, Seg, Stepper } from '../bits';
 import { Columns, Lines } from '../Chart';
 import { act } from '../control';
-import { cents, marks, signed, tenth, whole } from '../say';
-import { Tip } from '../Tip';
+import { cents, hundredths, marks, signed, tenth, whole } from '../say';
+import { Sum, Tip } from '../Tip';
 
 // ---------------------------------------------------------------------------------------------
 // Profit and loss
@@ -388,7 +389,20 @@ function Quotes({ sim, days }: { sim: Sim; days: number }) {
 // Loans
 // ---------------------------------------------------------------------------------------------
 
-const rateText = (sim: Sim): string => (hasClerks(sim) ? 'Your clerks have already argued it down.' : `A counting house with clerks in it would argue it down to ${percent(B.COUNTING_RATE)} of that.`);
+/** Where a rate of interest comes from, and what would bring it down. */
+function Rate({ sim, id }: { sim: Sim; id: LenderId }) {
+  const lines: Line[] = [];
+  const rate = rateFrom(sim, id, lines);
+  const clerks = BUILDINGS.counting.effects!.filter((e) => e.stat === 'interest');
+  return (
+    <Sum
+      title="Interest, in parts of a hundred"
+      lines={hundredths(lines)}
+      total={`${tenth(rate * 100)}% a season`}
+      note={`And interest on the interest.${manned(sim, 'counting') ? '' : ` With clerks in a counting house, ${inWords(clerks)[0]!}.`}`}
+    />
+  );
+}
 
 /** A loan you have. */
 function Owed({ sim, l }: { sim: Sim; l: Loan }) {
@@ -406,7 +420,7 @@ function Owed({ sim, l }: { sim: Sim; l: Loan }) {
         <Fact name="Owed today" tip={`You borrowed ${num(l.borrowed)}. Interest is added every midnight, and by the day it’s due you’ll owe ${marks(due)}.`}>
           {marks(l.owed)}
         </Fact>
-        <Fact name="Interest" tip={`And interest on the interest. ${rateText(sim)}`}>
+        <Fact name="Interest" tip={() => <Rate sim={sim} id={l.lender} />}>
           {tenth(rateFrom(sim, l.lender) * 100)}% a season
         </Fact>
       </dl>
@@ -440,7 +454,7 @@ function Lender({ sim, id }: { sim: Sim; id: LenderId }) {
     <>
       <p>{text}</p>
       <dl class="facts">
-        <Fact name="Interest" tip={`And interest on the interest. ${rateText(sim)}`}>
+        <Fact name="Interest" tip={() => <Rate sim={sim} id={id} />}>
           {tenth(rateFrom(sim, id) * 100)}% a season
         </Fact>
         <Fact name="Due in" tip={`${num(term * B.DAYS)} days. You can pay it off sooner, and it costs less.`}>
@@ -524,7 +538,7 @@ export function Accounts({ sim }: { sim: Sim }) {
         options={[
           { id: 'books', name: 'Books' },
           { id: 'charts', name: 'Charts' },
-          { id: 'loans', name: 'Loans', dot: ui.accounts !== 'loans' && alerts(sim).some((a) => a.id.startsWith('loan')) },
+          { id: 'loans', name: 'Loans', dot: ui.accounts !== 'loans' && game.alerts(sim).some((a) => a.id.startsWith('loan')) },
         ]}
         value={ui.accounts}
         set={(accounts) => setUi({ accounts })}

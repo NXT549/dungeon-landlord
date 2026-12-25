@@ -155,6 +155,11 @@ export function Print(props: PrintProps) {
   const el = useRef<HTMLSpanElement>(null);
   const season = useContext(Season);
   useLayoutEffect(() => hang(el.current!, props, season), [props.name, season]);
+  // The drawer's for prints. One that's still in its frame keeps the wall as well.
+  useLayoutEffect(() => {
+    const frame = el.current!;
+    return () => frame.replaceChildren();
+  }, []);
   const [, , w, h] = props.viewBox.split(' ');
   return <span ref={el} class={`print ${props.class}`} style={{ aspectRatio: `${w} / ${h}`, overflow: props.over ? 'visible' : 'hidden' }} aria-hidden="true" />;
 }

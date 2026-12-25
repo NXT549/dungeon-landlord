@@ -24,6 +24,20 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+  soak:
+    # Whole games by the hundred. It fails if anything breaks, or if a change has made it a different game from the one in DESIGN.md.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run --silent soak -- --md | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
   browser:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest

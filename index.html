@@ -9,8 +9,34 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 29.500 8.500v15L16 31 2.500 23.500v-15z' fill='%2312474e'/%3E%3Cpath d='M16 4 27 10v12l-11 6-11-6V10z' fill='%238cba66'/%3E%3Cpath d='M9 23v-9h14v9z' fill='%23fffaf0'/%3E%3Cpath d='M19 14h4v9h-4z' fill='%23dfcaa8'/%3E%3Cpath d='m6.500 15 5-7.500h9l5 7.500z' fill='%23c93a22'/%3E%3Cpath d='M12 23v-5h4v5z' fill='%2322202b'/%3E%3C/svg%3E" />
   </head>
   <body>
-    <div id="app"></div>
-    <noscript>Freehold needs JavaScript. The clerks have tried doing it by hand.</noscript>
+    <div id="app">
+      <!-- The lid of the box, to look at while the rest comes down the line. Title.tsx puts the same one in its place. -->
+      <div class="title-screen">
+        <div class="map backdrop"></div>
+        <div class="title-card">
+          <div class="lid">
+            <h1 aria-label="Freehold">
+              <span class="lid-tiles" aria-hidden="true">
+                <i style="--c: #f2b632">F</i>
+                <i style="--c: #5bbdb0">r</i>
+                <i style="--c: #ee8aa0">e</i>
+                <i style="--c: #8cc474">e</i>
+                <i style="--c: #b9a2e6">h</i>
+                <i style="--c: #ee9a5a">o</i>
+                <i style="--c: #7cc0e4">l</i>
+                <i style="--c: #e35b43">d</i>
+              </span>
+            </h1>
+            <p>Lease an island. Buy it off the King.</p>
+            <p class="lid-wait">
+              Looking for the keys…
+              <small>Still here? Open the page again, or try a newer browser.</small>
+            </p>
+            <noscript>Freehold needs JavaScript. The clerks have tried doing it by hand.</noscript>
+          </div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/app/main.ts"></script>
   </body>
 </html>

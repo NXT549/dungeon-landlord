@@ -10,7 +10,8 @@
 }
 
 .bit,
-.bit > svg {
+.bit > div,
+.bit svg {
   position: absolute;
   top: 0;
   left: 0;
@@ -20,9 +21,9 @@
   transform-origin: 0 0;
 }
 
-/* Moved a little at a time by the clock, and smoothed over in between. */
+/* Moved a little at a time by the clock, and smoothed over in between: it's as long as this until they're moved again. */
 .glide {
-  transition: transform 100ms linear;
+  transition: transform 300ms linear;
 }
 
 /* Pawns don't walk, they're moved: a hop to a square. */
@@ -36,14 +37,8 @@
   }
 }
 
-/* What a porter carries, on the way there and not on the way back. It hops in step with them, but it's a picture of its own, and it
-   goes in a fade that's over at once: a step isn't something the graphics card can do by itself. */
-.load {
-  animation:
-    hop 0.42s cubic-bezier(0.3, 0, 0.5, 1) infinite alternate,
-    load var(--trip) linear var(--late) infinite;
-}
-
+/* What a porter carries, on the way there and not on the way back. It goes in a fade that's over at once: a step isn't something the
+   graphics card can do by itself. */
 @keyframes load {
   0%,
   49.9% {
@@ -109,6 +104,158 @@
   }
 }
 
+/* Somebody would like a word, and isn't going to shout. */
+.beckon {
+  animation: beckon 1.8s ease-in-out infinite;
+}
+
+@keyframes beckon {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+/* A bear, dancing. It's mostly the shoulders. */
+.sway {
+  animation: sway 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes sway {
+  from {
+    transform: rotate(-7deg) translateY(0);
+  }
+  50% {
+    transform: rotate(0deg) translateY(-2.5px);
+  }
+  to {
+    transform: rotate(7deg) translateY(0);
+  }
+}
+
+.swing {
+  animation: swing 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes swing {
+  from {
+    transform: rotate(-22deg);
+  }
+  to {
+    transform: rotate(22deg);
+  }
+}
+
+.hover {
+  animation: hover 5.4s ease-in-out infinite;
+}
+
+@keyframes hover {
+  25% {
+    transform: translate(5px, -5px) rotate(4deg);
+  }
+  50% {
+    transform: translate(0, -8px);
+  }
+  75% {
+    transform: translate(-6px, -3px) rotate(-4deg);
+  }
+}
+
+.buzz {
+  animation: buzz 3.3s linear infinite;
+}
+
+@keyframes buzz {
+  15% {
+    transform: translate(6px, -4px);
+  }
+  30% {
+    transform: translate(11px, 1px);
+  }
+  45% {
+    transform: translate(5px, 4px);
+  }
+  60% {
+    transform: translate(-3px, -3px);
+  }
+  80% {
+    transform: translate(-7px, 2px);
+  }
+}
+
+/* Paper, thrown by people who won't be sweeping it up. */
+.toss {
+  animation: toss 3s infinite;
+}
+
+@keyframes toss {
+  from {
+    opacity: 0;
+    transform: translate(0, 0) rotate(0);
+    animation-timing-function: ease-out;
+  }
+  6% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate(calc(var(--far) * 0.5), -24px) rotate(190deg);
+    animation-timing-function: ease-in-out;
+  }
+  85% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--far), 4px) rotate(520deg);
+  }
+}
+
+/* A building going up a stage all at once: what it kicks up, and what it throws off. */
+.puff {
+  animation: puff 0.85s cubic-bezier(0.1, 0.7, 0.4, 1) both;
+}
+
+@keyframes puff {
+  from {
+    opacity: 0.95;
+    transform: translate(0, 0) scale(0.5);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--far), var(--up)) scale(1.45);
+  }
+}
+
+.fling {
+  animation: fling 1.2s both;
+}
+
+@keyframes fling {
+  from {
+    transform: translate(0, 0) rotate(0);
+    animation-timing-function: cubic-bezier(0.1, 0.7, 0.5, 1);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(calc(var(--far) * 0.6), var(--up)) rotate(calc(var(--turn) * 0.5));
+    animation-timing-function: ease-in;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--far), 12px) rotate(var(--turn));
+  }
+}
+
+/* The barrier at the gate. */
+.bar {
+  transform: var(--at) rotate(21deg);
+  transition: transform 1.1s cubic-bezier(0.5, 0, 0.4, 1.25);
+}
+
+.bar.shut {
+  transform: var(--at) rotate(90deg);
+}
+
 .pop {
   animation: pop 1.5s ease-out forwards;
 }
@@ -154,6 +301,6 @@
   animation: none !important;
 }
 
-.calm .glide {
+.calm :is(.glide, .bar) {
   transition: none;
 }

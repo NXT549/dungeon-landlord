@@ -6,15 +6,17 @@ import { reducedMotion } from '../app/settings';
 import { goTo, setUi, ui } from '../app/store';
 import { sitFor } from '../render/art';
 import { Badge } from '../render/art/Badge';
-import { STEWARD, settlerArt } from '../render/art/cast';
+import { OFFICER_ART, STEWARD, settlerArt } from '../render/art/cast';
 import { Textures } from '../render/art/Textures';
 import { Season } from '../render/Print';
 import { Heading } from '../render/scenes';
-import { wear } from '../render/seasons';
+import { DRY, wear } from '../render/seasons';
 import { Paused } from '../render/still';
 import { GOALS } from '../data';
-import { alerts, dayOf, now, type Page, type Sim } from '../sim';
+import { dayOf, going, now, type Page, type Sim } from '../sim';
+import { faceOf } from './bits';
 import { Board } from './Board';
+import { Cheer } from './Cheer';
 import { wireControls } from './control';
 import { Dialogs } from './Dialogs';
 import { useMedia, useRefresh } from './hooks';
@@ -83,7 +85,7 @@ function Side({ sim }: { sim: Sim }) {
 
 function Tabs({ sim, phone }: { sim: Sim; phone: boolean }) {
   // With the board always in view, so is the message over it.
-  const wants = new Set(phone ? alerts(sim).filter((a) => a.how > 1).map((a) => a.page) : []);
+  const wants = new Set(phone ? game.alerts(sim).filter((a) => a.how > 1).map((a) => a.page) : []);
   const file = filed(sim);
   return (
     <nav class={phone ? 'bottom-tabs' : 'tabs'} aria-label="Pages">
@@ -157,7 +159,7 @@ export function App() {
   useEffect(() => wireControls(), []);
   const calm = reducedMotion(game.settings);
   const { sim } = game;
-  const season = sim ? now(sim) : 1;
+  const season = !sim ? 1 : going(sim, 'drought') ? DRY : now(sim);
   useLayoutEffect(() => void document.documentElement.classList.toggle('calm', calm), [calm]);
   useLayoutEffect(() => wear(season), [season]);
   // Portraits are drawn in spare moments, so that no page has to wait for its people.
@@ -166,12 +168,19 @@ export function App() {
     void sitFor(STEWARD);
     for (const p of sim?.s.settlers ?? []) void sitFor(settlerArt(p.look));
   }, [sim, crowd]);
+  const callers = sim ? [...sim.s.callers.map((c) => c.id), ...sim.s.candidates].join() : '';
+  useEffect(() => {
+    if (!sim) return;
+    for (const c of sim.s.callers) void sitFor(faceOf(sim, c));
+    for (const id of [...sim.s.household.map((o) => o.id), ...sim.s.candidates]) void sitFor(OFFICER_ART[id]);
+  }, [sim, callers]);
   return (
     <Season.Provider value={season}>
       <Textures />
       {sim ? <Play key={sim.s.seed} /> : <Title />}
       <Dialogs />
       <Notices />
+      <Cheer />
       <TipLayer />
     </Season.Provider>
   );

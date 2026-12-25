@@ -22,6 +22,7 @@ No feature is half-built, and there are no `TODO`s in the code. It replaced the 
 | A calm interface | Done: one main thing to a screen, and the rest a press away |
 | Layouts for a desktop, a tablet and a phone, either way up | Done: tested at 1280, 834, 375 and 320 px wide, and at 800 by 360 |
 | Web version | Done: every push to `main` publishes it, once the checks pass |
+| Installing it, and playing without the internet | Done: a browser test turns the internet off, plays on, and then publishes a second edition over the first |
 | Windows program | Not built since the rebuild, because that needs Windows. The launcher compiles with Mono, and passes the browser tests there |
 
 On the date above, typecheck, lint, all 244 unit tests and all 25 browser tests passed, and the balance players matched "Balance"
@@ -29,30 +30,17 @@ in DESIGN.md.
 
 ## Planned
 
-The owner approved nine items on 2026-12-22, for Dungeon Landlord. Four have shipped, and one, on what to do after that game's
-ending, went with it. These four suit Freehold just as well, and keep their numbers. Approval covers the goal, and
+The owner approved nine items on 2026-12-22, for Dungeon Landlord. Five have shipped, and one, on what to do after that game's
+ending, went with it. These three suit Freehold just as well, and keep their numbers. Approval covers the goal, and
 the steps can change as you learn more. **Some need an answer from the owner**, marked below. Do one item per branch.
 
 | # | Item | Size | State |
 |---|---|---|---|
-| 5 | [Install and play offline](#5-install-and-play-offline) | Medium | Ready |
-| 6 | [Windows program, rebuilt](#6-windows-program-rebuilt) | Small | Ready, needs a Windows PC. Best after 5 |
+| 6 | [Windows program, rebuilt](#6-windows-program-rebuilt) | Small | Ready, needs a Windows PC |
 | 7 | [Version numbers and tags](#7-version-numbers-and-tags) | Small | **Owner to confirm the numbers** |
 | 8 | [A licence](#8-a-licence) | Small | **Owner to choose** |
 
 When an item ships, delete its section here and record it in CHANGELOG.md.
-
-### 5. Install and play offline
-
-- Add a web manifest and icons, with relative paths, because the game is served from a sub-folder. Installing
-  needs PNG icons: `tools/exe/build.ts` already draws the game's icon as one, in code, so none need checking in.
-- Add a service worker that keeps the built files. A new version must reach players on their next visit; one
-  stuck on an old build is the main risk.
-- Don't register it in the Windows program, which has its own server, or under `npm run dev`.
-- Teach `tools/serve.ts` and `tools/exe/Launcher.cs` the `.webmanifest` type.
-
-**Done when** the browser test loads the game, goes offline, reloads and still plays, and a second build replaces
-the first. Saves must be untouched throughout.
 
 ### 6. Windows program, rebuilt
 
@@ -88,11 +76,12 @@ The repository is public, but without a licence nobody may reuse the code. The b
 
 Facts about the game today, not promises to change them.
 
-- **It has been balanced by bots.** Three kinds of player, 12 games each, on every lease. There's no data from real people.
+- **It has been balanced by bots.** Twenty-two kinds of them, 116 games at a time. There's no data from real people.
 - **Nobody has timed it on a real phone.** Safari's and Chrome's engines are quick now at a phone's size (DESIGN.md, decision
   22), but they were tested on Linux.
-- **The hard lease wants thought.** Somebody who only follows the steward's list gets a borough there, but not always the freehold.
-- **Nothing new happens after winning.** Play goes on, and there's the other way to win, but no further charter.
+- **The hard lease wants thought.** Somebody who only follows the steward's list gets a borough there, and not the freehold.
+- **There's a best day to go.** A couple of years after winning there's nothing left to build, and money piles up. That's what handing
+  over is for.
 - **The board is read out one hex at a time.** A screen reader hears whatever the arrow keys land on, but there's no list of
   where everything is. The People page does list the workplaces.
 - **One colony at a time,** in one browser. Moving it means copying a save code.

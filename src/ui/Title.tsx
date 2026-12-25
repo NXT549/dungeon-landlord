@@ -3,18 +3,21 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../app/game';
 import { reducedMotion } from '../app/settings';
 import { showpiece } from '../app/showpiece';
-import { notice, setUi, tidyUi } from '../app/store';
+import { notice, setUi, tidyUi, ui } from '../app/store';
 import { unlockAudio } from '../audio/context';
-import { COLONY_NAMES, LEASE_LIST, LEASES, type LeaseId } from '../data';
+import { COLONY_NAMES, HEIRLOOMS, LEASE_LIST, LEASES, TRAITS, type LeaseId } from '../data';
+import { Badge } from '../render/art/Badge';
 import { PATRON_ART, STEWARD } from '../render/art/cast';
+import { Heirloom } from '../render/art/heirlooms';
 import { Island } from '../render/board/Island';
 import { viewOf } from '../render/board/Land';
 import { Movers } from '../render/board/Movers';
 import { BOARD } from '../render/board/geometry';
 import { Cast, Lid } from '../render/scenes';
 import { still } from '../render/still';
-import { lower, plural } from '../sim';
+import { inWords, listed, lower, plural, seasoned, traitOf } from '../sim';
 import { Seg } from './bits';
+import { handOver } from './control';
 import { useSize, useSoon } from './hooks';
 import { Icon } from './Icon';
 import { dateText } from './say';
@@ -46,7 +49,7 @@ const Backdrop = still<{ seed: number; moving: boolean }>(({ seed, moving }) => 
         <>
           <Island view={view} scale={scale} ox={ox} oy={oy} w={w} h={h} />
           <div class="movers" style={{ transform: `translate(${ox}px,${oy}px) scale(${scale})` }}>
-            <Movers sim={sim} frac={0} road={view.road} moving={moving} tracks={view.tracks} quiet />
+            <Movers sim={sim} frac={0} road={view.road} moving={moving} tracks={view.tracks} news={view.news} works={view.works} quiet />
           </div>
         </>
       )}
@@ -74,11 +77,12 @@ export function Title() {
   const [name, setName] = useState(() => anyName());
   const [lease, setLease] = useState<LeaseId>('fair');
   const [error, setError] = useState('');
-  /** Whether you've asked for a new game, and are being asked which. */
-  const [asking, ask] = useState(false);
-  /** One that's been lost can be looked back at, but nobody minds if it's cleared away. */
-  const over = loaded?.state.over ?? null;
+  const { asking } = ui;
+  /** One that's finished with is in the records, so there's nothing to carry on with. */
+  const open = loaded && !loaded.state.over ? loaded.state : null;
+  const { records } = game;
   const soon = useSoon(true);
+  const trait = TRAITS[traitOf(seed)];
 
   const go = (run: () => string | null | void): void => {
     unlockAudio();
@@ -90,13 +94,25 @@ export function Title() {
       setError(e instanceof Error ? e.message : 'That save wouldn’t open.');
     }
   };
-  const fresh = (): void => go(() => game.newGame({ seed: islandFrom(number), lease, name: name.trim() || anyName() }));
+  const fresh = (): void =>
+    go(() => game.newGame({ seed: islandFrom(number), lease, name: name.trim() || anyName(), clauses: ui.clauses, heirloom: ui.heirloom }));
+  /** Asks which island. One you've won has to be handed over first, or there'd be nothing to bring. */
+  const ask = (): void => {
+    const fill = (): void => setUi({ asking: true, heirloom: records.heirlooms.at(-1) ?? null });
+    if (!open?.won) return fill();
+    handOver(open.name, () =>
+      go(() => {
+        game.continueGame();
+        game.act({ t: 'retire' });
+      }),
+    );
+  };
   const start = (): void => {
-    if (!loaded || over) return fresh();
+    if (!open) return fresh();
     setUi({
       confirm: {
         title: 'Start a new colony?',
-        text: `It takes the place of ${loaded.state.name}, which becomes the backup.`,
+        text: `It takes the place of ${open.name}, which becomes the backup.`,
         yes: 'Start again',
         danger: true,
         run: fresh,
@@ -156,10 +172,33 @@ export function Title() {
                   <Icon name="again" size={20} />
                 </button>
               </div>
+              <p class="known">
+                Known for {lower(trait.name)}: {listed(inWords(trait.effects))}.
+              </p>
               <Seg label="Lease" options={LEASE_LIST.map((l) => ({ id: l.id, name: l.name.replace(' lease', '') }))} value={lease} set={setLease} />
-              <p>
+              <p class="lease">
                 {LEASES[lease].text} You start with {LEASES[lease].marks} marks.
               </p>
+              {(records.offered.length > 0 || records.heirlooms.length > 0) && (
+                <button type="button" class="row lid-more" onClick={() => setUi({ modal: records.offered.length > 0 ? 'keep' : 'bring' })}>
+                  {ui.heirloom ? <Heirloom id={ui.heirloom} size={40} /> : <Badge name="house" size={40} />}
+                  <span>
+                    <b>Bring</b>
+                    <small>{records.offered.length > 0 ? 'You’ve still to choose' : ui.heirloom ? HEIRLOOMS[ui.heirloom].name : 'Nothing'}</small>
+                  </span>
+                  <Icon name="go" size={14} />
+                </button>
+              )}
+              {seasoned(records) && (
+                <button type="button" class="row lid-more" onClick={() => setUi({ modal: 'print' })}>
+                  <Badge name="letter" size={40} />
+                  <span>
+                    <b>Small print</b>
+                    <small>{ui.clauses.length > 0 ? plural(ui.clauses.length, 'clause') : 'None'}</small>
+                  </span>
+                  <Icon name="go" size={14} />
+                </button>
+              )}
               {/* The form's own button, so that Enter presses it too. Nothing's ever sent, which a page in a frame may not be allowed to do. */}
               <button
                 type="submit"
@@ -171,24 +210,29 @@ export function Title() {
               >
                 Start
               </button>
-              <button type="button" class="link" onClick={() => ask(false)}>
+              <button type="button" class="link" onClick={() => setUi({ asking: false })}>
                 Back
               </button>
             </form>
           ) : (
             <>
-              {loaded && (
+              {open && (
                 <button type="button" class="btn btn-lid big" onClick={() => go(() => game.continueGame())}>
-                  {over ? 'Look back' : 'Continue'}
+                  Continue
                   <small>
-                    {loaded.state.name}, {lower(dateText(loaded.state.tick))}, {over === 'broke' ? 'taken back by the Crown' : over ? 'deserted' : plural(loaded.state.settlers.length, 'settler')}
+                    {open.name}, {lower(dateText(open.tick))}, {plural(open.settlers.length, 'settler')}
                   </small>
                 </button>
               )}
               <div class="lid-last">
-                <button type="button" class={`btn big ${loaded ? 'btn-plain' : 'btn-lid'}`} onClick={() => ask(true)}>
+                <button type="button" class={`btn big ${open ? 'btn-plain' : 'btn-lid'}`} onClick={ask}>
                   New game
                 </button>
+                {records.islands.length > 0 && (
+                  <button type="button" class="btn btn-plain" aria-label="Islands you’ve had" title="Islands you’ve had" onClick={() => setUi({ modal: 'records' })}>
+                    <Badge name="map" size={26} />
+                  </button>
+                )}
                 <button type="button" class="btn btn-plain" aria-label="Settings and saving" title="Settings and saving" onClick={() => setUi({ modal: 'settings' })}>
                   <Icon name="settings" size={22} />
                 </button>

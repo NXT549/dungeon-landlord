@@ -15,7 +15,7 @@ takes five to ten in-game years: an hour or so, with pauses to think.
 - **12 goods in five markets,** yours and four towns', all on supply and demand. Sell too much of anything and you've talked
   its price down. What's cheap here is dear up the road, if the caravan gets there.
 - **The Crown** sends contracts with deadlines, collects its dues every season, and grants charters to colonies it likes.
-- **The books are real.** Wages, rent, tolls and tariffs to set, three lenders who compound daily, and a ledger with profit
+- **The books are real.** Wages, rent and tolls to set, three lenders who compound daily, and a ledger with profit
   and loss, a balance sheet and price histories. Point at any figure and it shows its working.
 - **Seasons and bad luck.** Winter days are short, nothing grows, and a night takes eight times the firewood it does in
   summer. There may also be a war tax, a plague, an embargo or a wedding.
@@ -55,6 +55,11 @@ Everything works with a mouse, a finger or a keyboard, on a desktop, a tablet or
 opens the backup, from a few minutes before. *Settings* has a save code for moving a colony to another browser. Saves from
 Dungeon Landlord don't carry over, and are left where they were.
 
+**Without the internet.** After the first visit the whole game is on your device, and opens with or without a connection. A newer
+edition comes by itself. To give it an icon and a window of its own, use *Install it* in *Settings*, or your browser's menu; on an
+iPhone or an iPad, *Share*, then *Add to Home Screen*. An iPhone keeps that one's saves apart from the browser's, so take a save code
+with you.
+
 ## Run from source
 
 You need [Node.js](https://nodejs.org/) 20.19 or later.
@@ -85,8 +90,8 @@ window and needs nothing installed. Its saves are in `%LOCALAPPDATA%\DungeonLand
 
 ## How it's made
 
-TypeScript and [Preact](https://preactjs.com/), built with [Vite](https://vite.dev/). There's no server, no account and no
-network call.
+TypeScript and [Preact](https://preactjs.com/), built with [Vite](https://vite.dev/). There's no server and no account, and the only thing
+it ever asks the internet for is itself.
 
 ```
 src/data/    the goods, buildings, towns, events and numbers
@@ -95,7 +100,7 @@ src/render/  everything you see, drawn in code
 src/ui/      the pages, files and dialogs. They read the game and send it actions
 src/audio/   effects and music, played by the browser's synthesiser
 src/app/     the clock, saving and settings
-tools/       the balance bot, the tables in DESIGN.md, the Windows launcher
+tools/       the balance bots, the tables in DESIGN.md, the copy that opens offline, the Windows launcher
 tests/       unit tests and browser tests
 ```
 

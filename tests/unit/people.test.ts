@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { B, BUILDINGS } from '../../src/data';
+import { B, BUILDINGS, CHARTERS } from '../../src/data';
 import {
-  arrivals, beds, comfort, evening, feeling, freeBeds, homeless, house, join, living, mood, pay, priceOf, served, shareOut, shopPrice, step, type Line, type Settler, type Sim,
+  arrivals, beds, comfort, evening, feeling, freeBeds, goingWage, homeless, house, join, living, mood, pay, portion, priceOf, served, shareOut, shopPrice, step, type Line, type Settler, type Sim,
 } from '../../src/sim';
 import { built, days, game, ok, stock, until } from './helpers';
 
@@ -32,6 +32,23 @@ describe('an evening', () => {
     expect(sim.s.stock.bread).toBe(B.STOCK.bread - 1);
     expect(p.supper).toBe('bread');
     expect(p.paid).toBe(true);
+  });
+
+  it('goes further with a good cook, and costs them the same', () => {
+    const plain = alone();
+    const { sim, p } = alone();
+    sim.s.household.push({ id: 'cook', since: 0, unpaid: 0 });
+    for (const x of [plain, { sim, p }]) {
+      stock(x.sim, { bread: 100, fish: 0, ale: 0, firewood: 0 });
+      x.sim.s.markets.home.firewood.s = 0;
+      x.p.coat = 30;
+      evening(x.sim);
+    }
+    expect(portion(sim)).toBeLessThan(1);
+    expect(sim.s.stock.bread).toBeCloseTo(100 - portion(sim), 9);
+    expect(plain.sim.s.stock.bread).toBe(99);
+    expect(p.coin).toBeCloseTo(plain.p.coin, 6);
+    expect(p.supper).toBe('bread');
   });
 
   it('is on the house if you say so, and people like you for it', () => {
@@ -155,6 +172,74 @@ describe('mood', () => {
     expect(at({ wage: 8 })).toBeGreaterThan(at({ wage: 5 }));
     expect(at({ wage: 2 })).toBeLessThan(at({ wage: 5 }));
     expect(at({ rent: 2 })).toBeLessThan(at({ rent: 0 }));
+  });
+
+  it('is about what you pay against what people expect, up to a point', () => {
+    const { sim, p } = alone();
+    const paid = (wage: number): number => {
+      const lines: Line[] = [];
+      sim.s.policy.wage = wage;
+      feeling(sim, p, lines);
+      return lines.find((l) => l.text.startsWith('Wages'))?.add ?? 0;
+    };
+    const usual = goingWage(sim);
+    expect(paid(usual)).toBe(0);
+    expect(paid(usual + 1)).toBe(B.MOOD.wage);
+    expect(paid(usual - 1)).toBe(-B.MOOD.wage);
+    expect([paid(B.WAGE.max), paid(B.WAGE.min)]).toEqual([B.MOOD.wageMax, -B.MOOD.wageMax]);
+  });
+});
+
+describe('what people expect to be paid', () => {
+  it('goes up with the charter, with what the place is worth, and with a hard lease', () => {
+    const [sim, hard, soft] = [game(), game(1, 'hard'), game(1, 'peppercorn')];
+    expect(goingWage(sim)).toBe(B.WAGE.start);
+    expect([goingWage(hard), goingWage(soft)]).toEqual([B.WAGE.start + 0.5, B.WAGE.start - 0.5]);
+    const byRank = CHARTERS.map((_, rank) => {
+      sim.s.rank = rank;
+      return goingWage(sim);
+    });
+    expect(byRank).toEqual(CHARTERS.map((c) => c.wage));
+    expect([...byRank].sort((a, b) => a - b)).toEqual(byRank);
+    // It's last season's figure they've heard about, so it doesn't change from one hour to the next.
+    sim.s.coin = 1e5;
+    expect(goingWage(sim)).toBe(byRank.at(-1));
+    sim.s.ledger.past.push({ n: 0, book: {}, coin: 0, worth: 2.5 * B.WAGE_WORTH, people: 60 });
+    const lines: Line[] = [];
+    expect(goingWage(sim, lines)).toBe(byRank.at(-1)! + 1);
+    expect(lines.reduce((n, l) => n + (l.base ?? 0) + (l.add ?? 0), 0)).toBe(goingWage(sim));
+    sim.s.ledger.past.at(-1)!.worth = 1e6;
+    expect(goingWage(sim)).toBe(B.WAGE.max);
+    sim.s.ledger.past.at(-1)!.worth = -5000;
+    expect(goingWage(sim)).toBe(byRank.at(-1));
+  });
+
+  it('is what somebody else will pay them, if you won’t', () => {
+    // Two hundred people, half of them masters, all of them happy. How many go in ten evenings?
+    const leavers = (under: number): { good: number; other: number } => {
+      const sim = game(5);
+      const p = sim.s.settlers.find((q) => q.job !== null)!;
+      const trade = sim.plan.byId.get(p.job!)!.what;
+      sim.s.settlers = Array.from({ length: 200 }, (_, i) => ({ ...p, id: 5000 + i, name: `N${i}`, trade, skill: i % 2, food: 100, warmth: 100, mood: 90, coin: 50 }));
+      sim.s.coin = 1e6;
+      sim.s.policy.wage = goingWage(sim) - under;
+      const left = { good: 0, other: 0 };
+      for (let i = 0; i < 10; i++) {
+        stock(sim, { bread: 400, fish: 400, firewood: 400 });
+        sim.out = [];
+        evening(sim);
+        for (const e of sim.out) if (e.t === 'left' && e.why === 'a better offer') left[Number(e.name.slice(1)) % 2 ? 'good' : 'other']++;
+        for (const q of sim.s.settlers) Object.assign(q, { food: 100, warmth: 100, mood: 90, sick: 0, job: p.job, skill: Number(q.name.slice(1)) % 2 });
+      }
+      return left;
+    };
+    expect(leavers(0)).toEqual({ good: 0, other: 0 });
+    expect(leavers(-1)).toEqual({ good: 0, other: 0 });
+    const two = leavers(2);
+    expect(two.good).toBeGreaterThan(two.other * 1.3);
+    const most = 200 * 10 * B.POACHED * 2 * 1.5;
+    expect(two.good + two.other).toBeGreaterThan(most * 0.5);
+    expect(two.good + two.other).toBeLessThan(most * 1.3);
   });
 });
 
@@ -288,6 +373,25 @@ describe('coming and going', () => {
     }
     expect(left).toBeGreaterThan(died);
     expect(died).toBeGreaterThan(0);
+  });
+
+  it('behind closed gates there’s nowhere to go, and it’s the cold that does it if there’s supper', () => {
+    for (const [without, why] of [[['firewood'], 'cold'], [['bread', 'fish', 'grain'], 'hunger']] as const) {
+      const sim = game();
+      sim.s.tick = WINTER;
+      sim.s.goalSince = Math.floor(WINTER / B.HOURS);
+      sim.s.events.push({ id: 'quarantine', until: 1e6 });
+      for (const p of sim.s.settlers) p.food = 100;
+      let nights = 0;
+      while (sim.s.settlers.length > 0 && ++nights < 40) {
+        stock(sim, { bread: 100, fish: 100, grain: 100, firewood: 100 });
+        for (const g of without) sim.s.stock[g] = sim.s.markets.home[g].s = 0;
+        evening(sim);
+      }
+      expect(sim.s.count.left, why).toBeUndefined();
+      expect(sim.out.flatMap((e) => (e.t === 'died' ? [e.why] : [])), why).toEqual(Array(8).fill(why));
+      expect(nights).toBeGreaterThanOrEqual(B.DEATH_DAYS);
+    }
   });
 
   it('an island with nobody on it is over', () => {

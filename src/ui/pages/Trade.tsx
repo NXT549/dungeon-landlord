@@ -4,8 +4,8 @@ import { B, GOODS, GOOD_LIST, GUILDS, GUILD_LIST, TOWNS, type GoodId, type Guild
 import { GUILD_ART, TOWN_ART } from '../../render/art/cast';
 import { Good } from '../../render/art/goods';
 import {
-  buyCost, buyable, canGive, canTake, dayOf, daysLeft, entries, hasSquare, homeSize, inDays, lasts, lower, num, percent, plural, priceOf, reserve, saleValue, short, space,
-  stallRent, stallsOf, usualPrice, visitAsks, visitPays,
+  YEAR, buyCost, buyable, canGive, canTake, dayOf, daysLeft, entries, hasSquare, homeSize, inDays, lasts, listed, lower, num, percent, plural, priceOf, reserve, saleValue, short,
+  space, spread, stallRent, stallsOf, usualPrice, visitAsks, visitPays,
   type Line, type Order, type Sim, type Visit,
 } from '../../sim';
 import { Bust, Fact, Fold, Marks, Meter, Press, Seg, Stepper, Term, Tick } from '../bits';
@@ -62,12 +62,12 @@ function Deal({ sim, g }: { sim: Sim; g: GoodId }) {
   const [fetch, cost] = [saleValue(sim, 'home', g, some), buyCost(sim, 'home', g, more)];
   return (
     <div class="deal">
-      <Tip plain tip={() => <Sum title={`Selling ${num(some)}`} lines={workings(each, some, fetch, -B.SPREAD, 'The price falls as they fill up')} total={marks(fetch)} note={`The next one would fetch ${cents(priceOf(sim, 'home', g, some))}.`} />}>
+      <Tip plain tip={() => <Sum title={`Selling ${num(some)}`} lines={workings(each, some, fetch, -spread(sim, 'home'), 'The price falls as they fill up')} total={marks(fetch)} note={`The next one would fetch ${cents(priceOf(sim, 'home', g, some))}.`} />}>
         <Press can={stock[g] >= 1} sum={<Marks>+{tenth(fetch)}</Marks>} go={() => act({ t: 'sell', good: g, qty: some })}>
           Sell {num(some)}
         </Press>
       </Tip>
-      <Tip plain tip={() => <Sum title={`Buying ${num(more)}`} lines={workings(each, more, cost, B.SPREAD, 'The price climbs as they run low')} total={marks(cost)} note={`The next one would cost ${cents(priceOf(sim, 'home', g, -more))}.`} />}>
+      <Tip plain tip={() => <Sum title={`Buying ${num(more)}`} lines={workings(each, more, cost, spread(sim, 'home'), 'The price climbs as they run low')} total={marks(cost)} note={`The next one would cost ${cents(priceOf(sim, 'home', g, -more))}.`} />}>
         <Press can={coin >= cost && fits >= 1} sum={<Marks>−{tenth(cost)}</Marks>} go={() => act({ t: 'buy', good: g, qty: more })}>
           Buy {num(more)}
         </Press>
@@ -118,6 +118,8 @@ const inStores = (sim: Sim, g: GoodId) => () => {
 
 const atMarket = (sim: Sim, g: GoodId) => () => {
   const [price, before, t] = [priceOf(sim, 'home', g), sim.s.prices.home[g].at(-7), sim.s.markets.home[g]];
+  const why: Line[] = [];
+  const cut = spread(sim, 'home', why);
   return (
     <>
       <h4>
@@ -127,7 +129,7 @@ const atMarket = (sim: Sim, g: GoodId) => () => {
         Usually {cents(usualPrice('home', g))}.{before !== undefined && ` A week ago it was ${cents(before)}.`}
       </p>
       <p>
-        Merchants pay {Math.round(B.SPREAD * 100)}% less than that and ask {Math.round(B.SPREAD * 100)}% more. They have {num(Math.round(t.s))} in hand, and like to have {num(Math.round(t.f * B.COVER))}.
+        Merchants pay {tenth(cut * 100)}% less than that and ask {tenth(cut * 100)}% more{why.length > 0 && `, thanks to ${listed(why.map((l) => l.text))}`}. They have {num(Math.round(t.s))} in hand, and like to have {num(Math.round(t.f * B.COVER))}.
       </p>
     </>
   );
@@ -149,7 +151,7 @@ function Papers({ sim, g }: { sim: Sim; g: GoodId }) {
         stamp={`${g} ${today} ${cents(price)}`}
         series={[{ name: 'here', past: sim.s.prices.home[g], now: price }]}
         mark={{ name: 'is usual', at: usual }}
-        days={B.DAYS * 4}
+        days={YEAR}
         today={today}
         show={cents}
       />
@@ -244,7 +246,7 @@ const Market = ({ sim }: { sim: Sim }) => (
 // Whoever's in the square
 // ---------------------------------------------------------------------------------------------
 
-function Callers({ sim, v }: { sim: Sim; v: Visit }) {
+function Visitors({ sim, v }: { sim: Sim; v: Visit }) {
   const { stock, coin } = sim.s;
   const town = TOWNS[v.town];
   const wares = entries(v.wares).filter(([, n]) => n >= 1);
@@ -344,7 +346,7 @@ function Guild({ sim, id }: { sim: Sim; id: GuildId }) {
 
 function Stalls({ sim }: { sim: Sim }) {
   const { policy, ledger, stalls, visit, nextVisit } = sim.s;
-  const { TOLL, TARIFF } = B;
+  const { TOLL } = B;
   const square = hasSquare(sim);
   const taken = stalls.filter(Boolean).length;
   const lines: Line[] = [];
@@ -366,11 +368,8 @@ function Stalls({ sim }: { sim: Sim }) {
       )}
       <ul class="list terms">
         {square && GUILD_LIST.map((x) => <Guild key={x.id} sim={sim} id={x.id} />)}
-        <Term name="Toll" note={`${marks(ledger.yesterday.toll ?? 0)} yesterday`} tip={`Your share of everything the merchants sell. Each 1% also puts ${TOLL.bite}% of the trade off coming.`}>
+        <Term name="Toll" note={`${marks(ledger.yesterday.toll ?? 0)} yesterday`} tip={`Your share of everything the merchants sell, to your people or to anybody’s caravan. Each 1% also puts ${TOLL.bite}% of the trade off coming, and visitors ${TOLL.bite}% longer about it.`}>
           <Stepper label="Toll" value={policy.toll} min={TOLL.min} max={TOLL.max} step={TOLL.step} show={percent(policy.toll)} set={(n) => act({ t: 'policy', set: { toll: n } })} />
-        </Term>
-        <Term name="Tariff" note={`${marks(ledger.season.tariff ?? 0)} this season`} tip={`Your share of what visiting caravans trade with your merchants. Each 1% also makes them ${TARIFF.bite}% longer in coming.`}>
-          <Stepper label="Tariff" value={policy.tariff} min={TARIFF.min} max={TARIFF.max} step={TARIFF.step} show={percent(policy.tariff)} set={(n) => act({ t: 'policy', set: { tariff: n } })} />
         </Term>
       </ul>
       <dl class="facts">
@@ -379,7 +378,7 @@ function Stalls({ sim }: { sim: Sim }) {
         </Fact>
         {square && !visit && (
           <Fact name="Next caravan" tip="Roughly. They come less often in winter, and less often the more you charge them.">
-            in {plural(Math.max(1, daysLeft(sim, nextVisit)), 'day')}
+            {plural(Math.max(1, daysLeft(sim, nextVisit)), 'day')}
           </Fact>
         )}
       </dl>
@@ -390,14 +389,14 @@ function Stalls({ sim }: { sim: Sim }) {
 export function Trade({ sim }: { sim: Sim }) {
   const { visit } = sim.s;
   // They may have gone home since.
-  const on = ui.trade === 'callers' && !visit ? 'market' : ui.trade;
+  const on = ui.trade === 'visitors' && !visit ? 'market' : ui.trade;
   return (
     <>
       <Seg
         label="Show"
         options={[
           { id: 'market', name: 'Market' },
-          ...(visit ? [{ id: 'callers' as const, name: 'Callers', dot: on !== 'callers' }] : []),
+          ...(visit ? [{ id: 'visitors' as const, name: 'Visitors', dot: on !== 'visitors' }] : []),
           { id: 'towns', name: 'Towns' },
           { id: 'stalls', name: 'Stalls' },
         ]}
@@ -405,7 +404,7 @@ export function Trade({ sim }: { sim: Sim }) {
         set={(trade) => setUi({ trade })}
       />
       {on === 'market' && <Market sim={sim} />}
-      {on === 'callers' && visit && <Callers sim={sim} v={visit} />}
+      {on === 'visitors' && visit && <Visitors sim={sim} v={visit} />}
       {on === 'towns' && <Towns sim={sim} />}
       {on === 'stalls' && <Stalls sim={sim} />}
     </>

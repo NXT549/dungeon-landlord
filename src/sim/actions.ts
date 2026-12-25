@@ -2,18 +2,22 @@
  * Everything a player can do. The interface sends one of these and gets back either "done" or a reason why not, in
  * words it can show as they are. Nothing else changes a game from outside.
  */
-import { B, BUILDINGS, GOODS, GUILDS, LENDERS, TOWNS, type BuildingId, type GoodId, type GuildId, type LenderId } from '../data';
+import {
+  B, BUILDINGS, CALLERS, GOODS, GUILDS, LENDERS, LIBERTIES, OFFICERS, TOWNS,
+  type BuildingId, type CallerId, type GoodId, type GuildId, type LenderId, type LibertyId, type OfficerId,
+} from '../data';
 import { buyDeed, clear, demolish, improve, mend, place } from './build';
+import { answer } from './callers';
 import { OK, clamp, no, tally, watched } from './core';
-import { decline, deliver, gift, petition, sign } from './crown';
-import { answer } from './events';
-import { lower } from './format';
+import { claim, decline, deliver, gift, petition, sign } from './crown';
 import { goals } from './goals';
+import { dismiss, hire } from './household';
 import { borrow, repay } from './loans';
 import { buy, hasSquare, sell } from './market';
+import { retire } from './record';
 import { buyFromVisit, sellToVisit, send } from './trade';
 import type { Building, Order, Policy, Result, Sim, TripPlan } from './types';
-import { crewOf, places, shareOut } from './work';
+import { byClaim, crewOf, places, shareOut } from './work';
 
 export type Action =
   | { t: 'place'; what: BuildingId; at: number }
@@ -42,7 +46,11 @@ export type Action =
   | { t: 'gift' }
   | { t: 'borrow'; lender: LenderId; amount: number }
   | { t: 'repay'; id: number; amount: number }
-  | { t: 'answer'; choice: 0 | 1 }
+  | { t: 'answer'; who: CallerId; choice: number }
+  | { t: 'liberty'; id: LibertyId }
+  | { t: 'hire'; who: OfficerId }
+  | { t: 'dismiss'; who: OfficerId }
+  | { t: 'retire' }
   | { t: 'rename'; name: string };
 
 export function dispatch(sim: Sim, a: Action): Result {
@@ -97,7 +105,11 @@ function act(sim: Sim, a: Action): Result {
     case 'gift': return gift(sim);
     case 'borrow': return a.lender in LENDERS ? borrow(sim, a.lender, Math.floor(a.amount)) : no(GONE);
     case 'repay': return repay(sim, a.id, a.amount);
-    case 'answer': return answer(sim, a.choice);
+    case 'answer': return a.who in CALLERS ? answer(sim, a.who, a.choice) : no(GONE);
+    case 'liberty': return a.id in LIBERTIES ? claim(sim, a.id) : no(GONE);
+    case 'hire': return a.who in OFFICERS ? hire(sim, a.who) : no(GONE);
+    case 'dismiss': return a.who in OFFICERS ? dismiss(sim, a.who) : no(GONE);
+    case 'retire': return retire(sim);
     case 'rename': {
       const name = a.name.trim().slice(0, 24);
       if (!name) return no('It has to be called something.');
@@ -115,11 +127,17 @@ function hands(sim: Sim, b: Building, want: number): Result {
   return OK;
 }
 
-/** One person, one job, by name. Taking somebody off a job gives up the place as well, or the next idle hand would have it. */
+/**
+ * One person, one job, by name, and they'll stay in it. Taking somebody off a job gives up the place as well, or the next idle hand
+ * would have it. If there's no place where they're going, whoever's least use there goes the other way.
+ */
 function assign(sim: Sim, who: number, job: number | null): Result {
   const p = sim.s.settlers.find((x) => x.id === who);
   if (!p) return no('They’ve left.');
-  if (p.job === job) return OK;
+  if (p.job === job) {
+    p.told = job !== null;
+    return OK;
+  }
   const from = p.job === null ? undefined : sim.plan.byId.get(p.job);
   if (job === null) {
     if (from) from.want = Math.max(0, crewOf(sim, from.id).length - 1);
@@ -128,10 +146,16 @@ function assign(sim: Sim, who: number, job: number | null): Result {
     const to = sim.plan.byId.get(job);
     if (!to || places(to) === 0) return no('There’s no work there.');
     const crew = crewOf(sim, job).length;
-    if (crew >= places(to)) return no(`Every place at the ${lower(BUILDINGS[to.what].name)} is taken.`);
-    if (from) from.want = Math.max(0, crewOf(sim, from.id).length - 1);
-    to.want = Math.max(to.want, crew + 1);
+    if (crew < places(to)) {
+      if (from) from.want = Math.max(0, crewOf(sim, from.id).length - 1);
+      to.want = Math.max(to.want, crew + 1);
+    } else {
+      const other = byClaim(sim, to)[0]!;
+      other.job = p.job;
+      other.told = false;
+    }
     p.job = job;
+    p.told = true;
   }
   shareOut(sim);
   return OK;
@@ -145,7 +169,7 @@ function order(sim: Sim, g: GoodId, o: Order | null): Result {
   }
   if (!(o.keep >= 0) || !Number.isFinite(o.keep)) return no('That isn’t an amount.');
   if (o.sell && !sim.s.orders[g]?.sell) tally(sim, 'orders');
-  sim.s.orders[g] = { keep: Math.floor(o.keep), sell: o.sell, buy: o.buy };
+  sim.s.orders[g] = { keep: Math.min(Math.floor(o.keep), B.KEEP_MOST), sell: o.sell, buy: o.buy };
   return OK;
 }
 
@@ -157,7 +181,6 @@ function policy(sim: Sim, set: Partial<Policy>): Result {
   p.wage = step(set.wage, p.wage, B.WAGE);
   p.rent = step(set.rent, p.rent, B.RENT);
   p.toll = step(set.toll, p.toll, B.TOLL);
-  p.tariff = step(set.tariff, p.tariff, B.TARIFF);
   if (set.provisions && set.provisions in B.PROVISIONS) p.provisions = set.provisions;
   return OK;
 }

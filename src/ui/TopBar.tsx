@@ -1,23 +1,41 @@
 /** The date, the clock, the money, and whether anybody is about to be hungry, cold or homeless. */
 import { game } from '../app/game';
 import { reducedMotion } from '../app/settings';
-import { setUi } from '../app/store';
-import { B, FOODS, GOODS, SEASONS, SEASON_TEXT } from '../data';
+import { setUi, ui } from '../app/store';
+import { B, EVENTS, FOODS, GOODS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
 import { Dial } from '../render/art/Dial';
+import { SKIES, skyOf } from '../render/weather';
 import {
-  HEADINGS, HEADING_IDS, arrivals, beds, dateOf, dayOf, foodDays, freeBeds, fuelDays, fuelNeed, grievance, hourOf, lower, mood, now, num, plural, profit,
-  spirits, yearOf, type Line, type Sim,
+  HEADINGS, HEADING_IDS, YEAR, arrivals, beds, dateOf, dayOf, doingOf, foodDays, freeBeds, fuelDays, grievance, hearths, hourOf, inDays, lower, mood, now, num, plural,
+  portion, profit, sentence, spirits, yearOf, type Line, type Sim,
 } from '../sim';
 import { Stat } from './bits';
 import { shift, togglePause } from './control';
 import { Icon } from './Icon';
-import { clockText, dateText, signed, tenth, whole } from './say';
+import { clockText, dateText, forMore, signed, tenth, whole } from './say';
 import { Sum, Tip } from './Tip';
 
-const YEAR = B.DAYS * 4;
+/** Everything that's going on, how much longer for, and what it's doing. */
+const Going = ({ sim }: { sim: Sim }) => (
+  <>
+    {sim.s.events.map((h) => (
+      <p key={h.id}>
+        <b>{EVENTS[h.id].name}</b>
+        {h.town && ` at ${TOWNS[h.town].name}`}, {forMore(sim, h)}. {sentence(doingOf(h))}
+      </p>
+    ))}
+    {sim.s.coming?.told && (
+      <p>
+        <b>{EVENTS[sim.s.coming.id].name}</b>, by the look of it, in {inDays(sim, sim.s.coming.at)}.
+      </p>
+    )}
+  </>
+);
 
 function When({ sim }: { sim: Sim }) {
-  const { tick } = sim.s;
+  const { tick, events } = sim.s;
+  // Whatever the whole kingdom's talking about is more use than the year.
+  const big = events.filter((h) => EVENTS[h.id].weight > 0).at(-1);
   const n = now(sim);
   const left = B.DAYS - dateOf(tick) + 1;
   return (
@@ -29,18 +47,20 @@ function When({ sim }: { sim: Sim }) {
             {dateText(tick)}, {clockText(tick)}
           </h4>
           <p>{SEASON_TEXT[n]}</p>
+          <p>{SKIES[skyOf(sim)]}</p>
           <p>
             There’s light enough to work from {B.DAWN[n]}:00 to {B.DAWN[n] + B.DAYLIGHT[n]}:00. {SEASONS[(n + 1) % 4]} is {plural(left, 'day')} away.
           </p>
+          <Going sim={sim} />
         </>
       )}
     >
-      <Dial day={dayOf(tick) % YEAR} hour={reducedMotion(game.settings) ? undefined : hourOf(tick) + game.frac} />
+      <Dial day={dayOf(tick) % YEAR} hour={reducedMotion(game.settings) ? undefined : hourOf(tick) + game.frac} pace={game.pace} />
       <span>
         <b>
           {SEASONS[n]} {dateOf(tick)}
         </b>
-        <small>{game.speed === 0 && !sim.s.over ? 'Paused' : `Year ${yearOf(tick)}`}</small>
+        <small>{game.speed === 0 && !sim.s.over ? 'Paused' : big ? EVENTS[big.id].name : `Year ${yearOf(tick)}`}</small>
       </span>
     </Tip>
   );
@@ -64,6 +84,25 @@ function Clock() {
     </div>
   );
 }
+
+/** How long it takes to go. The bar's drawn again three times a second, so it's a little more than one of those. */
+const AWAY_MS = 380;
+
+/** Whatever's just come in or gone out all at once, and what for. It goes wherever there's room in the bar, so there's nothing for it to cover. */
+const Rung = () => {
+  const now = performance.now();
+  return (
+    <span class="rung" aria-hidden="true">
+      {ui.rung
+        .filter((r) => r.until > now)
+        .map((r) => (
+          <span key={r.id} class={r.until - now < AWAY_MS ? 'going' : undefined}>
+            <b>{signed(r.n)}</b> <small>{HEADINGS[r.on].name}</small>
+          </span>
+        ))}
+    </span>
+  );
+};
 
 function Purse({ sim }: { sim: Sim }) {
   const book = sim.s.ledger.yesterday;
@@ -97,6 +136,9 @@ function Purse({ sim }: { sim: Sim }) {
   );
 }
 
+/** Whether there's anything being said about it, so that the bar and the message never disagree. */
+const amiss = (sim: Sim, id: string): boolean => game.alerts(sim).some((a) => a.id === id);
+
 function Larder({ sim }: { sim: Sim }) {
   const { stock, settlers } = sim.s;
   const days = foodDays(sim);
@@ -104,13 +146,13 @@ function Larder({ sim }: { sim: Sim }) {
     <Stat
       badge="food"
       name="days of food"
-      low={days < 5}
+      low={amiss(sim, 'food')}
       tip={() => (
         <Sum
           title="Food in the stores"
           lines={[...FOODS.map((g): Line => ({ text: GOODS[g].name, add: stock[g] })), { text: 'Grain, as gruel', add: stock.grain / B.GRUEL }]}
           total={plural(Math.floor(FOODS.reduce((n, g) => n + stock[g], 0) + stock.grain / B.GRUEL), 'supper')}
-          note={`${plural(settlers.length, 'settler')} eat one each, every evening. Lately you’ve made ${tenth(FOODS.reduce((n, g) => n + sim.s.pace[g].made, 0))} a day.`}
+          note={`${plural(settlers.length, 'settler')} get through ${tenth(settlers.length * portion(sim))} a night. Lately you’ve made ${tenth(FOODS.reduce((n, g) => n + sim.s.pace[g].made, 0))} a day.`}
         />
       )}
     >
@@ -125,21 +167,18 @@ function Woodpile({ sim }: { sim: Sim }) {
     <Stat
       badge="fuel"
       name="nights of fuel"
-      low={nights < 6}
-      tip={() => {
-        const tonight = sim.s.settlers.reduce((n, p) => n + fuelNeed(sim, p), 0);
-        return (
-          <>
-            <h4>Firewood in the stores</h4>
-            <p>
-              {num(Math.floor(sim.s.stock.firewood))} in the stores, and tonight takes {tenth(tonight)}.
-            </p>
-            <p>
-              A settler burns {B.FUEL[3]} a night in winter and {B.FUEL[1]} in summer. The figure looks ahead through the seasons, as far as 60 nights.
-            </p>
-          </>
-        );
-      }}
+      low={amiss(sim, 'fuel')}
+      tip={() => (
+        <>
+          <h4>Firewood in the stores</h4>
+          <p>
+            {num(Math.floor(sim.s.stock.firewood))} in the stores, and tonight takes {tenth(hearths(sim) * B.FUEL[now(sim)])}. Lately you’ve cut {tenth(sim.s.pace.firewood.made)} a day.
+          </p>
+          <p>
+            A settler burns {B.FUEL[3]} a night in winter and {B.FUEL[1]} in summer. The figure looks ahead through the seasons, as far as 60 nights.
+          </p>
+        </>
+      )}
     >
       {nights === Infinity ? '–' : nights >= 60 ? '60+' : num(nights)}
     </Stat>
@@ -210,6 +249,7 @@ export function TopBar() {
     <header class="topbar">
       <When sim={sim} />
       <Clock />
+      <Rung />
       <Purse sim={sim} />
       <div class="stats">
         <Larder sim={sim} />

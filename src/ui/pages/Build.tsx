@@ -1,18 +1,22 @@
 /** Everything you can put up, a kind at a time. Open one to see what it's for, and build it to be handed the pencil. */
 import { useEffect, useRef } from 'preact/hooks';
 import { setUi, ui } from '../../app/store';
-import { B, BUILDABLE, BUILDINGS, CHARTERS, GOALS, GOODS, TERRAINS, type BuildGroup, type BuildingDef, type BuildingId, type Condition, type GoodId, type TerrainId } from '../../data';
+import { B, BUILDABLE, BUILDINGS, CHARTERS, GOALS, GOODS, GREAT, TERRAINS, type BuildGroup, type BuildingDef, type BuildingId, type Condition, type GoodId, type TerrainId, type TownId } from '../../data';
 import { Badge, type BadgeName } from '../../render/art/Badge';
 import { Good } from '../../render/art/goods';
 import { FOOT } from '../../render/board/geometry';
+import { Posed } from '../../render/board/Goings';
 import { Tile } from '../../render/board/Ground';
 import { Works } from '../../render/board/buildings';
+import type { Scene } from '../../render/board/news';
+import { Occasion } from '../../render/board/occasions';
 import { Print } from '../../render/Print';
 import { still } from '../../render/still';
-import { afford, allowed, entries, fits, forecast, listed, lower, num, plural, priceToBuild, starter, type Line, type Sim } from '../../sim';
+import { afford, allowed, bentOf, entries, fits, forecast, listed, lower, num, plural, priceToBuild, priceToImprove, sentence, shortfall, starter, type Line, type Sim } from '../../sim';
 import { Amount, Away, Clears, Cost, Fact, Fold, Press } from '../bits';
 import { Icon } from '../Icon';
-import { a, bundle, tenth } from '../say';
+import { a, bundle, marks as marksOf, tenth } from '../say';
+import { Short } from '../Short';
 import { Sum } from '../Tip';
 
 const GROUPS: { id: BuildGroup; name: string; badge?: BadgeName; good?: GoodId }[] = [
@@ -22,16 +26,36 @@ const GROUPS: { id: BuildGroup; name: string; badge?: BadgeName; good?: GoodId }
   { id: 'comfort', name: 'Comforts', badge: 'mood' },
   { id: 'trade', name: 'Trade', badge: 'wagon' },
   { id: 'crafts', name: 'Crafts', good: 'cloth' },
+  { id: 'great', name: 'Works', badge: 'medal' },
 ];
 
-/** A building on the ground it likes best, cut out of the board. */
-export const Plot = still<{ what: BuildingId; on: TerrainId; level?: number; stage?: number; variant?: number; busy?: boolean; hurt?: boolean }>(
-  ({ what, on, level = 1, stage = 0, variant = 1, busy = false, hurt = false }) => (
-    <Print name={`plot ${what} ${on} ${level} ${stage} ${variant} ${busy} ${hurt}`} class="plot" viewBox="-37.5 -45 75 82" over={24}>
+interface PlotProps {
+  on: TerrainId;
+  what?: BuildingId | undefined;
+  level?: number;
+  stage?: number;
+  variant?: number;
+  busy?: boolean;
+  hurt?: boolean;
+  /** Whatever's going on there, and which town it's to do with. */
+  scene?: Scene | undefined;
+  town?: TownId | undefined;
+}
+
+/** A hex cut out of the board, with a building on it, or whatever's going on there, or both. */
+export const Plot = still<PlotProps>(
+  ({ on, what, level = 1, stage = 0, variant = 1, busy = false, hurt = false, scene, town }) => (
+    <Print name={`plot ${what} ${on} ${level} ${stage} ${variant} ${busy} ${hurt} ${scene} ${town}`} class="plot" viewBox="-37.5 -45 75 82" over={24}>
       <path d="M36-17V17L0 34-36 17V-17L0-34z" fill="#22202b" fill-opacity="0.35" transform="translate(2.5 3)" />
       <Tile t={on} />
       <g transform={`translate(0 ${FOOT})`}>
-        <Works what={what} level={level} stage={stage} variant={variant} busy={busy} hurt={hurt} sails />
+        {what && <Works what={what} level={level} stage={stage} variant={variant} busy={busy} hurt={hurt} sails />}
+        {scene && (
+          <>
+            <Occasion id={scene} town={town} />
+            <Posed scene={scene} />
+          </>
+        )}
       </g>
     </Print>
   ),
@@ -75,17 +99,28 @@ const ground = (d: BuildingDef): string =>
 /** The rest of it, once it's been opened, and the button. */
 function Particulars({ sim, d }: { sim: Sim; d: BuildingDef }) {
   const may = allowed(sim, d.id);
-  const { marks, goods } = priceToBuild(d.id);
+  const price = priceToBuild(sim, d.id);
   const have = sim.s.buildings.filter((b) => b.what === d.id).length;
   const on = ui.placing === d.id;
   const day = dayAt(sim, d);
+  const born = d.recipes ? sim.s.settlers.filter((p) => bentOf(p) === d.id) : [];
   return (
     <>
       <p>{d.text}</p>
       <dl class="facts">
-        <Fact name="Costs" long>
-          <Cost sim={sim} price={priceToBuild(d.id)} />
+        <Fact name={d.stages ? 'To begin it' : 'Costs'} long>
+          <Cost sim={sim} price={price} />
         </Fact>
+        {d.stages?.map((x, i) => (
+          <Fact key={x.name} name={x.name} long>
+            <Cost sim={sim} price={priceToImprove(sim, { what: d.id, level: i + 1 })} />
+          </Fact>
+        ))}
+        {d.stages && (
+          <Fact name="Once it’s finished" long>
+            {sentence(d.effects)}
+          </Fact>
+        )}
         {day && (
           <Fact
             name="Makes"
@@ -118,25 +153,40 @@ function Particulars({ sim, d }: { sim: Sim; d: BuildingDef }) {
           </Fact>
         )}
         {d.hands > 0 && (
-          <Fact name="Work for" tip="At the usual wage.">
+          <Fact name="Work for" tip={`That’s ${marksOf(d.hands * sim.s.policy.wage)} a day in wages.`}>
             {plural(d.hands, 'settler')}
           </Fact>
         )}
-        <Fact name="Upkeep" tip="Marks a day for as long as it stands, whether or not anybody turns up.">
+        <Fact name="Upkeep" tip={`Marks a day for as long as it stands, whether or not anybody turns up${d.stages ? ', once it’s finished' : ''}.`}>
           {d.upkeep} a day
         </Fact>
-        <Fact name="Takes" tip={`With one crew. Up to ${B.HELPERS} settlers with nothing else to do will help.`}>
-          {plural(d.crew, 'day')}
+        <Fact name="Takes" tip={`With one crew${d.stages ? ', and all the stages one after the other' : ''}. Up to ${B.HELPERS} settlers with nothing else to do will help.`}>
+          {plural((d.stages ?? []).reduce((n, x) => n + x.crew, d.crew), 'day')}
         </Fact>
         {have > 0 && <Fact name="You have">{num(have)}</Fact>}
+        {born.length > 0 && (
+          <Fact name="Born to it" long tip={`${Math.round((B.BENT.pace - 1) * 100)}% quicker at it than anybody else would be, and they learn it ${B.BENT.learns} times as fast.`}>
+            {born.length > 3 ? plural(born.length, 'settler') : listed(born.map((p) => p.name))}
+          </Fact>
+        )}
         <Fact name="Goes on" long>
           {ground(d)}
         </Fact>
       </dl>
-      {may.ok && !sim.s.land.some((_, at) => fits(sim, d.id, at).ok) && <p class="wont">Nothing on your land will do yet.</p>}
+      {!may.ok && d.rank <= sim.s.rank && <p class="soft">{may.why}</p>}
+      {may.ok &&
+        (!sim.s.land.some((_, at) => fits(sim, d.id, at).ok) ? (
+          <p class="wont">Nothing on your land will do yet.</p>
+        ) : (
+          shortfall(sim, price) && (
+            <p class="soft">
+              <Short sim={sim} price={price} />
+            </p>
+          )
+        ))}
       {may.ok && (
-        <Press main can={afford(sim, marks, goods).ok} on={on} go={() => setUi({ placing: on ? null : d.id, picked: null, map: true })}>
-          {on ? 'Placing it…' : `Build ${a(d.id)}`}
+        <Press main can={afford(sim, price.marks, price.goods).ok} on={on} go={() => setUi({ placing: on ? null : d.id, picked: null, map: true })}>
+          {on ? 'Placing it…' : `${d.stages ? 'Begin' : 'Build'} ${a(d.id)}`}
         </Press>
       )}
     </>
@@ -148,17 +198,18 @@ const Deed = ({ sim, d, open }: { sim: Sim; d: BuildingDef; open: boolean }) => 
     class="deed"
     open={open}
     flip={() => setUi({ deed: open ? 'none' : d.id })}
-    picture={<Plot what={d.id} on={groundFor(d)} />}
+    picture={<Plot what={d.id} on={groundFor(d)} level={d.stages ? 3 : 1} />}
     name={d.name}
     under={<Does sim={sim} d={d} />}
-    end={open ? null : d.single && sim.s.buildings.some((b) => b.what === d.id) ? <small>You have one</small> : <Cost brief sim={sim} price={priceToBuild(d.id)} />}
+    end={open ? null : d.single && sim.s.buildings.some((b) => b.what === d.id) ? <small>You have one</small> : d.stages && !allowed(sim, d.id).ok ? null : <Cost brief sim={sim} price={priceToBuild(sim, d.id)} />}
   >
     <Particulars sim={sim} d={d} />
   </Fold>
 );
 
-/** The page a goal is on, if it's about building something. */
-function groupFor(c: Condition): BuildGroup | undefined {
+/** The kind of building a goal's about, if it's about building something. */
+export function groupFor(c: Condition): BuildGroup | undefined {
+  if ('great' in c) return 'great';
   if ('built' in c) return BUILDINGS[c.built].group;
   return 'made' in c ? BUILDABLE.find((d) => d.recipes?.some((r) => c.made in r.makes))?.group : undefined;
 }
@@ -180,7 +231,7 @@ export function Build({ sim }: { sim: Sim }) {
   return (
     <>
       <div class="groups" role="group" aria-label="Kinds of building">
-        {GROUPS.map((g) => (
+        {GROUPS.filter((g) => g.id !== 'great' || sim.s.rank >= BUILDINGS[GREAT[0]!].rank).map((g) => (
           <button key={g.id} type="button" class={ui.group === g.id ? 'on' : ''} aria-pressed={ui.group === g.id} onClick={() => setUi({ group: g.id })}>
             {g.badge ? <Badge name={g.badge} size={26} /> : <Good id={g.good!} size={26} />}
             <span>{g.name}</span>
@@ -188,7 +239,7 @@ export function Build({ sim }: { sim: Sim }) {
           </button>
         ))}
       </div>
-      <ul class="list">{list.filter((d) => d.rank <= sim.s.rank).map(row)}</ul>
+      <ul class={`list ${ui.group === 'great' ? 'tall' : ''}`}>{list.filter((d) => d.rank <= sim.s.rank).map(row)}</ul>
       {CHARTERS.map((c, rank) => {
         const later = list.filter((d) => d.rank === rank && rank > sim.s.rank);
         return (

@@ -1,24 +1,21 @@
 /** Things in hands. Each is drawn with the grip at 0,0, and the hand goes over it afterwards. */
-import { INK, at, box, cel, dot, etch, fill, ink, oval, shade, stitch, type Ctx } from './draw';
+import { CREAM, GOLD, INK, RED, WHITE, at, box, cel, dot, etch, fill, ink, oval, shade, stitch, type Ctx } from './draw';
 
 export type Prop =
-  | 'sword' | 'axe' | 'crook' | 'fork' | 'hammer' | 'lute' | 'spoon' | 'clipboard' | 'mug' | 'purse' | 'basket' | 'book' | 'lantern' | 'cane';
+  | 'sword' | 'axe' | 'crook' | 'fork' | 'hammer' | 'lute' | 'spoon' | 'clipboard' | 'mug' | 'purse' | 'basket' | 'book' | 'lantern' | 'cane'
+  | 'flask' | 'scroll' | 'quill' | 'bow' | 'shears' | 'window' | 'hive' | 'sack' | 'trumpet';
 
 const METAL = '#cbd5de';
 const WOOD = '#8a6238';
-const GOLD = '#f2c14e';
-const WHITE = '#ffffff';
-const CREAM = '#fff6e3';
-const RED = '#d9483b';
 const LEATHER = '#6b4a33';
 
 /** How far each tall thing leans away from its owner, so that it never crosses the face. */
 const LEAN: Partial<Record<Prop, number>> = {
-  sword: 0.2, axe: 0.1, crook: 0.14, fork: 0.18, hammer: 0.3, spoon: 0.36, cane: 0.12,
+  sword: 0.2, axe: 0.1, crook: 0.14, fork: 0.18, hammer: 0.3, spoon: 0.36, cane: 0.12, flask: 0.14, quill: 0.24, bow: 0.1, shears: 0.22, trumpet: 0.5,
 };
 /** Flat things sit a little lower and further out instead. */
 const NUDGE: Partial<Record<Prop, [number, number]>> = {
-  clipboard: [2.5, 4], mug: [2.5, 0], book: [1, 3], basket: [0, 5], lantern: [1, 1], purse: [2, 6],
+  clipboard: [2.5, 4], mug: [2.5, 0], book: [1, 3], basket: [0, 5], lantern: [1, 1], purse: [2, 6], scroll: [4, 7], window: [4, 7], hive: [1, 5], sack: [1, 7],
 };
 
 const shaft = (g: Ctx, from: number, to: number, color = WOOD, width = 3): void => {
@@ -172,6 +169,99 @@ const PROPS: Record<Prop, (g: Ctx) => void> = {
     dot(g, -0.9, -10, 0.8, WHITE);
     ink(g, 'M-1.3-5.5h2.6', GOLD, 1.2);
     stitch(g, 'M0 4V12', '#7c7388', 0.4, 1.5);
+  },
+  flask(g) {
+    // Whatever it is, it's nearly gold.
+    cel(g, 'M-2-13H2V-7.5Q7.5-5 7.5 0 7 5.6 0 5.6T-7.5 0Q-7.5-5-2-7.5z', '#d5ecee', 1.8);
+    fill(g, 'M-6.6-1.6Q-3-3 0-1.6T6.6-1.8Q7 4.6 0 4.6T-6.6-1.6z', GOLD);
+    fill(g, 'M1.6-1.2Q4-2.4 6.6-1.8 7 4.6 1.4 4.6 4 2 1.6-1.2z', '#c98d1b');
+    for (const [x, y, r] of [[-3, 1.6, 0.9], [0.6, 2.6, 0.6], [-0.6, 0.2, 0.7], [3.4, 0.6, 0.8]] as const) dot(g, x, y, r, '#fff6c9');
+    ink(g, 'M-5.4-2.6Q-4.6-5-2.4-6', WHITE, 1);
+    cel(g, box(-2.7, -14.6, 5.4, 2.4, 0.8), '#a5673c', 0.7);
+    ink(g, 'M-1-16.4q-2.4-2.4 0-4.4t-.4-4.6M2.2-16q2.2-2 .4-3.8t.6-3.8', '#8f79c9', 1.3);
+    dot(g, -0.8, -26.6, 1, '#8f79c9');
+  },
+  scroll(g) {
+    cel(g, 'M-7-15.5H6.6V5H-7z', '#fbeecb', 1.6);
+    ink(g, 'M-5-12h8M-5-9.6h9.6M-5-7.2h7M-5-4.8h9M-5-2.4h5', '#8a7a5a', 0.7);
+    cel(g, 'M-8.8-18H8.4q1.6 1.4 0 3.2H-8.8q-1.6-1.6 0-3.2z', '#efdcae', 1);
+    cel(g, 'M-8.8 3.4H8.4q1.6 1.4 0 3.2H-8.8q-1.6-1.6 0-3.2z', '#efdcae', 1);
+    for (const y of [-16.4, 5]) {
+      dot(g, -9.6, y, 1.3, WOOD);
+      dot(g, 9.4, y, 1.3, WOOD);
+    }
+    cel(g, oval(3.8, 0.4, 2.3), RED, 0.8);
+    ink(g, 'M2.9.4h1.8M3.8-.5v1.8', '#7d2114', 0.5);
+  },
+  quill(g) {
+    cel(g, 'M0 3Q-5.4-8-3-16-1.4-22.6 4.6-26.5 6.6-17 4.4-9.6 2.6-3 0 3z', '#eef3f7', 1.9);
+    ink(g, 'M-.4 6.4Q0-10 4-25', '#8d9aa8', 0.9);
+    ink(g, 'M1-6l-3.6-3.4M1.6-10l-4-4M2.4-14.6l-4-3.8M3.2-19l-2.6-2.8M1.4-6l2.8-2.6M2-10.6l3-2.4M2.8-15l2.6-2', '#aab4bd', 0.6);
+    ink(g, 'M-.4 6.2l-.3 3', INK, 1.3);
+    dot(g, -1, 10.6, 0.9, INK);
+  },
+  bow(g) {
+    ink(g, 'M-1.4-22Q9.6-16 7.4 0 6 11 -1.4 14.6', shade(WOOD, -0.3), 3);
+    ink(g, 'M-1.6-22Q9-16 6.8 0 5.4 11-1.6 14.6', '#a5673c', 1.8);
+    ink(g, 'M-1.4-22 -1.4 14.6', CREAM, 0.7);
+    ink(g, 'M5.6-3.6l2.6.4M5.5-1.8l2.4.4M5.4 0l2.2.4M5.3 1.8l2 .4', RED, 1);
+    ink(g, 'M-8-3.6H11', '#c99a63', 1.1);
+    cel(g, 'M10.6-5.8l5 2.2-5 2.2z', METAL, 0.6);
+    ink(g, 'M-8-3.6l-2-1.8M-6.6-3.6l-2-1.8M-8-3.6l-2 1.8M-6.6-3.6l-2 1.8', RED, 0.9);
+  },
+  shears(g) {
+    // Hair, teeth and blood. The same pair.
+    cel(g, 'M-1.2-5L-5.4-22Q-1.6-19 .8-6z', METAL, 0.9);
+    cel(g, 'M1.2-5L5.4-22Q5.8-16 3-5z', METAL, 0.9);
+    ink(g, 'M-3.8-19l2.6 11M4.8-19l-2 11', WHITE, 0.6);
+    dot(g, 0.6, -5.6, 1.5, '#5c6875');
+    dot(g, 0.6, -5.6, 0.6, WHITE);
+    ink(g, oval(-3.6, 1, 2.8, 3.8, 0.3), '#5c6875', 1.7);
+    ink(g, oval(4.4, 1, 2.8, 3.8, -0.3), '#5c6875', 1.7);
+    ink(g, 'M-1-4.6l-1.4 2.4M2-4.6l1.4 2.4', '#5c6875', 1.6);
+  },
+  window(g) {
+    cel(g, box(-9, -21, 18, 23, 1), WOOD, 1.6);
+    for (const [x, y] of [[-7.4, -19.4], [0.6, -19.4], [-7.4, -8.6], [0.6, -8.6]] as const) {
+      fill(g, box(x, y, 6.8, 9.4), '#bfe4ec');
+      fill(g, `M${x} ${y}h5L${x} ${y + 7.4}z`, 'rgba(255, 255, 255, 0.65)');
+      ink(g, `M${x + 4.6} ${y + 8.4}l1.6-2.2`, WHITE, 0.7);
+    }
+    dot(g, 0, -9.4, 1, GOLD);
+  },
+  hive(g) {
+    const straw = '#e2ab48';
+    cel(g, 'M-9 6Q-10-9 0-14 10-9 9 6z', straw, 2.4);
+    ink(g, 'M-9 2.4Q0 5.2 9 2.4M-8.9-1.6Q0 1.2 8.9-1.6M-8-5.6Q0-2.8 8-5.6M-5.8-9.4Q0-7.2 5.8-9.4', shade(straw, -0.35), 0.8);
+    fill(g, 'M-2.4 6V2.6a2.4 2.4 0 0 1 4.8 0V6z', '#3a2410');
+    cel(g, box(-10.4, 5.4, 20.8, 2.6, 0.8), WOOD, 0.9);
+    ink(g, 'M0-14v-3', shade(straw, -0.2), 1.6);
+    for (const [x, y] of [[-10, -11], [-4.4, -19], [6.6, -18.4], [11, -8]] as const) {
+      fill(g, oval(x + 0.7, y - 1.4, 1.5, 0.9, -0.6), 'rgba(255, 255, 255, 0.85)');
+      cel(g, oval(x, y, 1.9, 1.3), GOLD, 0.4);
+      ink(g, `M${x - 0.2} ${y - 1.1}v2.2M${x + 0.9} ${y - 0.9}v1.8`, INK, 0.6);
+    }
+  },
+  sack(g) {
+    cel(g, 'M-9 5.6Q-11-7-5.4-11H5.4Q11-7 9 5.6 0 8-9 5.6z', '#c9a874', 2.8);
+    etch(g, 'M-9 5.6Q-11-7-5.4-11H5.4Q11-7 9 5.6 0 8-9 5.6z', 'check', 1);
+    cel(g, 'M-5.4-11Q-8.4-14.6-5.6-17-2.8-15 0-17 2.8-15 5.6-17 8.4-14.6 5.4-11z', '#d9ba88', 1.4);
+    ink(g, 'M-5.6-11.2H5.6', RED, 1.6);
+    // The price is on the front, so that nobody has to be told it.
+    cel(g, box(-5, -6.6, 10, 7, 0.8), CREAM, 0.9);
+    ink(g, 'M-3.2-4.4h6.4M-3.2-2.6h4.4', '#7d2114', 0.7);
+    for (const [x, y] of [[-9.6, 7.4], [10.4, 6.6], [7.8, 8.2], [-6.4, 8.6]] as const) dot(g, x, y, 0.8, INK);
+  },
+  trumpet(g) {
+    ink(g, 'M0 5V-17', shade(GOLD, -0.35), 2.8);
+    ink(g, 'M-.4 5V-17', GOLD, 1.7);
+    cel(g, 'M-1.6-15.5Q-2-20-6-24.4H6Q2-20 1.6-15.5z', GOLD, 1.4);
+    cel(g, oval(0, -24.4, 6, 1.7), '#fbd97e', 0.8);
+    fill(g, oval(0, -24.4, 4, 1), '#8a5f10');
+    for (const y of [-3, -9]) cel(g, box(-1.9, y, 3.8, 1.8, 0.5), shade(GOLD, -0.15), 0.6);
+    cel(g, 'M1.6-10.5H11.6L10 -6.4 11.6-2.4H1.6z', RED, 1.4);
+    ink(g, 'M6-9v5.2M3.6-6.4h4.6', GOLD, 0.9);
+    cel(g, oval(0, 6, 1.8, 1.2), shade(GOLD, -0.2), 0.6);
   },
 };
 

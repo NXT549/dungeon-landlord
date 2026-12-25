@@ -14,3 +14,5 @@ export const an = (words: string): string => `${/^[aeiou]/i.test(words) ? 'an' :
 /** "a, b and c". */
 export const listed = (list: readonly string[], last = 'and'): string => (list.length > 1 ? `${list.slice(0, -1).join(', ')} ${last} ${list.at(-1)}` : (list[0] ?? ''));
 export const percent = (n: number): string => `${Math.round(n * 100)}%`;
+/** How much something goes up or down by, sign and all. */
+export const change = (n: number): string => (n < 0 ? `−${num(-n)}` : `+${num(n)}`);

@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { B, GOOD_IDS, SEASONS } from '../../src/data';
 import { create, type Sim } from '../../src/sim';
 import { follow } from '../../tools/sim/steward';
-import { game, ok } from './helpers';
+import { ok } from './helpers';
 import { YEAR, run } from './run';
+
+const game = (seed: number): Sim => create({ seed, lease: 'fair', name: 'Soak' });
 
 /** Left alone, but with money in the bank and an order in for food and fuel, a colony should tick over for ever. */
 function endowed(seed: number): Sim {

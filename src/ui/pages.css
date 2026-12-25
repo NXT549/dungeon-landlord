@@ -38,6 +38,21 @@
   line-height: 1.25;
 }
 
+/* Once he's been over it. */
+.goal.told {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 12px;
+  width: calc(100% + 2 * var(--edge));
+  padding-block: 7px;
+  color: var(--ink);
+  text-align: left;
+}
+
+.goal.told small {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .goal h3 {
   font-size: 1.1rem;
 }
@@ -251,6 +266,18 @@
   font-weight: 700;
 }
 
+/* A picture, where there'd otherwise be nothing. */
+.empty {
+  width: min(100%, 90dvh);
+  margin-top: 14px;
+  aspect-ratio: 120 / 66;
+}
+
+/* Great works stick up a long way. */
+.tall > li {
+  padding-top: 16px;
+}
+
 /* The hex it sits on, cut out of the board. */
 .plot {
   flex: none;
@@ -287,6 +314,25 @@
 
 .work b .icon {
   margin-left: 6px;
+}
+
+.work b small {
+  display: inline;
+  font-size: 1em;
+}
+
+.work small {
+  text-wrap: balance;
+}
+
+/* Each of a trade, under the line for all of it. */
+.work .more {
+  grid-column: 1 / -1;
+  padding-left: 14px;
+}
+
+.work .work .plot {
+  width: 40px;
 }
 
 .folk .row > :nth-child(3) {
@@ -334,6 +380,14 @@
   margin: 10px 0 6px;
 }
 
+.going {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
 .file > .seg {
   margin-top: 8px;
 }
@@ -366,6 +420,28 @@
   border: 0;
   background: none;
   font-size: 0.88rem;
+}
+
+.heads small {
+  max-width: 9ch;
+  line-height: 1.1;
+}
+
+/* What's on show in the Hall */
+.show li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 10px 0;
+}
+
+.show small {
+  display: block;
+}
+
+.show small + small {
+  margin-top: 2px;
 }
 
 .pick-job {
@@ -451,9 +527,14 @@
   }
 }
 
-/* A phone on its side has better uses for the height. */
+/* A phone on its side has better uses for the height, so the picture's a small one, at the end. Any wider and it'd be all lawn. */
 @media (max-height: 480px) {
   .page-head {
     height: 54px;
+  }
+
+  .page-head > .scene {
+    left: auto;
+    width: min(100%, 300px);
   }
 }

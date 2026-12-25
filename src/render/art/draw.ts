@@ -6,6 +6,10 @@ import { WEAVES, type Weave, type WeaveName } from './weaves';
 
 const RES = 6;
 export const INK = '#22202b';
+export const GOLD = '#f2c14e';
+export const WHITE = '#ffffff';
+export const CREAM = '#fff6e3';
+export const RED = '#d9483b';
 
 export type Ctx = CanvasRenderingContext2D;
 export type Shape = Path2D | string;

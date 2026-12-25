@@ -90,7 +90,7 @@ export const Ghost = still<{ what: BuildingId; at: number; ok: boolean; deed: bo
   const [x, y] = centre(at);
   const shown = ok || deed;
   return (
-    <g transform={`translate(${x} ${y})`}>
+    <g data-ghost={at} transform={`translate(${x} ${y})`}>
       <path d={RING} fill={shown ? C.paper : C.red} fill-opacity={shown ? 0.55 : 0.4} stroke={C.ink} stroke-width="5" stroke-linejoin="round" />
       <path d={RING} fill="none" stroke={shown ? C.yellow : C.red} stroke-width="3" stroke-linejoin="round" stroke-dasharray={deed ? '9 5' : undefined} />
       {shown ? (

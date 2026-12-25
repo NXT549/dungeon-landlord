@@ -8,8 +8,9 @@
  * Buying and selling move the price as they go. What a trade costs is the area under the price from the stock before
  * to the stock after, so one big sale and fifty small ones come to the same.
  */
-import { B, GOODS, GOOD_LIST, TOWNS, TOWN_IDS, type GoodId, type GuildId, type MarketId } from '../data';
-import { EMPTY, OK, clamp, now, no, open, pay, put, space, take, tally, times } from './core';
+import { B, GOODS, GOOD_LIST, TOWNS, TOWN_IDS, type BuildingId, type GoodId, type GuildId, type MarketId, type Price } from '../data';
+import { DUST, EMPTY, OK, clamp, entries, now, no, open, pay, put, space, take, tally } from './core';
+import { times } from './force';
 import { lower, num } from './format';
 import { rnd } from './rng';
 import type { GameState, Line, Result, Sim, Trade } from './types';
@@ -51,18 +52,21 @@ export function priceOf(sim: Sim, m: MarketId, g: GoodId, more = 0): number {
 
 /** The most they'll take, and the most they'll part with. */
 export const canTake = (sim: Sim, m: MarketId, g: GoodId): number => Math.max(0, usualStock(trade(sim, m, g)) * B.GLUT - trade(sim, m, g).s);
-export const canGive = (sim: Sim, m: MarketId, g: GoodId): number => Math.max(0, trade(sim, m, g).s * 0.95);
+export const canGive = (sim: Sim, m: MarketId, g: GoodId): number => Math.max(0, trade(sim, m, g).s * B.GIVES);
+
+/** What the merchants keep, each way. Your own can be talked down. */
+export const spread = (sim: Sim, m: MarketId, lines?: Line[]): number => B.SPREAD * (m === 'home' ? times(sim, 'cut', lines) : 1);
 
 /** What they'd pay for `n`, all told. */
 export function saleValue(sim: Sim, m: MarketId, g: GoodId, n: number): number {
   const t = trade(sim, m, g);
-  return usualPrice(m, g) * area(t.s, t.s + n, usualStock(t), GOODS[g].elasticity) * (1 - B.SPREAD);
+  return usualPrice(m, g) * area(t.s, t.s + n, usualStock(t), GOODS[g].elasticity) * (1 - spread(sim, m));
 }
 
 /** What they'd ask for `n`, all told. */
 export function buyCost(sim: Sim, m: MarketId, g: GoodId, n: number): number {
   const t = trade(sim, m, g);
-  return usualPrice(m, g) * area(Math.max(0, t.s - n), t.s, usualStock(t), GOODS[g].elasticity) * (1 + B.SPREAD);
+  return usualPrice(m, g) * area(Math.max(0, t.s - n), t.s, usualStock(t), GOODS[g].elasticity) * (1 + spread(sim, m));
 }
 
 /** How many `marks` would buy. Closes in on it, because the price moves. */
@@ -78,6 +82,23 @@ export function buyable(sim: Sim, m: MarketId, g: GoodId, marks: number): number
   return lo;
 }
 
+export interface Shortfall {
+  goods: [GoodId, number][];
+  /** What your merchants want for the lot. */
+  marks: number;
+}
+
+/** What you haven't got, out of what something takes. Null if you've got it all, or money alone won't put it right. */
+export function shortfall(sim: Sim, price: Price): Shortfall | null {
+  const { stock, coin } = sim.s;
+  const goods = entries(price.goods)
+    .map(([g, n]): [GoodId, number] => [g, n - Math.floor(stock[g] + DUST)])
+    .filter(([, n]) => n > 0);
+  if (goods.length === 0 || !goods.every(([g, n]) => n <= space(sim, g) && n <= canGive(sim, 'home', g))) return null;
+  const marks = goods.reduce((sum, [g, n]) => sum + buyCost(sim, 'home', g, n), 0);
+  return price.marks + marks <= coin ? { goods, marks } : null;
+}
+
 export const bring = (sim: Sim, m: MarketId, g: GoodId, n: number): void => void (trade(sim, m, g).s += n);
 export const carry = (sim: Sim, m: MarketId, g: GoodId, n: number): void => void (trade(sim, m, g).s = Math.max(0, trade(sim, m, g).s - n));
 
@@ -86,8 +107,8 @@ export const carry = (sim: Sim, m: MarketId, g: GoodId, n: number): void => void
 // ---------------------------------------------------------------------------------------------
 
 export const hasSquare = (sim: Sim): boolean => sim.s.buildings.some((b) => b.what === 'market' && open(b));
-/** Somebody has to be in for the counting house to count. */
-export const hasClerks = (sim: Sim): boolean => sim.s.buildings.some((b) => b.what === 'counting' && staffed(sim, b));
+/** Whether there's one with somebody in it. */
+export const manned = (sim: Sim, what: BuildingId): boolean => sim.s.buildings.some((b) => b.what === what && staffed(sim, b));
 
 /** How much your market gets through, against one of size 1. */
 export function homeSize(sim: Sim, lines?: Line[]): number {
@@ -99,7 +120,7 @@ export function homeSize(sim: Sim, lines?: Line[]): number {
     size *= B.NO_SQUARE;
     lines?.push({ text: 'No market square', mul: B.NO_SQUARE });
   }
-  const toll = Math.max(0.1, 1 - B.TOLL.bite * policy.toll);
+  const toll = 1 - B.TOLL.bite * policy.toll;
   size *= toll;
   if (policy.toll > 0) lines?.push({ text: `Toll of ${Math.round(policy.toll * 100)}%`, mul: toll });
   return size * times(sim, 'trade', lines);
@@ -108,7 +129,10 @@ export function homeSize(sim: Sim, lines?: Line[]): number {
 export const stallsOf = (sim: Sim, guild: GuildId): number => (hasSquare(sim) ? sim.s.stalls.filter((g) => g === guild).length : 0);
 
 /** What a stall pays a day. */
-export const stallRent = (sim: Sim): number => B.STALL_RENT * (hasClerks(sim) ? B.COUNTING_STALLS : 1);
+export function stallRent(sim: Sim, lines?: Line[]): number {
+  lines?.push({ text: 'What the guilds agreed to', base: B.STALL_RENT });
+  return B.STALL_RENT * times(sim, 'stalls', lines);
+}
 
 const homeFlow = (sim: Sim, g: GoodId): number => GOODS[g].flow * homeSize(sim) * (1 + B.STALL * stallsOf(sim, GOODS[g].guild));
 
@@ -171,7 +195,7 @@ export function standingOrders(sim: Sim): void {
 /** Goods that are scarcer everywhere because the town that makes them has shut its gates. */
 function shutOut(sim: Sim, m: MarketId, g: GoodId): number {
   const shut = sim.s.events.find((h) => h.id === 'embargo')?.town;
-  return shut && shut !== m && (TOWNS[shut].bias[g] ?? 1) < 0.9 ? 0.6 : 1;
+  return shut && shut !== m && (TOWNS[shut].bias[g] ?? 1) < B.SHUT_OUT.cheap ? B.SHUT_OUT.comes : 1;
 }
 
 /** Midnight, in every market: goods arrive, goods are sold, and tomorrow's price is whatever is left. */
@@ -194,7 +218,7 @@ export function marketDay(sim: Sim): void {
       const into = f * def.supply[season] * times(sim, `supply.${g}`) * shutOut(sim, m, g) * r ** B.ANSWER * (1 - t.d);
       const wanted = f * def.demand[season] * times(sim, `demand.${g}`) * r ** -B.ANSWER * (1 + t.d);
       const out = Math.min(wanted, (t.s + into) * B.DRAIN);
-      t.s = clamp(t.s + into - out, n * 0.02, n * B.GLUT);
+      t.s = clamp(t.s + into - out, n * B.LEFT, n * B.GLUT);
       const price = priceOf(sim, m, g);
       if (m === 'home') turnover += out * price;
       const past = s.prices[m][g];
@@ -216,7 +240,7 @@ export function openMarkets(s: GameState): void {
           const size = m === 'home' ? (B.HOME + s.settlers.length / B.HOME_PEOPLE) * B.NO_SQUARE * (1 - B.TOLL.bite * s.policy.toll) : TOWNS[m].size;
           const f = g.flow * size;
           const settled = (g.demand[0] / g.supply[0]) ** (1 / (2 * B.ANSWER));
-          const stock = f * B.COVER * settled ** (-1 / g.elasticity) * (0.85 + rnd(s, 'market') * 0.3);
+          const stock = f * B.COVER * settled ** (-1 / g.elasticity) * (B.OPENING.least + rnd(s, 'market') * B.OPENING.luck);
           return [g.id, { s: stock, f, d: 0 }];
         }),
       ),

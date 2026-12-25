@@ -1,17 +1,20 @@
 /** Letters from people who matter, what you've promised them, and what the Crown will let you be. */
-import type { ComponentChildren } from 'preact';
 import { setUi, ui } from '../../app/store';
-import { B, CHARTERS, GOODS, LEASES, PATRONS } from '../../data';
+import { B, BUILDINGS, CHARTERS, CLAUSES, GOODS, HEIRLOOMS, LEASES, LIBERTIES, PATRONS, PATRON_LIST, TRAITS, type PatronDef } from '../../data';
+import { Badge } from '../../render/art/Badge';
 import { PATRON_ART } from '../../render/art/cast';
+import { Heirloom } from '../../render/art/heirlooms';
 import { CharterPicture } from '../../render/charters';
 import {
-  an, buyCost, canGive, canPetition, charterFee, daysLeft, dues, giftPrice, inDays, letter, listed, lower, netWorth, num, offers, plural, saleValue, seasonNo, signed, space, the,
+  an, canPetition, charterFee, daysLeft, dues, friendly, giftPrice, greatWork, heyday, inDays, inFull, inOtherWords, letter, listed, lower, needsOf, netWorth, num,
+  offers, owed, percent, plural, saleValue, seasonNo, sentence, shortfall, signed, stageOf, the, valuation,
   type Contract, type Line, type Sim,
 } from '../../sim';
 import { Away, Bust, Fact, Fold, Marks, Meter, Part, Press, Seg } from '../bits';
-import { act } from '../control';
+import { act, handOver } from '../control';
 import { Icon } from '../Icon';
-import { cents, marks, whole } from '../say';
+import { cents, marks, raise, seasonText, tenth, whole } from '../say';
+import { Short } from '../Short';
 import { Sum, Tip } from '../Tip';
 
 const LAST = CHARTERS.length - 1;
@@ -33,6 +36,9 @@ function chances(sim: Sim, c: Contract): string {
   return `${on}, and at this rate you’d have the lot in ${plural(Math.ceil((c.qty - have) / spare), 'day')}.`;
 }
 
+/** Who else will hear about it. */
+const gossip = ({ rival }: PatronDef): string => (rival ? ` ${PATRONS[rival].name} won’t like it.` : '');
+
 /** One that's waiting for an answer. */
 function Offer({ sim, c }: { sim: Sim; c: Contract }) {
   const name = lower(GOODS[c.good].name);
@@ -53,7 +59,10 @@ function Offer({ sim, c }: { sim: Sim; c: Contract }) {
           +{num(c.standing)}
         </Fact>
       </dl>
-      <p class="soft">{chances(sim, c)}</p>
+      <p class="soft">
+        {chances(sim, c)}
+        {gossip(PATRONS[c.patron])}
+      </p>
       <div class="buttons">
         <button type="button" class="btn btn-main" onClick={() => act({ t: 'sign', id: c.id })}>
           Sign it
@@ -71,20 +80,14 @@ function Due({ sim, c }: { sim: Sim; c: Contract }) {
   const name = lower(GOODS[c.good].name);
   const left = c.qty - c.done;
   const some = Math.min(left, Math.floor(sim.s.stock[c.good]));
-  const short = left - some;
-  const buy = short > 0 && canGive(sim, 'home', c.good) >= short && space(sim, c.good) >= short ? buyCost(sim, 'home', c.good, short) : 0;
+  const price = { marks: 0, goods: { [c.good]: left } };
   return (
     <>
       <blockquote>{letter(c)}</blockquote>
       <Meter value={c.done} max={c.qty} label={`${GOODS[c.good].name} sent to ${the(PATRONS[c.patron].name)}`} />
       <p>
         They pay <Tip tip={`And ${c.standing} standing. A late one costs you ${marks(c.penalty)} and ${B.BROKEN} standing.`}>{marks(c.reward)}</Tip> when it’s all there.{' '}
-        {short > 0 && `You’re ${num(short)} ${name} short. `}
-        {buy > 0 && (
-          <button type="button" class="link" onClick={() => act({ t: 'buy', good: c.good, qty: short })}>
-            Buy {short === 1 ? 'it' : 'them'} for {marks(buy)}
-          </button>
-        )}
+        {shortfall(sim, price) ? <Short sim={sim} price={price} /> : some < left && `You’re ${num(left - some)} ${name} short.`}
       </p>
       <Press main can={some >= 1} sum={some === left && <Marks>+{num(c.reward)}</Marks>} go={() => act({ t: 'deliver', id: c.id, qty: left })}>
         {some >= 1 ? `Send ${num(some)}` : 'Nothing to send'}
@@ -123,7 +126,8 @@ function Contracts({ sim }: { sim: Sim }) {
           );
         })}
       </ul>
-      <Favour sim={sim} />
+      <Standing sim={sim} />
+      <Patrons sim={sim} />
     </>
   );
 }
@@ -132,11 +136,11 @@ function Contracts({ sim }: { sim: Sim }) {
 // What the Crown thinks of you
 // ---------------------------------------------------------------------------------------------
 
-function Favour({ sim }: { sim: Sim }) {
+function Standing({ sim }: { sim: Sim }) {
   const { standing, rank, coin } = sim.s;
   const next = CHARTERS[rank + 1];
   const lines: Line[] = [];
-  const owed = dues(sim, lines);
+  const bill = dues(sim, lines);
   const price = giftPrice(sim);
   const left = Math.ceil(((seasonNo(sim.s.tick) + 1) * B.DAYS * B.HOURS - sim.s.tick) / B.HOURS);
   return (
@@ -144,7 +148,7 @@ function Favour({ sim }: { sim: Sim }) {
       <p>
         You have{' '}
         <Tip
-          tip={`Contracts bring ${B.KEPT.min} to ${B.KEPT.max}, and dues paid in full bring ${B.DUES_STANDING} a season. A broken contract costs ${B.BROKEN}, and a loan gone bad costs ${B.DEFAULT_STANDING}.`}
+          tip={`Contracts bring the most, and dues paid in full bring ${B.DUES_STANDING} a season. A broken contract costs ${B.BROKEN}, and a loan gone bad costs ${B.DEFAULT_STANDING}. It’s a court with a lot going on, so they forget ${percent(B.FADE)} of it every season.`}
         >
           {num(Math.floor(standing))} out of 100
         </Tip>
@@ -153,67 +157,217 @@ function Favour({ sim }: { sim: Sim }) {
       {rank < LAST && (
         <p>
           The Crown takes{' '}
-          <Tip tip={() => <Sum title="Dues at the end of the season" lines={lines} total={marks(owed)} note="They take it whether it’s there or not. If it isn’t, you’re overdrawn, and they notice." />}>{marks(owed)} in dues</Tip> in{' '}
+          <Tip tip={() => <Sum title="Dues at the end of the season" lines={lines} total={marks(bill)} note="They take it whether it’s there or not. If it isn’t, you’re overdrawn, and they notice." />}>{marks(bill)} in dues</Tip> in{' '}
           {plural(left, 'day')}.
         </p>
       )}
-      <Press can={coin >= price && standing < 100} sum={<Marks>{num(price)}</Marks>} go={() => act({ t: 'gift' })}>
+      <Press once can={coin >= price && standing < 100} sum={<Marks>{num(price)}</Marks>} go={() => act({ t: 'gift' })}>
         Send a gift
       </Press>
       <p class="soft">
-        It’s worth {B.GIFT_STANDING} standing. Each one has to be <Tip tip={`The next would cost ${marks(Math.round((price * B.GIFT_GROWTH) / 5) * 5)}.`}>dearer than the last</Tip>.
+        It’s worth {B.GIFT_STANDING} standing. Each one has to be <Tip tip={`The next would cost ${marks(Math.round((price * B.GIFT_GROWTH) / 5) * 5)}. Leave it for a season, and they’ll have forgotten one.`}>dearer than the last</Tip>.
       </p>
     </Part>
   );
 }
 
+/** What somebody's contracts pay and what they count for at court, against anybody else's. */
+function manner({ pays, counts }: PatronDef): string {
+  const by = (n: number): string => `${percent(Math.abs(n - 1))} ${n > 1 ? 'more' : 'less'}`;
+  return pays === 1 && counts === 1 ? 'Their contracts pay what you’d expect, and bring what you’d expect.' : `Their contracts pay ${by(pays)} than most, and bring ${by(counts)} standing.`;
+}
+
+/** What a patron thinks of you, in a word or two. */
+const regard = (n: number): string => (n >= B.FAVOUR.friend ? 'Thinks well of you' : n >= 3 ? 'Warming to you' : n >= 1 ? 'Knows your name' : 'Doesn’t care for you');
+
+/** The five who write, and what each of them does for a friend. */
+const Patrons = ({ sim }: { sim: Sim }) => {
+  const friends = PATRON_LIST.filter((p) => friendly(sim, p.id));
+  const { FAVOUR } = B;
+  return (
+    <Part title="Patrons">
+      <p>
+        {friends.length === 0 ? 'Nobody at court would call you a friend yet.' : `${listed(friends.map((p, i) => (i === 0 ? p.name : lower(p.name))))} ${friends.length === 1 ? 'thinks' : 'think'} well of you.`} Keep somebody’s contracts and they’ll do you{' '}
+        <Tip tip={`Favour runs from 0 to ${FAVOUR.most}. A contract kept is worth ${FAVOUR.kept}, and costs you ${FAVOUR.rival} with their rival. Breaking one costs ${FAVOUR.broken}. They forget ${tenth(FAVOUR.fade * 4)} a year, and write more often to people they like. From ${FAVOUR.friend} up, they’re a friend.`}>favours</Tip>.
+      </p>
+      <ul class="list">
+        {PATRON_LIST.map((p) => {
+          const n = sim.s.favour[p.id];
+          return (
+            <Fold
+              key={p.id}
+              open={ui.patron === p.id}
+              flip={() => setUi({ patron: ui.patron === p.id ? null : p.id })}
+              picture={<Bust art={PATRON_ART[p.id]} size={44} />}
+              name={p.name}
+              under={regard(n)}
+              end={<Meter value={n} max={FAVOUR.most} label={`Favour with ${the(p.name)}`} />}
+            >
+              <p>
+                {friendly(sim, p.id) ? `“${p.thanks}”` : `${tenth(n)} out of ${FAVOUR.most}. From ${FAVOUR.friend}, you’d have a friend.`} {manner(p)}
+                {p.rival && ` Whatever you do for them, ${the(PATRONS[p.rival].name)} takes personally.`}
+              </p>
+              <dl class="facts">
+                <Fact name={friendly(sim, p.id) ? 'Does for you' : 'Does for a friend'} long>
+                  {sentence(p.boon)}
+                </Fact>
+              </dl>
+            </Fold>
+          );
+        })}
+      </ul>
+    </Part>
+  );
+};
+
 // ---------------------------------------------------------------------------------------------
 // Charters
 // ---------------------------------------------------------------------------------------------
 
-const Need = ({ ok, children, has }: { ok: boolean; children: ComponentChildren; has: string }) => (
-  <li class={ok ? 'ok' : ''}>
-    <Icon name={ok ? 'check' : 'box'} size={16} />
-    <b>{children}</b>
-    <small>
-      {has}
-      <span class="sr">{ok ? ', which will do' : ', which won’t do'}</span>
-    </small>
-  </li>
-);
+/** How the great work's coming on, in a few words. */
+function monument(sim: Sim): string {
+  const b = greatWork(sim);
+  if (!b) return 'You haven’t begun one';
+  return `Your ${lower(BUILDINGS[b.what].name)} is ${b.level > 0 && !stageOf(b) ? 'finished' : 'going up'}`;
+}
 
 /** The next one: what it takes, what it's for, and who to make the cheque out to. */
 function Next({ sim }: { sim: Sim }) {
-  const { rank, settlers, standing, coin, lease } = sim.s;
+  const { rank, lease } = sim.s;
   const c = CHARTERS[rank + 1]!;
   const fee = charterFee(sim, rank + 1);
   const can = canPetition(sim);
+  const more = raise(rank + 1);
   return (
     <section class="charter" aria-label={c.name}>
       <CharterPicture rank={rank + 1} />
-      <h3>{c.name}</h3>
-      <p>{c.text}</p>
-      <ul class="needs">
-        <Need ok={settlers.length >= c.settlers} has={`You have ${num(settlers.length)}`}>
-          {num(c.settlers)} settlers
-        </Need>
-        {c.standing > 0 && (
-          <Need ok={standing >= c.standing} has={`You have ${num(Math.floor(standing))}`}>
-            {num(c.standing)} standing
-          </Need>
-        )}
-        <Need ok={coin >= fee} has={`You have ${whole(coin)}`}>
-          {marks(fee)}
-        </Need>
-      </ul>
-      <p>It brings {listed(c.gives.map((x) => x[0]!.toLowerCase() + x.slice(1)))}.</p>
-      <Press main can={can.ok} sum={<Marks>{num(fee)}</Marks>} go={() => act({ t: 'charter' })}>
-        Petition the Crown
-      </Press>
-      <p class="soft">{can.ok ? (LEASES[lease].fees === 1 ? 'They’ve got the wax warm.' : `They’ve got the wax warm. That’s the price on ${an(lower(LEASES[lease].name))}.`) : can.why}</p>
+      <div>
+        <h3>{c.name}</h3>
+        <p>{c.text}</p>
+        <ul class="needs">
+          {needsOf(sim, rank + 1).map(({ id, has, needs }) => (
+            <li key={id} class={has >= needs ? 'ok' : ''}>
+              <Icon name={has >= needs ? 'check' : 'box'} size={16} />
+              <b>{id === 'great' ? 'A great work' : `${num(needs)} ${id}`}</b>
+              <small>
+                {id === 'great' ? monument(sim) : `You have ${whole(has)}`}
+                <span class="sr">{has >= needs ? ', which will do' : ', which won’t do'}</span>
+              </small>
+            </li>
+          ))}
+        </ul>
+        <Press main can={can.ok} sum={<Marks>{num(fee)}</Marks>} go={() => act({ t: 'charter' })}>
+          Petition the Crown
+        </Press>
+        {can.ok && <p class="soft">They’ve got the wax warm.{LEASES[lease].fees !== 1 && ` That’s the price on ${an(lower(LEASES[lease].name))}.`}</p>}
+        <h4>What it brings</h4>
+        <ul class="brings">
+          {c.gives.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+          {more && <li>A better address, so {more}</li>}
+        </ul>
+      </div>
     </section>
   );
 }
+
+/** The rights you've claimed, and the one you haven't got round to. */
+const Liberties = ({ sim }: { sim: Sim }) => {
+  const due = owed(sim);
+  const { liberties } = sim.s;
+  if (due === null && liberties.length === 0) return null;
+  return (
+    <Part title="Liberties">
+      <ul class="list rights">
+        {liberties.map((id) => (
+          <li key={id}>
+            <Badge name="key" size={26} />
+            <Tip tip={`${LIBERTIES[id].text} It came with the ${lower(CHARTERS[LIBERTIES[id].rank]!.name)}.`}>
+              <b>{LIBERTIES[id].name}</b>
+              <small>{sentence(LIBERTIES[id].effects)}</small>
+            </Tip>
+          </li>
+        ))}
+      </ul>
+      {due !== null && (
+        <Press main can go={() => setUi({ modal: 'liberty' })}>
+          Claim one with your {lower(CHARTERS[due]!.name)}
+        </Press>
+      )}
+    </Part>
+  );
+};
+
+/** Once it's yours, it's yours to give away. */
+function Keys({ sim }: { sim: Sim }) {
+  const { won, name } = sim.s;
+  const lines: Line[] = [];
+  const value = valuation(sim, lines);
+  const best = heyday(sim);
+  return (
+    <Part title="The keys">
+      <p>
+        {won!.how === 'prince' ? 'You’re a Merchant Prince' : 'The island’s yours'}, and you can stay as long as you like. But there are other islands, most of them worse, and you can take one thing with you.
+      </p>
+      <p>
+        If you handed it over today, the Crown’s valuer would say{' '}
+        <Tip tip={() => <Sum title="The valuation" lines={lines} total={num(value)} note={`That’s ${inOtherWords(value)}.`} />}>{num(value)}</Tip>.
+        {best && best.value > value && ` The most he’d ever have said is ${num(best.value)}, in ${seasonText(best.n)}.`}
+      </p>
+      <Press can go={() => handOver(name, () => act({ t: 'retire' }))}>
+        Hand over the keys
+      </Press>
+    </Part>
+  );
+}
+
+/** What you signed: the lease, what the island's known for, any small print, and whatever was on the boat. */
+const Terms = ({ sim }: { sim: Sim }) => {
+  const { lease, trait, clauses, heirloom } = sim.s;
+  return (
+    <Away name="What you signed">
+      {() => (
+        <ul class="list rights">
+          <li>
+            <Badge name="letter" size={40} />
+            <span>
+              <b>{LEASES[lease].name}</b>
+              <small>{LEASES[lease].text}</small>
+            </span>
+          </li>
+          {trait && (
+            <li>
+              <Badge name="map" size={40} />
+              <Tip tip={TRAITS[trait].text}>
+                <b>{TRAITS[trait].name}</b>
+                <small>{sentence(TRAITS[trait].effects)}</small>
+              </Tip>
+            </li>
+          )}
+          {clauses.map((id) => (
+            <li key={id}>
+              <Badge name="trouble" size={40} />
+              <Tip tip={CLAUSES[id].text}>
+                <b>{CLAUSES[id].name}</b>
+                <small>{inFull(CLAUSES[id])}</small>
+              </Tip>
+            </li>
+          ))}
+          {heirloom && (
+            <li>
+              <Heirloom id={heirloom} size={40} />
+              <Tip tip={HEIRLOOMS[heirloom].text}>
+                <b>{HEIRLOOMS[heirloom].name}</b>
+                <small>{inFull(HEIRLOOMS[heirloom])}</small>
+              </Tip>
+            </li>
+          )}
+        </ul>
+      )}
+    </Away>
+  );
+};
 
 function Charters({ sim }: { sim: Sim }) {
   const { rank, won } = sim.s;
@@ -222,7 +376,8 @@ function Charters({ sim }: { sim: Sim }) {
   const later = CHARTERS.map((c, i) => ({ ...c, i })).slice(rank + 2);
   return (
     <>
-      {rank < LAST ? <Next sim={sim} /> : <p class="said">You own the island, and there’s nothing left to petition for.</p>}
+      {won && <Keys sim={sim} />}
+      {rank < LAST && <Next sim={sim} />}
       {later.length > 0 && (
         <Away name={<>After that, {listed(later.map((c) => an(plainly(c))))}</>}>
           {() => (
@@ -242,13 +397,17 @@ function Charters({ sim }: { sim: Sim }) {
           )}
         </Away>
       )}
-      <Part title="Merchant Prince">
-        <p>
-          {won?.how === 'prince' ? 'You are one. ' : `The other way to win is to be worth ${marks(B.PRINCE)}, when it stops mattering who owns the island. `}
-          You’re worth <Tip tip={() => <Sum title="What you’re worth" lines={lines} total={marks(worth)} />}>{whole(worth)}</Tip>.
-        </p>
-        <Meter value={worth} max={B.PRINCE} label="On the way to Merchant Prince" />
-      </Part>
+      <Liberties sim={sim} />
+      {!won && (
+        <Part title="Merchant Prince">
+          <p>
+            The other way to win is to be worth {marks(B.PRINCE)}, when it stops mattering who owns the island. You’re worth{' '}
+            <Tip tip={() => <Sum title="What you’re worth" lines={lines} total={marks(worth)} />}>{whole(worth)}</Tip>.
+          </p>
+          <Meter value={worth} max={B.PRINCE} label="On the way to Merchant Prince" />
+        </Part>
+      )}
+      <Terms sim={sim} />
     </>
   );
 }
@@ -264,7 +423,7 @@ export function Crown({ sim }: { sim: Sim }) {
         label="Show"
         options={[
           { id: 'contracts', name: 'Contracts', dot: ui.crown !== 'contracts' && signed(sim).some((c) => daysLeft(sim, c.until) <= 5) },
-          { id: 'charters', name: 'Charters', dot: ui.crown !== 'charters' && canPetition(sim).ok },
+          { id: 'charters', name: 'Charters', dot: ui.crown !== 'charters' && (canPetition(sim).ok || owed(sim) !== null) },
         ]}
         value={ui.crown}
         set={(crown) => setUi({ crown })}

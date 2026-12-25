@@ -1,13 +1,14 @@
 /** Small shared pieces: money, goods, portraits, meters, steppers, and the lines that pages are made of. */
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
-import { GOODS, type BuildingId, type Bundle, type GoodId } from '../data';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { GOODS, type BuildingId, type Bundle, type GoodId, type Price } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { Good } from '../render/art/goods';
-import { portraitUrl } from '../render/art';
-import type { PersonArt } from '../render/art/people';
+import { usePortrait } from '../render/art';
+import { CALLER_ART, STEWARD, settlerArt } from '../render/art/cast';
+import type { Sitter } from '../render/art/people';
 import { still } from '../render/still';
-import { DUST, clears, entries, lower, num, open, type Building, type Line, type Price, type Sim } from '../sim';
+import { DUST, clears, entries, lower, num, open, type Building, type Caller, type Line, type Sim } from '../sim';
 import { Icon } from './Icon';
 import { signed, whole } from './say';
 import { Sum, Tip } from './Tip';
@@ -89,16 +90,20 @@ export function Clears({ sim, it }: { sim: Sim; it: Building | BuildingId }) {
 
 /** The face and shoulders, out of a full-length portrait: 40 units square, from 12 across and 4 down. */
 const [FX, FY, ACROSS] = [12, 4, 40];
-export const Bust = still<{ art: PersonArt; size?: number }>(({ art, size = 46 }) => (
-  <span class="bust" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true">
-    <img
-      src={portraitUrl(art)}
-      alt=""
-      draggable={false}
-      style={{ width: `${(64 / ACROSS) * 100}%`, left: `${(-FX / ACROSS) * 100}%`, top: `${(-FY / ACROSS) * 100}%` }}
-    />
-  </span>
-));
+export const Bust = still<{ art: Sitter; size?: number }>(({ art, size = 46 }) => {
+  const url = usePortrait(art);
+  return (
+    <span class="bust" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true">
+      {url && <img src={url} alt="" draggable={false} style={{ width: `${(64 / ACROSS) * 100}%`, left: `${(-FX / ACROSS) * 100}%`, top: `${(-FY / ACROSS) * 100}%` }} />}
+    </span>
+  );
+});
+
+/** Whoever's at the door. If it's one of your own people, it's their own face, for as long as they live here. */
+export function faceOf(sim: Sim, { id, who }: Pick<Caller, 'id' | 'who'>): Sitter {
+  const own = who === undefined ? undefined : sim.s.settlers.find((p) => p.name === who);
+  return CALLER_ART[id] ?? (own ? settlerArt(own.look) : STEWARD);
+}
 
 // ---------------------------------------------------------------------------------------------
 // What pages are made of
@@ -144,11 +149,11 @@ export const Fold = ({ open: on, flip, picture, name, under, end, class: kind = 
   </li>
 );
 
-/** Something for whoever wants it, folded away. None of it's drawn until it's opened. */
-export function Away({ name, children }: { name: ComponentChildren; children: () => ComponentChildren }) {
-  const [open, setOpen] = useState(false);
+/** Something for whoever wants it, folded away. None of it's drawn until it's opened. `out` is for when it's wanted straight off. */
+export function Away({ name, out = false, children }: { name: ComponentChildren; out?: boolean; children: () => ComponentChildren }) {
+  const [open, setOpen] = useState(out);
   return (
-    <details class="away" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details class="away" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{name}</summary>
       {open && children()}
     </details>
@@ -189,7 +194,7 @@ export function Meter({ value, max = 100, label, tone = '' }: { value: number; m
   const share = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
   return (
     <span class={`meter ${tone}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(share * 100)} aria-label={label}>
-      <span class="meter-fill" style={{ width: `${(share * 100).toFixed(1)}%` }} />
+      <span class="meter-fill" style={{ transform: `scaleX(${share.toFixed(3)})` }} />
     </span>
   );
 }
@@ -208,12 +213,14 @@ interface PressProps {
   main?: boolean;
   /** For something that stays down. */
   on?: boolean;
+  /** A double click is only the once. For something dear that's still there to be pressed when it's been done. */
+  once?: boolean;
   children: ComponentChildren;
 }
 
 /** What it does, and what it comes to. */
-export const Press = ({ can, go, sum, main = false, on, children }: PressProps) => (
-  <button type="button" class={`btn press ${!can ? 'btn-cannot' : main ? 'btn-main' : 'btn-plain'}`} aria-pressed={on} onClick={go}>
+export const Press = ({ can, go, sum, main = false, on, once, children }: PressProps) => (
+  <button type="button" class={`btn press ${!can ? 'btn-cannot' : main ? 'btn-main' : 'btn-plain'}`} aria-pressed={on} data-once={once || undefined} onClick={go}>
     <span>{children}</span>
     {sum}
   </button>
@@ -227,6 +234,48 @@ export const Tick = ({ on, set, children }: { on: boolean; set: (on: boolean) =>
   </button>
 );
 
+/** How long a button's held down before it starts to repeat itself, and how often it does. */
+const [HELD_MS, AGAIN_MS] = [400, 90];
+
+/** A button that goes on doing it for as long as it's held down. */
+function Nudge({ go, label, disabled, children }: { go: () => void; label: string; disabled: boolean; children: ComponentChildren }) {
+  const latest = useRef({ go, disabled });
+  latest.current = { go, disabled };
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const held = useRef(false);
+  const stop = (): void => clearTimeout(timer.current);
+  const start = (e: PointerEvent): void => {
+    stop();
+    held.current = false;
+    if (e.button !== 0) return;
+    const again = (): void => {
+      if (latest.current.disabled) return;
+      held.current = true;
+      latest.current.go();
+      timer.current = setTimeout(again, AGAIN_MS);
+    };
+    timer.current = setTimeout(again, HELD_MS);
+    addEventListener('pointerup', stop, { once: true });
+    addEventListener('pointercancel', stop, { once: true });
+  };
+  useEffect(() => stop, []);
+  return (
+    <button
+      type="button"
+      onPointerDown={start}
+      onPointerLeave={stop}
+      onClick={(e) => {
+        // Letting go of it counts as a press, and it's had those.
+        if (e.detail === 0 || !held.current) go();
+      }}
+      disabled={disabled}
+      aria-label={label}
+    >
+      {children}
+    </button>
+  );
+}
+
 interface StepperProps {
   label: string;
   value: number;
@@ -237,18 +286,18 @@ interface StepperProps {
   set: (n: number) => void;
 }
 
-/** Less, how much, more. */
+/** Less, how much, more. Hold either end down for a lot less, or a lot more. */
 export function Stepper({ label, value, min, max, step = 1, show, set }: StepperProps) {
   const to = (n: number): void => set(Math.round(Math.max(min, Math.min(max, n)) * 100) / 100);
   return (
     <span class="stepper" role="group" aria-label={label}>
-      <button type="button" onClick={() => to(value - step)} disabled={value <= min + 1e-9} aria-label={`${label}: less`}>
+      <Nudge go={() => to(value - step)} disabled={value <= min + 1e-9} label={`${label}: less`}>
         −
-      </button>
+      </Nudge>
       <output>{show ?? num(value)}</output>
-      <button type="button" onClick={() => to(value + step)} disabled={value >= max - 1e-9} aria-label={`${label}: more`}>
+      <Nudge go={() => to(value + step)} disabled={value >= max - 1e-9} label={`${label}: more`}>
         +
-      </button>
+      </Nudge>
     </span>
   );
 }

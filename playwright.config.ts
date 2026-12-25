@@ -22,6 +22,8 @@ export default defineConfig({
     baseURL: url ?? `http://localhost:4173${BASE}`,
     channel,
     headless: true,
+    // Nothing in the game takes this long, so a button that isn't there says so in seconds.
+    actionTimeout: 15_000,
     trace: 'retain-on-failure',
   },
   webServer: url

@@ -1,7 +1,7 @@
 import { Component, h, type ComponentChildren, type ComponentType, type FunctionComponent } from 'preact';
 
 /**
- * Wraps a component so it's drawn again only when one of its props changes. The interface refreshes ten times
+ * Wraps a component so it's drawn again only when one of its props changes. The interface refreshes three times
  * a second, and a picture with thousands of shapes in it doesn't need to. Pass plain values, not new objects.
  *
  * For a picture of something that grows in place, such as a list of prices, name the one prop to go by.

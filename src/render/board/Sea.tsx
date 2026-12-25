@@ -22,6 +22,8 @@ export interface Chart {
 }
 
 let last: { letters: string; chart: Chart } | undefined;
+/** Closer than this to the middle of a hex, squared, and a ship's in a field. */
+const TOO_NEAR = 50 ** 2;
 
 /** What the sea and the land both need to know about an island. Worked out once for each. */
 export function chartOf(letters: string): Chart {
@@ -29,21 +31,29 @@ export function chartOf(letters: string): Chart {
   const terrain = [...letters].map((l) => TERRAIN[l]!);
   const sea = seaOf(terrain.map((t) => ({ t, own: false })));
   const dry = sea.flatMap((wet, at) => (wet ? [] : [centre(at)]));
-  // Every so often across the board, how far it is to anything.
+  // Every so often across the board, how far it is to anything. It's a lot of sums, and the lid of the box waits for them, so they're
+  // plain ones, and they stop as soon as there's no room for a ship.
   const berths: { x: number; y: number; clear: number }[] = [];
   for (let x = 30; x <= BOARD.w - 30; x += 12)
     for (let y = 34; y <= BOARD.h - 30; y += 12) {
       let near = Infinity;
-      for (const [lx, ly] of dry) near = Math.min(near, (lx - x) ** 2 + (ly - y) ** 2);
-      berths.push({ x, y, clear: Math.min(Math.sqrt(near) - 36, Math.min(x, y, BOARD.w - x, BOARD.h - y) + 12) });
+      for (const c of dry) {
+        const [dx, dy] = [c[0] - x, c[1] - y];
+        near = Math.min(near, dx * dx + dy * dy);
+        if (near < TOO_NEAR) break;
+      }
+      if (near >= TOO_NEAR) berths.push({ x, y, clear: Math.min(Math.sqrt(near) - 36, Math.min(x, y, BOARD.w - x, BOARD.h - y) + 12) });
     }
   const room: P[] = [];
-  for (let n = 0; n < 6; n++) {
-    const [first] = berths;
-    const best = berths.reduce((a, b) => (b.clear > a.clear ? b : a), first!);
+  for (let n = 0; n < 6 && berths.length > 0; n++) {
+    let best = berths[0]!;
+    for (const b of berths) if (b.clear > best.clear) best = b;
     room.push([best.x, best.y]);
     // Nobody anchors on top of anybody else.
-    for (const b of berths) b.clear = Math.min(b.clear, Math.hypot(best.x - b.x, best.y - b.y) * 0.42);
+    for (const b of berths) {
+      const [dx, dy] = [best.x - b.x, best.y - b.y];
+      b.clear = Math.min(b.clear, Math.sqrt(dx * dx + dy * dy) * 0.42);
+    }
   }
   const chart = { terrain, sea, coast: outline((at) => !sea[at]), room };
   last = { letters, chart };

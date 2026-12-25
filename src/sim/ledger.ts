@@ -2,8 +2,9 @@
 import { B, BUILDINGS, GOODS, GOOD_LIST, TERRAINS, type BuildingId, type GoodId } from '../data';
 import { entries } from './core';
 import { spentOn, upkeepOf } from './build';
+import { times } from './force';
 import { percent, plural } from './format';
-import { priceOf } from './market';
+import { canTake, priceOf, saleValue } from './market';
 import { mood } from './people';
 import type { Book, Building, Flow, Heading, Line, Sim } from './types';
 import { atWork, forecast, output, recipeOf, starter } from './work';
@@ -15,11 +16,11 @@ export const HEADINGS: Record<Heading, { name: string; kind: 'in' | 'out' | 'inv
   caravans: { name: 'Caravans', kind: 'in', text: 'What caravans brought home, less the money they set out with.' },
   contracts: { name: 'Contracts', kind: 'in', text: 'Rewards for contracts kept.' },
   rent: { name: 'Rent', kind: 'in', text: 'From everybody with a home.' },
-  toll: { name: 'Market toll', kind: 'in', text: 'Your share of what the merchants sell.' },
-  tariff: { name: 'Tariffs', kind: 'in', text: 'Your share of what visiting caravans trade.' },
+  toll: { name: 'Market toll', kind: 'in', text: 'Your share of whatever the merchants sell, to your people or to anybody’s caravan.' },
   stalls: { name: 'Stalls', kind: 'in', text: 'Rent from the guilds.' },
-  rewards: { name: 'Your steward', kind: 'in', text: 'Small payments for doing as you were told.' },
+  rewards: { name: 'Your steward', kind: 'in', text: 'Small payments for doing as you were told, or as you said you would.' },
   wages: { name: 'Wages', kind: 'out', text: 'For everybody who worked that day.' },
+  hall: { name: 'The Hall', kind: 'out', text: 'For whoever has a seat at it.' },
   upkeep: { name: 'Upkeep', kind: 'out', text: 'Buildings cost this whether or not anybody turns up.' },
   goods: { name: 'Goods bought', kind: 'out', text: 'From merchants and visiting caravans.' },
   haulage: { name: 'Haulage', kind: 'out', text: 'Drivers, the mule, and guards.' },
@@ -29,6 +30,7 @@ export const HEADINGS: Record<Heading, { name: string; kind: 'in' | 'out' | 'inv
   building: { name: 'Building', kind: 'invest', text: 'Putting things up, improving them and mending them.' },
   land: { name: 'Land', kind: 'invest', text: 'Deeds and clearing.' },
   charters: { name: 'Charters and gifts', kind: 'invest', text: 'Money spent at court.' },
+  callers: { name: 'People at the door', kind: 'invest', text: 'What they gave you, less what you gave them.' },
   loans: { name: 'Loans', kind: 'invest', text: 'Money borrowed, less money paid back.' },
   accrued: { name: 'Interest added to loans', kind: 'invest', text: 'You owe this interest but haven’t handed it over yet, so it comes back in here.' },
 };
@@ -65,7 +67,7 @@ export function clears(sim: Sim, it: Building | BuildingId, lines?: Line[]): num
   for (const [g, n] of entries(r.makes)) add(`${GOODS[g].name}, made`, made * n * priceOf(sim, 'home', g));
   for (const [g, n] of entries(r.uses ?? {})) add(`${GOODS[g].name}, used`, -made * n * priceOf(sim, 'home', g));
   add(`Wages for ${plural(hands, 'hand')}`, -hands * sim.s.policy.wage);
-  add('Upkeep', -(b ? upkeepOf(b) : BUILDINGS[what].upkeep));
+  add('Upkeep', -(b ? upkeepOf(sim, b) : BUILDINGS[what].upkeep * times(sim, 'upkeep')));
   return sum;
 }
 
@@ -79,7 +81,8 @@ export function netWorth(sim: Sim, lines?: Line[]): number {
   };
   const worth = (g: GoodId, n: number): number => n * priceOf(sim, 'home', g);
   add(s.coin < 0 ? 'The overdraft' : 'Treasury', s.coin);
-  add('Goods in the stores, at today’s prices', GOOD_LIST.reduce((n, g) => n + worth(g.id, s.stock[g.id]), 0));
+  // A mountain of anything isn't worth its price, because nobody could sell it at that.
+  add('Goods in the stores, for what they’d fetch today', GOOD_LIST.reduce((n, { id }) => n + saleValue(sim, 'home', id, Math.min(s.stock[id], canTake(sim, 'home', id))), 0));
   add('Caravans, and what’s on them', s.caravans.reduce((n, c) => n + c.coin + entries(c.load).reduce((m, [g, q]) => m + worth(g, q), 0), 0));
   add(`Buildings, at ${percent(B.BUILDING_WORTH)} of cost`, s.buildings.reduce((n, b) => n + spentOn(b), 0) * B.BUILDING_WORTH);
   const deeds = s.land.reduce((n, tile) => n + (tile.own ? B.DEED * TERRAINS[tile.t].deed : 0), 0);
@@ -116,9 +119,9 @@ export function closeDay(sim: Sim): void {
 }
 
 /** The end of a season, once its dues are paid. */
-export function closeSeason(sim: Sim, n: number): void {
+export function closeSeason(sim: Sim, n: number, value: number): void {
   const { ledger, coin, settlers } = sim.s;
-  ledger.past.push({ n, book: ledger.season, coin, worth: netWorth(sim), people: settlers.length });
+  ledger.past.push({ n, book: ledger.season, coin, worth: netWorth(sim), people: settlers.length, value });
   if (ledger.past.length > B.PAST) ledger.past.shift();
   ledger.season = {};
 }

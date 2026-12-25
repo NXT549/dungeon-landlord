@@ -1,11 +1,13 @@
 /** Settlers: what they're paid, what they buy, how they feel about it, and whether they stay. */
-import { B, BUILDINGS, FIRST_NAMES, FOODS, LAST_NAMES, type GoodId } from '../data';
-import { DUST, clamp, dayOf, going, now, pay, plus, take, tally, times } from './core';
+import { B, BUILDINGS, CHARTERS, FIRST_NAMES, FOODS, LAST_NAMES, type GoodId } from '../data';
+import { DUST, clamp, dayOf, going, now, pay, take, tally } from './core';
+import { plus, times } from './force';
+import { num } from './format';
 import { comfort, freeBeds, homeless, house, served } from './homes';
 import { buyCost, buyable, canGive, carry, priceOf } from './market';
 import { chance, pick, rnd } from './rng';
 import type { GameState, Line, Settler, Sim } from './types';
-import { jobless, shareOut, vacancies, wearOut } from './work';
+import { bentOf, jobless, shareOut, vacancies, wearOut } from './work';
 
 // ---------------------------------------------------------------------------------------------
 // Coming and going
@@ -18,8 +20,8 @@ export function stranger(s: GameState, today: number): Settler {
   while (s.settlers.some((p) => p.name === name));
   return {
     id: s.next++, name, look: Math.floor(rnd(s, 'people') * 1000),
-    home: null, job: null, site: null, trade: null, skill: 0, coin: B.PURSE, slate: 0,
-    food: 80, warmth: 85, mood: 60, coat: B.COAT * (0.25 + rnd(s, 'people') * 0.6), sick: 0,
+    home: null, job: null, site: null, trade: null, skill: 0, told: false, coin: B.PURSE, slate: 0,
+    food: B.ARRIVES.food, warmth: B.ARRIVES.warmth, mood: B.ARRIVES.mood, coat: B.COAT * (B.ARRIVES.coat + rnd(s, 'people') * B.ARRIVES.luck), sick: 0,
     low: 0, hungry: 0, cold: 0, paid: true, supper: null, ale: false, since: today,
   };
 }
@@ -29,7 +31,7 @@ export function join(sim: Sim, n: number, today: number): void {
   for (let i = 0; i < n; i++) {
     const p = stranger(sim.s, today);
     sim.s.settlers.push(p);
-    if (i === 0) sim.out.push({ t: 'joined', name: p.name, n });
+    if (i === 0) sim.out.push({ t: 'joined', name: p.name, n, bent: bentOf(p) });
   }
   tally(sim, 'joined', n);
   house(sim);
@@ -44,6 +46,15 @@ const average = (list: readonly Settler[], of: (p: Settler) => number): number =
   list.length ? list.reduce((n, p) => n + of(p), 0) / list.length : 0;
 export const mood = (sim: Sim): number => average(sim.s.settlers, (p) => p.mood);
 
+/** What people here expect to be paid. The bigger the place, the more they've heard about what other places pay, and they can see your carts. */
+export function goingWage(sim: Sim, lines?: Line[]): number {
+  const { name, wage } = CHARTERS[sim.s.rank]!;
+  const rich = Math.floor(Math.max(0, sim.s.ledger.past.at(-1)?.worth ?? 0) / B.WAGE_WORTH) * B.WAGE.step;
+  lines?.push({ text: name, base: wage });
+  if (rich > 0) lines?.push({ text: `Worth over ${num((rich / B.WAGE.step) * B.WAGE_WORTH)} marks last season`, add: rich });
+  return clamp(wage + rich + plus(sim, 'wages', lines), B.WAGE.min, B.WAGE.max);
+}
+
 /** How many new settlers a day would come, if there's somewhere for them to sleep. */
 export function arrivals(sim: Sim, lines?: Line[]): number {
   const { s } = sim;
@@ -54,7 +65,6 @@ export function arrivals(sim: Sim, lines?: Line[]): number {
   };
   const m = mood(sim);
   let sum = say(`People here are ${Math.round(m)}% content`, (m - PULL.mood) / PULL.span);
-  sum += say(`Wages of ${s.policy.wage}`, PULL.wage * (s.policy.wage - B.WAGE.start));
   const jobs = vacancies(sim);
   sum += say(jobs === 1 ? '1 job going' : `${jobs} jobs going`, Math.min(PULL.jobsMax, PULL.jobs * jobs));
   // It gets about when there isn't any.
@@ -68,7 +78,7 @@ export function arrivals(sim: Sim, lines?: Line[]): number {
   const free = freeBeds(sim) - homeless(sim).length;
   const room = clamp(free / PULL.beds, 0, 1);
   if (room < 1) lines?.push({ text: free <= 0 ? 'No free beds' : `Only ${free} free ${free === 1 ? 'bed' : 'beds'}`, mul: room });
-  return Math.max(0, sum) * room;
+  return Math.max(0, sum) * room * times(sim, 'arrivals', lines);
 }
 
 /** Dawn: whoever made up their mind overnight turns up. */
@@ -104,7 +114,8 @@ export function feeling(sim: Sim, p: Settler, lines?: Line[]): number {
   const home = homeOf(sim, p);
   if (home) add(`${BUILDINGS[home.what].name}, ${Math.round(comfort(sim, home.what, home.at))}% comfortable`, (MOOD.shelter * comfort(sim, home.what, home.at)) / 100);
   else lines?.push({ text: 'Nowhere to live', add: 0 });
-  add(`Wages of ${policy.wage}`, clamp(MOOD.wage * (policy.wage - B.WAGE.start), -MOOD.wageMax, MOOD.wageMax));
+  const going = goingWage(sim);
+  add(`Wages of ${policy.wage}, where ${going} is usual`, clamp(MOOD.wage * (policy.wage - going), -MOOD.wageMax, MOOD.wageMax));
   if (home) add(`Rent of ${policy.rent}`, -MOOD.rent * (policy.rent - B.RENT.start));
   if (policy.provisions !== 'full') add(policy.provisions === 'half' ? 'Provisions at half price' : 'Free provisions', MOOD.provisions[policy.provisions]);
   if (p.ale) add('A drink at the tavern', MOOD.ale);
@@ -130,14 +141,16 @@ export function feeling(sim: Sim, p: Settler, lines?: Line[]): number {
 export const shopPrice = (sim: Sim, g: GoodId): number =>
   priceOf(sim, 'home', g) * (g === 'cloth' || g === 'ale' ? 1 : B.PROVISIONS[sim.s.policy.provisions]);
 
+/** How much more firewood somebody gets through than they would with a roof and a coat. */
+const shivers = (p: Pick<Settler, 'home' | 'coat'>): number => (p.home === null ? B.FUEL_HOMELESS : 1) * (p.coat <= 0 ? B.FUEL_NO_COAT : 1);
 /** Firewood somebody needs to get through the night. */
-export function fuelNeed(sim: Sim, p: Pick<Settler, 'home' | 'coat'>): number {
-  return B.FUEL[now(sim)] * times(sim, 'fuel') * (p.home === null ? B.FUEL_HOMELESS : 1) * (p.coat <= 0 ? B.FUEL_NO_COAT : 1);
-}
+export const fuelNeed = (sim: Sim, p: Pick<Settler, 'home' | 'coat'>): number => B.FUEL[now(sim)] * times(sim, 'fuel') * shivers(p);
+/** What everybody needs between them, to be multiplied by what one of them needs at whatever time of year. */
+export const hearths = (sim: Sim): number => times(sim, 'fuel') * sim.s.settlers.reduce((n, p) => n + shivers(p), 0);
 
-/** Sells them something over the counter, on the slate if it has to be. Returns how much they got. */
-function shop(sim: Sim, p: Settler, g: GoodId, n: number, slate: boolean): number {
-  const price = shopPrice(sim, g);
+/** Sells them something over the counter, at so many times the price, on the slate if it has to be. Returns how much they got. */
+function shop(sim: Sim, p: Settler, g: GoodId, n: number, slate: boolean, dear = 1): number {
+  const price = shopPrice(sim, g) * dear;
   const can = price > 0 ? (p.coin + (slate ? Math.max(0, B.SLATE - p.slate) : 0)) / price : n;
   const got = Math.min(n, sim.s.stock[g], can);
   if (got <= DUST) return 0;
@@ -163,6 +176,7 @@ function elsewhere(sim: Sim, p: Settler, g: GoodId, n: number): number {
 function payday(sim: Sim): void {
   const { s } = sim;
   const { wage, rent } = s.policy;
+  const worth = times(sim, 'rent');
   // Wages go out in full while there's anything in the treasury, even if it ends the day under.
   const solvent = s.coin >= 0;
   for (const p of s.settlers) {
@@ -178,31 +192,34 @@ function payday(sim: Sim): void {
     if (p.home !== null) {
       const due = Math.min(rent, p.coin);
       p.coin -= due;
-      pay(sim, 'rent', due);
+      pay(sim, 'rent', due * worth);
     }
   }
 }
 
-/** A whole supper of something, or nothing. */
-function eat(sim: Sim, p: Settler): GoodId | null {
+/** How much of anything goes into a supper. A good cook makes it go further, and nobody pays any less for it. */
+export const portion = (sim: Sim): number => times(sim, 'supper');
+
+/** A whole supper of something, or nothing. `one` is what goes into it. */
+function eat(sim: Sim, p: Settler, one: number): GoodId | null {
   const { stock } = sim.s;
   const fresh = [...FOODS].sort((a, b) => stock[b] - stock[a]);
   const served = (g: GoodId, n: number, from: typeof shop | typeof elsewhere): boolean => {
     if (from === shop) {
-      const price = shopPrice(sim, g) * n;
-      return stock[g] + DUST >= n && price <= p.coin + B.SLATE - p.slate + DUST && shop(sim, p, g, n, true) > 0;
+      const price = (shopPrice(sim, g) * n) / one;
+      return stock[g] + DUST >= n && price <= p.coin + B.SLATE - p.slate + DUST && shop(sim, p, g, n, true, 1 / one) > 0;
     }
     return canGive(sim, 'home', g) >= n && buyCost(sim, 'home', g, n) <= p.coin && elsewhere(sim, p, g, n) > 0;
   };
-  for (const g of fresh) if (served(g, 1, shop)) return g;
+  for (const g of fresh) if (served(g, one, shop)) return g;
   const cheap = [...FOODS].sort((a, b) => priceOf(sim, 'home', a) - priceOf(sim, 'home', b));
-  for (const g of cheap) if (served(g, 1, elsewhere)) return g;
-  if (served('grain', B.GRUEL, shop) || served('grain', B.GRUEL, elsewhere)) return 'grain';
+  for (const g of cheap) if (served(g, one, elsewhere)) return g;
+  if (served('grain', B.GRUEL * one, shop) || served('grain', B.GRUEL * one, elsewhere)) return 'grain';
   return null;
 }
 
-function supper(sim: Sim, p: Settler): void {
-  p.supper = eat(sim, p);
+function supper(sim: Sim, p: Settler, one: number): void {
+  p.supper = eat(sim, p, one);
   p.food = clamp(p.food + (p.supper ? B.FED : -B.HUNGER), 0, 100);
 }
 
@@ -233,6 +250,7 @@ function treats(sim: Sim, p: Settler): void {
 function health(sim: Sim): void {
   const { s } = sim;
   const plague = going(sim, 'plague');
+  const worse = times(sim, 'illness');
   const ill = s.settlers.filter((p) => p.sick > 0).length / Math.max(1, s.settlers.length);
   for (const p of [...s.settlers]) {
     if (p.sick > 0) {
@@ -240,12 +258,12 @@ function health(sim: Sim): void {
       if (plague && chance(s, 'people', B.PLAGUE.death)) die(sim, p, 'the plague');
       continue;
     }
-    const weak = p.food < 30 || p.warmth < 30;
+    const weak = p.food < B.WEAK || p.warmth < B.WEAK;
     const home = homeOf(sim, p);
     const clean = home !== undefined && served(sim, home.at, 'well');
     let odds = (B.SICK + (weak ? B.SICK_WEAK : 0)) * (clean ? B.SICK_WELL : 1);
-    if (plague) odds += B.PLAGUE.spread * ill * (going(sim, 'quarantine') ? 0.5 : 1);
-    if (chance(s, 'people', odds)) p.sick = B.SICK_DAYS;
+    if (plague) odds += B.PLAGUE.spread * ill * (going(sim, 'quarantine') ? B.PLAGUE.shut : 1);
+    if (chance(s, 'people', odds * worse)) p.sick = B.SICK_DAYS;
   }
 }
 
@@ -264,10 +282,10 @@ function die(sim: Sim, p: Settler, why: string): void {
 function partings(sim: Sim): void {
   const { s } = sim;
   const shut = going(sim, 'quarantine');
-  const leave = (p: Settler): void => {
+  const leave = (p: Settler, why = grievance(sim, p)): void => {
     lose(sim, p);
     tally(sim, 'left');
-    sim.out.push({ t: 'left', name: p.name, why: grievance(sim, p) });
+    sim.out.push({ t: 'left', name: p.name, why });
   };
   for (const p of [...s.settlers]) {
     p.hungry = p.food <= 0 ? p.hungry + 1 : 0;
@@ -284,6 +302,9 @@ function partings(sim: Sim): void {
   // They don't all go at once. Somebody has to carry the furniture.
   const off = s.settlers.filter((p) => p.low >= B.LEAVE_DAYS || stuck(p)).sort((a, b) => a.mood - b.mood || a.id - b.id);
   for (const p of off.slice(0, Math.ceil(s.settlers.length / 10))) leave(p);
+  // Word of what you pay gets about, and it's the good ones who hear from somebody.
+  const under = goingWage(sim) - s.policy.wage;
+  if (under > 0) for (const p of [...s.settlers]) if (chance(s, 'people', B.POACHED * under * (1 + p.skill))) leave(p, 'a better offer');
 }
 
 /** Went to bed without supper last night. Nobody who came today has been to bed here yet. */
@@ -298,7 +319,7 @@ export function grievance(sim: Sim, p: Settler): string {
   if (p.home === null) return 'nowhere to live';
   if (p.job === null) return 'nothing to do';
   const { wage, rent } = sim.s.policy;
-  if (wage < B.WAGE.start) return 'badly paid';
+  if (wage < goingWage(sim)) return 'badly paid';
   return rent > B.RENT.start ? 'the rent' : 'bored';
 }
 
@@ -308,7 +329,8 @@ export function evening(sim: Sim): void {
   payday(sim);
   // Whoever needs it most is served first.
   const queue = (by: (p: Settler) => number): Settler[] => [...sim.s.settlers].sort((a, b) => by(a) - by(b) || a.id - b.id);
-  for (const p of queue((p) => p.food)) supper(sim, p);
+  const one = portion(sim);
+  for (const p of queue((p) => p.food)) supper(sim, p, one);
   for (const p of queue((p) => p.warmth)) hearth(sim, p);
   for (const p of queue((p) => p.coat)) treats(sim, p);
   for (const p of sim.s.settlers) p.mood = clamp(p.mood + (feeling(sim, p) - p.mood) * B.MOOD_STEP, 0, 100);

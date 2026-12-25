@@ -6,9 +6,11 @@ import { REACH, changed } from '../../src/render/board/Island';
 import { Land, viewOf, type View } from '../../src/render/board/Land';
 import { centre } from '../../src/render/board/geometry';
 import { CharterPicture } from '../../src/render/charters';
+import { Vacancy } from '../../src/render/vacancy';
 import { NOWHERE, both, moved, roomOf, set, type Box, type Mark } from '../../src/render/press';
 import { Print } from '../../src/render/Print';
 import { Heading, Lid } from '../../src/render/scenes';
+import { SEASONS as INKS } from '../../src/render/seasons';
 import { finish } from '../../src/render/spare';
 import { Road, TownPicture } from '../../src/render/towns';
 import { Plot } from '../../src/ui/pages/Build';
@@ -17,9 +19,9 @@ import { game } from './helpers';
 import { YEAR, run } from './run';
 
 // People are painted, not printed, and there's nothing to paint on here.
-vi.mock('../../src/render/art', () => ({ portraitUrl: () => '', sitFor: () => Promise.resolve() }));
+vi.mock('../../src/render/art', () => ({ portraitUrl: () => '', usePortrait: () => '', sitFor: () => Promise.resolve() }));
 
-const SEASONS = [0, 1, 2, 3];
+const SEASONS = INKS.map((_, i) => i);
 const marksOf = (art: ComponentChildren, season = 1, stamping = false): Mark[] => {
   const marks: Mark[] = [];
   finish(set(art, caseFor(season), marks, stamping));
@@ -59,6 +61,7 @@ const others: ComponentChildren[] = [
   ...pages.map((page) => h(Heading, { page, looks: '1 2 3 4 5' })),
   ...(Object.keys(TOWNS) as TownId[]).map((id) => h(TownPicture, { id })),
   ...CHARTERS.map((_, rank) => h(CharterPicture, { rank })),
+  h(Vacancy, {}),
 ];
 
 describe('the press', () => {

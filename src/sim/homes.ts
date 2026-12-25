@@ -66,7 +66,7 @@ export function house(sim: Sim, moves = 0): void {
   for (let i = 0; i < moves; i++) {
     const to = best();
     const worst = s.settlers.filter((p) => p.home !== null).sort((a, b) => nice.get(a.home!)! - nice.get(b.home!)! || a.since - b.since || a.id - b.id)[0];
-    if (!to || !worst || nice.get(to.id)! < nice.get(worst.home!)! + 8) break;
+    if (!to || !worst || nice.get(to.id)! < nice.get(worst.home!)! + B.NICER) break;
     move(worst, to);
   }
 }
