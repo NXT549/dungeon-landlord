@@ -851,6 +851,8 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
 
 - **One window at a time.** `freehold.open` says which window has the game. Opening it in another stops this one, which writes
   nothing more until it's asked to take the game back.
+- **Without the internet** the game opens from a copy that a worker keeps on the player's device (`tools/worker.js`), and saves as it always
+  does. The copy is of the game and never of a save. An installed game asks the browser not to throw its storage away.
 - **If a rule throws,** the clock stops and the game goes back to its last copy, at most 20 seconds old, and says so. A state that
   doesn't pass its own check is never written over one that does.
 
@@ -995,5 +997,11 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
 53. **A mill that's waiting for a sack isn't a mill that's out of grain.** A workplace living from hand to mouth used to be fine one hour and
     starved the next, all day long, and the message, the notice over its door and the list all flickered with it. Now it says so when
     it's had nothing to do for more than half its time, and stops saying so when there's plenty.
+54. **The page comes from the internet, and only then from the copy.** A game kept on a phone could open at once from its copy and look for a
+    newer one afterwards. That's quicker by one question to the server, and it's how people come to be stuck on a version with a bug that
+    was mended last month. So it asks first, waits three seconds at most, and uses the copy when nobody answers. An update is there the
+    next time anybody opens the game, and it's all or nothing: a copy that isn't complete is never used.
+55. **One file.** The game could be cut up, so that the first visit fetched less. It's 266 kB as it is, mostly drawings and what people say, it
+    only comes once, and a page that's been open since before an update can't then ask for a piece that isn't there any more.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

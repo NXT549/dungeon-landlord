@@ -10,6 +10,11 @@ A new game, Freehold, took the place of Dungeon Landlord on 2026-12-23. Entries 
 left alone but don't carry over.
 
 ### Added
+- Playing without the internet. After the first visit the whole game is on the player's device. The page still comes fresh whenever
+  there's a connection, so an update is there on the next visit, and *Settings* has a button to install it where the browser makes the
+  offer. (2026-12-25)
+- The lid of the box, name and all, from the first moment. There used to be an empty table until the game had come down the line.
+  (2026-12-25)
 - The island shows its news: over thirty pictures, from a fair with a bear to a queue of people who can't sleep. They find somewhere
   empty near the square, move over for whatever you build, and say what they are when pressed. (2026-12-24)
 - Weather: cloud, rain, snow, blossom and falling leaves, blizzards in a harsh winter, and an island gone yellow in a dry spell. It never

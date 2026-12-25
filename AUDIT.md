@@ -139,6 +139,10 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 - [x] **P2-11. What's just come in covers whatever's under the bar:** half the Build tab on a desk, and the top of a message on a phone.
       Found while looking at Phase 5.
       **Fixed:** it stands beside the purse, or over it on a phone, where there's nothing else.
+- [x] **P2-12. An empty table until the whole game has come down the line,** and nothing at all without the internet.
+      **Fixed:** the lid's in the page itself, and doesn't move when the rest comes. The build keeps a copy of itself on the device
+      (`tools/worker.js`), asks for a new page first, and only makes do with the copy if there's no answer. The browser tests turn the
+      internet off, play on, and publish a second edition over the first.
 
 ## P3: code and speed
 

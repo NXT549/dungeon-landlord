@@ -60,6 +60,10 @@ export default defineConfig(
     },
   },
   {
+    files: ['tools/worker.js'],
+    languageOptions: { globals: globals.serviceworker },
+  },
+  {
     files: ['tools/**/*.ts', 'tests/**/*.ts'],
     rules: { 'no-console': 'off' },
   },

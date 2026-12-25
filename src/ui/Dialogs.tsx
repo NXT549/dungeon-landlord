@@ -1,6 +1,7 @@
 /** The dialogs: somebody at the door, a new charter, a liberty to claim, the end of the game, settings and saving, and how it works. */
 import { useEffect, useState } from 'preact/hooks';
 import { game } from '../app/game';
+import { byHand, copy, install } from '../app/offline';
 import { notice, setUi, tidyUi, ui, type Ui } from '../app/store';
 import { unlockAudio } from '../audio/context';
 import { B, CALLERS, CHARTERS, LEASES, LIBERTY_LIST } from '../data';
@@ -494,6 +495,21 @@ const Level = ({ name, on, set, loud, turn }: { name: string; on: boolean; set: 
   </div>
 );
 
+/** Whether the game's on this device, and how to give it an icon there. */
+const Copy = () => (
+  <>
+    {copy.kept && <p>The whole game’s on this device now, so it opens with or without the internet. When there’s a newer edition, it’ll fetch that by itself.</p>}
+    {copy.offer && (
+      <div class="buttons">
+        <button type="button" class="btn btn-plain" onClick={install}>
+          Install it
+        </button>
+      </div>
+    )}
+    {byHand() && <p>To have it on your home screen, press Share, then Add to Home Screen. It starts with clean books there, so take a save code with you.</p>}
+  </>
+);
+
 function SettingsDialog() {
   const s = game.settings;
   const { sim } = game;
@@ -534,6 +550,7 @@ function SettingsDialog() {
       )}
       {game.saveFailed && <p class="error">The browser refused the last save. Copy a save code, to be safe.</p>}
       <Away name="Save codes and backups">{() => <SaveTools />}</Away>
+      {(copy.kept || copy.offer) && <Away name="Without the internet">{() => <Copy />}</Away>}
     </Modal>
   );
 }

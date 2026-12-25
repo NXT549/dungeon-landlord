@@ -16,7 +16,7 @@ unit and browser tests) passes. The same checks run on every other branch and on
 | Command | What it does |
 |---|---|
 | `npm run dev` | Vite dev server on http://localhost:5173. Add `?debug=1` for the game on `window.freehold` |
-| `npm run build` | Static build into `dist/`, all paths relative |
+| `npm run build` | Static build into `dist/`, all paths relative, with what a phone needs to install it and open it offline |
 | `npm test` | Vitest (`tests/unit`): the rules, saves, the clock, and whole games checked every day. About 10 s |
 | `npm run test:e2e` | Playwright (`tests/e2e`): builds, serves `dist/` from a sub-folder with `tools/serve.ts`, plays it, and writes screenshots to `test-results/screens/`. Uses installed Edge (`PW_CHANNEL=chrome` or `chromium` to change). A server already on port 4173 is reused, and then nothing is built |
 | `npm run sim -- 12 9 fair bot` | Plays 12 games of 9 years on the fair lease and prints how they went. `3,` plays seed 3 alone, season by season; `-v` adds events. Instead of `bot`, who can play, there's `steward`, who only does what the game's own list says, and `nobody` |
@@ -45,9 +45,10 @@ src/render/  everything drawn, from props alone. art/: inks, textures, goods, po
 src/ui/      Preact controls: App.tsx is the table, Board.tsx the island, pages/ the ledger, Inspector.tsx the files, Dialogs.tsx and
              Records.tsx whatever comes up over them
 src/audio/   Web Audio synth: effects (sfx.ts), music, and the place itself (hear.ts says what there is to hear, place.ts makes it)
-src/app/     glue: game.ts (clock, autosave), store.ts (what the player is looking at), settings, storage, open dialogs
+src/app/     glue: game.ts (clock, autosave), store.ts (what the player is looking at), settings, storage, open dialogs, offline.ts (the copy)
 tools/       the people who play it headless (sim/: players.ts lists them, bot.ts can play, steward.ts does as it's told, monkey.ts presses
-             anything, watch.ts looks over their shoulders, soak.ts judges), DESIGN.md's tables (docs.ts), Windows launcher (exe/), static server
+             anything, watch.ts looks over their shoulders, soak.ts judges), DESIGN.md's tables (docs.ts), Windows launcher (exe/), static server,
+             the icon (icon.ts), and what a phone needs to keep the game (offline.ts, worker.js)
 tests/unit   Vitest; tests/e2e Playwright
 ```
 
@@ -103,6 +104,13 @@ everything that isn't the game.
 **Fuss** is the interface's own, and never the rules'. `till.ts` watches the books and rings up money that comes or goes all at once; run
 anything the player presses through `act`, so that it knows. `cheer()` is for the biggest days there are.
 
+**Without the internet.** `tools/offline.ts` is a Vite plugin that adds a manifest, icons and `sw.js` to a build, and only to a build. The worker
+keeps one whole edition, named after its contents. It always asks for the page first and only makes do with its copy when nobody answers in
+three seconds; everything else in a build has a name that changes with its contents. So keep both of those true, or somebody will be left
+with an old game: nothing but `index.html` may be fetched by a name that stays the same. The build's one script on purpose, since a page
+opened before an update can't ask for a piece that's gone. A worker outlives its file: to be rid of it, publish one that unregisters
+itself. `index.html` has the lid of the box in it, to look at until the script comes, and `Title.tsx` draws the same one over it.
+
 **Stylesheets** are global, one for each part of the screen: `style` (inks, type, buttons, cards), `table` (top bar, island,
 notices), `pages` (Build, People, files), `trade` (Trade, charts), `office` (Crown, Accounts), `title` (the lid, dialogs). Three
 small ones in `src/render` sit beside what they're for. Look for a class name before making one up. The window's size picks the
@@ -139,7 +147,8 @@ keeps one quiet EventSource open per window (that's how the launcher counts wind
 localStorage to `save-copy.txt`, and drives `--self-test`. The mirror carries a timestamp, and the
 copy replaces the browser's storage only when it's newer: a new port or a lost profile gets the
 save back, and an old copy can never roll a game back. The game itself knows nothing about any of
-this; keep it that way. `release\DungeonLandlord-v1.exe`, if it's there, is the first game, kept on purpose.
+this; keep it that way. The build leaves out the manifest, the icons and the worker, and the page's tags for them, so the game doesn't look
+for them. `release\DungeonLandlord-v1.exe`, if it's there, is the first game, kept on purpose.
 
 To run the browser tests against the exe: `release\DungeonLandlord.exe --no-window --port 41902 --data
 <scratch folder>`, then `PW_URL=http://127.0.0.1:41902/ npx playwright test`. Always pass a scratch

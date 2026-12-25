@@ -375,6 +375,27 @@ kbd {
   container-type: inline-size;
 }
 
+/* Until there's a game to play. It's as tall as the two rows of buttons that take its place for anybody who's been before, so the lid
+   doesn't jump up a phone's screen when they come. */
+.lid-wait {
+  display: grid;
+  align-content: center;
+  min-height: calc(115px + clamp(10px, 1.8vh, 18px));
+}
+
+.lid-wait small {
+  font-size: 0.94rem;
+  font-weight: 500;
+  visibility: hidden;
+  animation: own-up 0s 15s forwards;
+}
+
+@keyframes own-up {
+  to {
+    visibility: visible;
+  }
+}
+
 .lid-tiles {
   display: flex;
   gap: 1cqw;
