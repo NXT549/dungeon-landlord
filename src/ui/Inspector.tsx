@@ -8,8 +8,8 @@ import { Good } from '../render/art/goods';
 import { goingOnAt } from '../render/board/Land';
 import { sceneOf } from '../render/board/news';
 import {
-  afford, allowed, bentOf, canBuyDeed, canImprove, canMend, comfort, crewOf, crewPace, dayOf, deedPrice, entries, feeling, fits, jobOf, learns, listed, living, lower, mastered, num, output,
-  paceOf, places, plural, priceToBuild, priceToImprove, priceToMend, rate, recipeOf, salvage, seasonOf, sentence, shortfall, snag, spirits, stageOf, steps, upkeepOf, upper, wanted, yearOf,
+  afford, allowed, bentOf, canBuyDeed, canImprove, canMend, comfort, crewOf, crewPace, dayOf, deedPrice, entries, feeling, felled, fits, jobOf, learns, listed, living, lower, mastered, num, output,
+  paceOf, places, plural, priceToBuild, priceToImprove, priceToMend, rate, recipeOf, remains, salvage, seasonOf, sentence, shortfall, snag, spirits, stageOf, steps, upkeepOf, upper, wanted, yearOf,
   type Building, type Line, type Result, type Settler, type Sim,
 } from '../sim';
 import { Bust, Clears, Cost, Fact, Meter, Part, Press, Stepper, Tick } from './bits';
@@ -100,6 +100,19 @@ function Makes({ sim, b }: { sim: Sim; b: Building }) {
   );
 }
 
+/** What anybody ought to know before they pull it down. */
+function warning(sim: Sim, b: Building): string {
+  const { marks: coin, goods, lost } = remains(sim, b);
+  const whole = Object.fromEntries(entries(goods).filter(([, n]) => n >= 1));
+  const promised = entries(salvage(b).goods);
+  return [
+    `You’d get back ${plural(coin, 'mark')}${entries(whole).length > 0 ? ` and ${bundle(whole, (n) => num(Math.floor(n)))}` : ''}.`,
+    ...(promised.some(([g, n]) => (goods[g] ?? 0) < n) ? [`There’s no room for ${entries(whole).length > 0 ? 'the rest' : 'the stone and timber'}.`] : []),
+    ...(entries(lost).length > 0 ? [`Without it there’d be nowhere to keep ${bundle(lost, (n) => num(Math.ceil(n)))}.`] : []),
+    DEMOLISH[b.what] ?? '',
+  ].join(' ').trim();
+}
+
 const DEMOLISH: Partial<Record<BuildingId, string>> = { cottage: 'Whoever lives there will need somewhere else to.', townhouse: 'Whoever lives there will need somewhere else to.' };
 
 /** What's going on in there, if it's anything out of the ordinary. */
@@ -121,7 +134,6 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
   const { text, ok } = status(sim, b);
   const k = snag(sim, b);
   const helpers = sim.s.settlers.filter((p) => p.site === b.id);
-  const back = salvage(b);
   const going = b.level > 0 && !b.hurt;
   const pull = b.level === 0 ? 'Call it off' : 'Pull it down';
   const stage = stageOf(b);
@@ -146,7 +158,7 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
           </p>
         </>
       )}
-      {b.hurt && (
+      {b.hurt && b.todo === 0 && (
         <Pay main label="Mend it" sim={sim} can={canMend(sim, b)} price={priceToMend(sim, b.what)} go={() => act({ t: 'mend', id: b.id })} note={`It’s shut until then. ${plural(Math.ceil(def.crew * B.REPAIR), 'day')} for one crew.`} />
       )}
 
@@ -240,7 +252,7 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
             note={`${plural(stage.crew, 'day')} for one crew, and less with help.`}
           />
         )}
-        {def.improves && going && b.level < B.LEVELS && (
+        {def.improves && going && b.todo === 0 && b.level < B.LEVELS && (
           <Pay
             label="Improve it"
             sim={sim}
@@ -258,7 +270,7 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
               setUi({
                 confirm: {
                   title: b.level === 0 ? 'Call it off?' : `Pull down the ${lower(def.name)}?`,
-                  text: `You’d get back ${plural(back.marks, 'mark')}${entries(back.goods).some(([, n]) => n > 0) ? ` and ${bundle(back.goods)}` : ''}. ${DEMOLISH[b.what] ?? ''}`.trim(),
+                  text: warning(sim, b),
                   yes: pull,
                   danger: true,
                   run: () => {
@@ -405,6 +417,7 @@ function HexFile({ sim, at }: { sim: Sim; at: number }) {
   const whose = tile.own ? 'In your lease' : tile.t === 'water' ? 'Nobody’s' : 'The Crown’s';
   const news = goingOnAt(sim, at)[0];
   const party = at === partyAt(sim);
+  const timber = Math.floor(felled(sim));
   return (
     <File title={party ? 'A party' : news ? EVENTS[news.id].name : def.name} under={party ? 'It’s for you' : news ? upper(forMore(sim, news)) : whose}>
       {party || news ? (
@@ -461,13 +474,13 @@ function HexFile({ sim, at }: { sim: Sim; at: number }) {
             setUi({
               confirm: {
                 title: 'Clear the forest?',
-                text: `You’d get ${B.CLEAR_TIMBER} timber and a meadow. It won’t grow back, and nor will the owls.`,
+                text: `You’d get a meadow${timber >= 1 ? ` and ${timber} timber` : ''}.${timber < B.CLEAR_TIMBER ? ' There’s no room for more.' : ''} The wood won’t grow back, and nor will the owls.`,
                 yes: 'Clear it',
                 run: () => void act({ t: 'clear', at }),
               },
             })
           }
-          note={`Brings in ${B.CLEAR_TIMBER} timber and leaves a meadow.`}
+          note={`Leaves a meadow${timber >= 1 ? ` and ${timber} timber` : ''}.`}
         />
       )}
     </File>

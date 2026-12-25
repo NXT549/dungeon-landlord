@@ -1,6 +1,6 @@
 /** Putting things up, making them better, mending them, pulling them down, and buying the ground they stand on. */
-import { B, BUILDINGS, CHARTERS, CLAUSES, TERRAINS, type BuildingId, type Price, type StageDef } from '../data';
-import { DUST, OK, afford, entries, no, pay, put, refresh, spill, take, tally } from './core';
+import { B, BUILDINGS, CHARTERS, CLAUSES, TERRAINS, type BuildingId, type Bundle, type Price, type StageDef } from '../data';
+import { DUST, OK, afford, entries, no, pay, put, refresh, space, spill, take, tally, wake } from './core';
 import { times } from './force';
 import { an, listed, lower, upper } from './format';
 import { NEXT, flood } from './hex';
@@ -170,6 +170,19 @@ export function mend(sim: Sim, b: Building): Result {
   return OK;
 }
 
+/** What pulling it down would really come to. The stores may be full, and they may be what's coming down, so `lost` is what there'd be nowhere to keep. */
+export function remains(sim: Sim, b: Building): { marks: number; goods: Bundle; lost: Bundle } {
+  const { marks, goods } = salvage(b);
+  const { room } = wake({ ...sim.s, buildings: sim.s.buildings.filter((x) => x !== b) }).plan;
+  const [back, lost]: Bundle[] = [{}, {}];
+  for (const [g, has] of entries(sim.s.stock)) {
+    const more = Math.min(room, has + (goods[g] ?? 0)) - has;
+    if (more > 0) back![g] = more;
+    else if (more < 0) lost![g] = -more;
+  }
+  return { marks, goods: back!, lost: lost! };
+}
+
 export function demolish(sim: Sim, b: Building): Result {
   if (b.what === 'hall') return no('That’s where you work.');
   if (sim.s.caravans.some((c) => c.yard === b.id)) return no('Its caravan is out. Wait until it’s back.');
@@ -246,6 +259,9 @@ export function buyDeed(sim: Sim, at: number): Result {
   sim.out.push({ t: 'spent', on: 'land' });
   return OK;
 }
+
+/** How much timber there'd be room for, if a wood came down now. */
+export const felled = (sim: Sim): number => Math.min(B.CLEAR_TIMBER, space(sim, 'timber'));
 
 /** Forest into meadow and a little timber. It doesn't go back. */
 export function clear(sim: Sim, at: number): Result {

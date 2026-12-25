@@ -247,6 +247,45 @@ describe('an older save', () => {
     expect('question' in s).toBe(false);
   });
 
+  it('opens one that had no question at the door, somebody else on the way, and a tariff in its books', () => {
+    const raw = JSON.parse(LZString.decompressFromBase64(first.trim().slice(CODE_PREFIX.length))!) as { state: Record<string, unknown> & { tick: number; policy: Record<string, number>; ledger: { season: Record<string, number>; past: { book: Record<string, number> }[] } } };
+    const { state: old } = raw;
+    delete old.question;
+    old.coming = { id: 'bandits', at: old.tick + 50 };
+    old.policy.tariff = 0.1;
+    old.ledger.season = { market: 40, tariff: 12 };
+    old.ledger.past[0]!.book = { toll: 3, tariff: 4.5, wages: -20 };
+    const { state: s } = migrate(raw);
+    expect(s.callers).toEqual([]);
+    expect(s.coming).toEqual({ id: 'bandits', at: s.tick + 50, told: false });
+    expect(s.later.map((l) => l.who)).toEqual(['landlord']);
+    // They all pay the one toll now, and the books still come to the same.
+    expect('tariff' in s.policy).toBe(false);
+    expect(s.ledger.season).toEqual({ market: 40, toll: 12 });
+    expect(s.ledger.past[0]!.book).toEqual({ toll: 7.5, wages: -20 });
+    const sim = wake(s);
+    days(sim, 3);
+    expect(broken(sim)).toBeNull();
+  });
+
+  it('knows everybody and everything that could have been in one', () => {
+    const raw = JSON.parse(LZString.decompressFromBase64(first.trim().slice(CODE_PREFIX.length))!) as { state: Record<string, unknown> & { tick: number } };
+    const { tick } = raw.state;
+    for (const id of ['tax', 'plague', 'refugees']) {
+      raw.state.question = { id, until: tick + 30 };
+      expect(migrate(structuredClone(raw)).state.callers, id).toEqual([{ id, until: tick + 30 }]);
+    }
+    for (const id of ['harvest', 'frost', 'drought', 'tax', 'plague', 'quarantine', 'embargo', 'bandits', 'murrain', 'fire', 'wedding', 'fair', 'mourning']) {
+      raw.state.coming = { id, at: tick + 30, ...(id === 'embargo' ? { town: 'ashby' } : {}) };
+      raw.state.events = [{ id, until: tick + 60, ...(id === 'embargo' ? { town: 'ashby' } : {}) }];
+      const { state: s } = migrate(structuredClone(raw));
+      expect([s.coming?.id, s.events[0]?.id], id).toEqual([id, id]);
+      const sim = wake(s);
+      days(sim, 4);
+      expect(broken(sim), id).toBeNull();
+    }
+  });
+
   it('plays on, from the first version there was', () => {
     const { sim, events } = run(wake(importCode(first).state), 1, (at) => play(at));
     expect(sim.s.over).toBeNull();

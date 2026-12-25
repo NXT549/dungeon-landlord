@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { B, BUILDINGS, GOODS, ON_SHOW, TRADES, type BuildingId } from '../../src/data';
+import { B, BUILDINGS, GOODS, GOOD_LIST, ON_SHOW, TRADES, type BuildingId } from '../../src/data';
 import {
-  NEXT, atHome, atWork, bentOf, buildHour, canBuyDeed, canImprove, changePlaces, count, dispatch, fits, forecast, haul, idle, learns, mastered, output, paceOf, places, plus, rate, raise, refresh,
+  NEXT, atHome, atWork, bentOf, buildHour, canBuyDeed, canImprove, changePlaces, count, dispatch, fits, forecast, haul, idle, learns, mastered, output, paceOf, places, plus, rate, raise, refresh, remains,
   shareOut, shifts, siting, snag, toward, vacancies, wearOut, workHour, type Building, type Settler, type Sim,
 } from '../../src/sim';
 import { play } from '../../tools/sim/bot';
@@ -497,6 +497,22 @@ describe('a building site', () => {
     expect(sim.s.coin).toBe(coin);
     expect(sim.s.stock.timber).toBe(B.STOCK.timber);
     expect(sim.plan.at[at]).toBeUndefined();
+  });
+
+  it('says what pulling something down would come to, full stores or empty, and that’s what it comes to', () => {
+    for (const each of [0, 90, 1000]) {
+      const sim = game();
+      for (const what of ['mill', 'storehouse', 'weaver', 'cottage', 'tavern'] as const) built(sim, what);
+      stock(sim, Object.fromEntries(GOOD_LIST.map((g) => [g.id, Math.min(each, sim.plan.room)])));
+      for (const { id } of sim.s.buildings.filter((b) => b.what !== 'hall')) {
+        const b = sim.plan.byId.get(id)!;
+        const [said, { coin, stock: had }] = [remains(sim, b), structuredClone(sim.s)];
+        ok(sim, { t: 'demolish', id });
+        expect(sim.s.coin, b.what).toBeCloseTo(coin + said.marks, 9);
+        for (const { id: g } of GOOD_LIST) expect(sim.s.stock[g] - had[g], `${g} from a ${b.what}, with ${each}`).toBeCloseTo((said.goods[g] ?? 0) - (said.lost[g] ?? 0), 9);
+        if (each === 1000 && b.what === 'storehouse') expect(said.lost.stone).toBeGreaterThan(50);
+      }
+    }
   });
 
   it('has to be somewhere sensible', () => {

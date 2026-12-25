@@ -4,10 +4,10 @@ import { memento } from '../../src/app/showpiece';
 import { B, BUILDINGS, CLAUSES, GOALS, HEIRLOOMS, HEIRLOOM_LIST, LEASES, TRAIT_LIST, type HeirloomId } from '../../src/data';
 import { viewOf } from '../../src/render/board/Land';
 import {
-  create, deedOf, dispatch, goals, hint, inFull, inOtherWords, keep, mapOf, noRecords, readRecords, record, refresh, seasoned, strike, times, traitOf, valuation, win,
+  NEXT, create, deedOf, dispatch, goals, hint, inFull, inOtherWords, keep, mapOf, noRecords, readRecords, record, refresh, seasoned, strike, times, traitOf, valuation, win,
   writeRecords, type Deed, type Line, type Sim,
 } from '../../src/sim';
-import { built, days, game, ok, why } from './helpers';
+import { broken, built, days, game, ok, why } from './helpers';
 
 /** A colony somebody has done something with. */
 function owned(seed = 1): Sim {
@@ -35,6 +35,26 @@ describe('an island', () => {
     expect(times(sim, 'visits', lines)).toBeCloseTo(1.5 * 1.5);
     expect(lines.map((l) => l.text)).toEqual(['Hard lease', 'Passing trade']);
     expect(times(game(1, 'fair'), 'visits')).toBe(1);
+  });
+});
+
+describe('something from the last one', () => {
+  it('is there on the first morning, and it’s what it says it is', () => {
+    const without = game(1);
+    const deeds = (sim: Sim): number => sim.s.land.filter((tile) => tile.own).length;
+    for (const { id, brings = {}, effects } of HEIRLOOM_LIST) {
+      const sim = create({ seed: 1, lease: 'fair', name: '', heirloom: id });
+      expect(sim.s.coin - without.s.coin, id).toBeCloseTo(brings.marks ?? 0, 9);
+      expect(sim.s.standing - without.s.standing, id).toBeCloseTo(brings.standing ?? 0, 9);
+      expect(deeds(sim) - deeds(without), id).toBe(brings.land ?? 0);
+      for (const g of Object.keys(sim.s.stock) as (keyof typeof sim.s.stock)[]) expect(sim.s.stock[g] - without.s.stock[g], `${id}: ${g}`).toBeCloseTo(brings.goods?.[g] ?? 0, 9);
+      expect(Object.keys(brings).length + (effects?.length ?? 0), id).toBeGreaterThan(0);
+      // Nobody's given a bit of sea, or a hex with nothing of theirs next to it.
+      expect(sim.s.land.filter((tile, at) => tile.own && !NEXT[at]!.some((n) => sim.s.land[n]!.own)), id).toEqual([]);
+      expect(broken(sim), id).toBeNull();
+      days(sim, 2);
+      expect(broken(sim), id).toBeNull();
+    }
   });
 });
 

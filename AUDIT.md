@@ -143,6 +143,9 @@ The game is well made and good to look at. What it lacks is reasons. These come 
       **Fixed:** the lid's in the page itself, and doesn't move when the rest comes. The build keeps a copy of itself on the device
       (`tools/worker.js`), asks for a new page first, and only makes do with the copy if there's no answer. The browser tests turn the
       internet off, play on, and publish a second edition over the first.
+- [x] **P2-13. Pulling a building down promised stone and timber that the stores had no room for,** and never mentioned that a storehouse
+      takes its room with it, and whatever's in there. Found writing tests for Phase 5.
+      **Fixed:** the question works out what there'd really be (`remains` in `build.ts`), and a test pulls down one of each to see.
 
 ## P3: code and speed
 
@@ -167,6 +170,11 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 - [x] **P3-6. Opening a page full of people stops everything until they've all been painted.** 96 faces were half a second on a slowed
       browser before anything showed. Found while measuring Phase 5.
       **Fixed:** the page comes at once, and the faces as they dry.
+- [x] **P3-7. Nobody knew what the tests didn't test.** Recording which lines they run showed that no browser test had ever mended,
+      improved or pulled down a building, cleared a wood, gone back to the backup, loaded a code, moved the map with a wheel, a mouse or
+      two fingers, or pointed at most of the figures. Found in Phase 5.
+      **Fixed:** they do now, and one points at every figure on every page and file of a busy town, to see that it says something. The unit
+      tests reach 98.8% of the statements in `src/sim`; the rest is mostly there in case an island comes out with no mountain.
 
 ## Not a problem
 

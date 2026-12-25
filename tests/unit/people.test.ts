@@ -375,6 +375,25 @@ describe('coming and going', () => {
     expect(died).toBeGreaterThan(0);
   });
 
+  it('behind closed gates there’s nowhere to go, and it’s the cold that does it if there’s supper', () => {
+    for (const [without, why] of [[['firewood'], 'cold'], [['bread', 'fish', 'grain'], 'hunger']] as const) {
+      const sim = game();
+      sim.s.tick = WINTER;
+      sim.s.goalSince = Math.floor(WINTER / B.HOURS);
+      sim.s.events.push({ id: 'quarantine', until: 1e6 });
+      for (const p of sim.s.settlers) p.food = 100;
+      let nights = 0;
+      while (sim.s.settlers.length > 0 && ++nights < 40) {
+        stock(sim, { bread: 100, fish: 100, grain: 100, firewood: 100 });
+        for (const g of without) sim.s.stock[g] = sim.s.markets.home[g].s = 0;
+        evening(sim);
+      }
+      expect(sim.s.count.left, why).toBeUndefined();
+      expect(sim.out.flatMap((e) => (e.t === 'died' ? [e.why] : [])), why).toEqual(Array(8).fill(why));
+      expect(nights).toBeGreaterThanOrEqual(B.DEATH_DAYS);
+    }
+  });
+
   it('an island with nobody on it is over', () => {
     const sim = game();
     sim.s.settlers.length = 0;

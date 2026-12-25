@@ -272,6 +272,28 @@ describe('a visiting caravan', () => {
     expect(why(dispatch(sim, { t: 'buyVisit', good: g, qty: 1 }))).toMatch(/haven’t any/);
   });
 
+  it('says why it won’t', () => {
+    const sim = visited();
+    const [g] = Object.keys(sim.s.visit!.wares) as ['ale'];
+    const buyOne = (): string => why(dispatch(sim, { t: 'buyVisit', good: g, qty: 1 }));
+    stock(sim, { [g]: 0 });
+    sim.s.coin = 0.5;
+    expect(buyOne()).toMatch(/^That costs \d+ marks\. You have 0\.$/);
+    sim.s.coin = -5;
+    expect(buyOne()).toMatch(/treasury/);
+    sim.s.coin = 5000;
+    stock(sim, { [g]: 100 });
+    expect(buyOne()).toMatch(/no room/);
+    stock(sim, { [g]: 0 });
+    // The town they came from has hardly any left itself.
+    sim.s.markets[sim.s.visit!.town][g].s = 0;
+    expect(buyOne()).toMatch(/can’t spare any more/);
+    expect(sim.s.stock[g]).toBe(0);
+    expect(why(dispatch(sim, { t: 'sellVisit', good: g, qty: 1 }))).toMatch(/no .+ in the store/);
+    sim.s.visit = null;
+    expect(buyOne()).toMatch(/no caravan in the square/);
+  });
+
   it('pays the toll on what it trades with your merchants, and a high one puts it off', () => {
     const [free, low, high] = [visited(0), visited(0.05), visited(0.25)];
     expect(free.s.ledger.today.toll).toBeUndefined();

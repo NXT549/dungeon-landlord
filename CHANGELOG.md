@@ -124,6 +124,9 @@ left alone but don't carry over.
   hasn't been built on Windows yet. (2026-12-23)
 
 ### Fixed
+- Pulling a building down says what you'd really get back, and what there'd be nowhere to keep without it. Stone and timber used to vanish
+  if the stores were full, and so did whatever was in a storehouse that came down. (2026-12-25)
+- A building that's being mended or improved no longer has a button for it that can't be pressed. (2026-12-25)
 - A cook who made suppers go further cost you money, because people paid for what went into the pot. (2026-12-24)
 - A key pressed as a dialog opened went to whatever was behind it, on a slow enough computer. (2026-12-24)
 - A question that opened by itself had its first answer under the keyboard, so somebody reaching for Space to stop the clock could pay
