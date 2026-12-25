@@ -4,8 +4,8 @@ import { B, GOODS, GOOD_LIST, GUILDS, GUILD_LIST, TOWNS, type GoodId, type Guild
 import { GUILD_ART, TOWN_ART } from '../../render/art/cast';
 import { Good } from '../../render/art/goods';
 import {
-  buyCost, buyable, canGive, canTake, dayOf, daysLeft, entries, hasSquare, homeSize, inDays, lasts, listed, lower, num, percent, plural, priceOf, reserve, saleValue, short, space,
-  spread, stallRent, stallsOf, usualPrice, visitAsks, visitPays,
+  YEAR, buyCost, buyable, canGive, canTake, dayOf, daysLeft, entries, hasSquare, homeSize, inDays, lasts, listed, lower, num, percent, plural, priceOf, reserve, saleValue, short,
+  space, spread, stallRent, stallsOf, usualPrice, visitAsks, visitPays,
   type Line, type Order, type Sim, type Visit,
 } from '../../sim';
 import { Bust, Fact, Fold, Marks, Meter, Press, Seg, Stepper, Term, Tick } from '../bits';
@@ -151,7 +151,7 @@ function Papers({ sim, g }: { sim: Sim; g: GoodId }) {
         stamp={`${g} ${today} ${cents(price)}`}
         series={[{ name: 'here', past: sim.s.prices.home[g], now: price }]}
         mark={{ name: 'is usual', at: usual }}
-        days={B.DAYS * 4}
+        days={YEAR}
         today={today}
         show={cents}
       />

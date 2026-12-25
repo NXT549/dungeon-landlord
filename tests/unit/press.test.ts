@@ -19,7 +19,7 @@ import { game } from './helpers';
 import { YEAR, run } from './run';
 
 // People are painted, not printed, and there's nothing to paint on here.
-vi.mock('../../src/render/art', () => ({ portraitUrl: () => '', sitFor: () => Promise.resolve() }));
+vi.mock('../../src/render/art', () => ({ portraitUrl: () => '', usePortrait: () => '', sitFor: () => Promise.resolve() }));
 
 const SEASONS = INKS.map((_, i) => i);
 const marksOf = (art: ComponentChildren, season = 1, stamping = false): Mark[] => {

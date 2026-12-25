@@ -258,6 +258,8 @@ Every daylight hour each staffed workplace gains worker-hours:
   the trade, and half as long beside a master of it, or a quarter for both.
 - Without tools in the store everyone works at 80%. Working wears out one tool per 40 worker-days.
 - A batch takes its inputs when it starts and gives its output when its hours are done. It won't start without room.
+- A workplace is said to be waiting, for an input or for room, once it's worked less than 40% of the last 12 hours or so of daylight. It's
+  let off at 60%, or when there's enough for four batches. That's only for what's said about it: the work goes hour by hour.
 
 At usual prices a worker adds about 9 to 14 marks a day and is paid 5, before upkeep, winter and bad temper.
 
@@ -778,8 +780,8 @@ the window's, and nothing you'd press goes under a notch.
   says why not when it's pressed.
 - **News** comes up at the edge for a few seconds, and goes to its hex if you press it. What you did yourself is only a sound, and so are
   people moving in, once there are twenty. Each season's turn says what the last one came to.
-- **Money that comes or goes all at once** hangs out from under the purse for a moment: how much, and what for. If it's coming in, a few
-  coins follow it, from your finger, the yard or the Hall. What trickles in all day is yesterday's figure, and the Accounts.
+- **Money that comes or goes all at once** stands beside the purse for a moment: how much, and what for. If it's coming in, a few coins
+  follow it, from your finger, the yard or the Hall. What trickles in all day is yesterday's figure, and the Accounts.
 - **Big days** are a charter, a great work finished, the freehold and handing over. There's paper, and then a party on the green for two
   days. Anything finished or mended goes up in a cloud of dust. None of it waits for you, and none of it's in the save.
 - **Charts** are drawn from the histories in the save. One axis each, never more than two lines, told apart by a key as
@@ -983,5 +985,15 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
     it. The price is still on the button, and still goes up as you buy, so running out still costs you something.
 50. **An empty page gets a picture.** Until the first charter there's nothing to do at the Hall, and the page was two lines and a void. A
     locked door would have said the same. An empty chair, a steward behind his paperwork and a cat on the cushion make you want to fill it.
+51. **Nothing's drawn more often than anybody could read it.** The interface used to be drawn again ten times a second, mostly to move the
+    hour hand. Now the browser turns the hand by itself, the clock runs on a timer, and three times a second is plenty for everything
+    else, except whatever you've just pressed, which is at once. What costs a browser is things starting to move, however small they are,
+    so walkers are only drawn where there's a window to see them in, as many as there's room for, and they stay the same ones.
+52. **Changes on the island come first, in small pieces.** It used to go over whatever had changed all in one go, and throw away the tile it
+    was half-way through. In a busy town at a season's turn that was most of a second on a slow phone. Now the tile waits its turn and is
+    touched up afterwards.
+53. **A mill that's waiting for a sack isn't a mill that's out of grain.** A workplace living from hand to mouth used to be fine one hour and
+    starved the next, all day long, and the message, the notice over its door and the list all flickered with it. Now it says so when
+    it's had nothing to do for more than half its time, and stops saying so when there's plenty.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

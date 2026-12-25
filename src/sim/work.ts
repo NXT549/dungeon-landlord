@@ -3,7 +3,7 @@ import { B, BUILDINGS, SEASONS, TRADES, type BuildingId, type Bundle, type GoodI
 import { DUST, clamp, dayOf, entries, now, open, put, space, take, tally } from './core';
 import { times } from './force';
 import { NEXT } from './hex';
-import type { Building, Line, Settler, Sim } from './types';
+import type { Building, Line, Settler, Sim, Wait } from './types';
 
 // ---------------------------------------------------------------------------------------------
 // Hands
@@ -18,6 +18,17 @@ export const wanted = (b: Building): number => Math.min(b.want, places(b));
 export const crewOf = (sim: Sim, id: number): Settler[] => sim.s.settlers.filter((p) => p.job === id);
 /** The ones who are up to it today. */
 export const atWork = (sim: Sim, id: number): Settler[] => crewOf(sim, id).filter((p) => p.sick === 0);
+/** The same for everywhere at once, for whoever's about to ask about all of it. */
+export function shifts(sim: Sim): Map<number, Settler[]> {
+  const all = new Map<number, Settler[]>();
+  for (const p of sim.s.settlers) {
+    if (p.job === null || p.sick > 0) continue;
+    const crew = all.get(p.job);
+    if (crew) crew.push(p);
+    else all.set(p.job, [p]);
+  }
+  return all;
+}
 export const vacancies = (sim: Sim): number => sim.s.buildings.reduce((n, b) => n + Math.max(0, wanted(b) - crewOf(sim, b.id).length), 0);
 export const idle = (sim: Sim): Settler[] => sim.s.settlers.filter((p) => p.job === null);
 /** Fit to work, with no job and no building site to help on, so no wages either. */
@@ -192,10 +203,9 @@ function conditions(sim: Sim, b: { what: BuildingId; at: number | null; level: n
 }
 
 /** Worker-hours it gets through in an hour of daylight. */
-export function rate(sim: Sim, b: Building, lines?: Line[]): number {
+export function rate(sim: Sim, b: Building, lines?: Line[], crew: readonly Settler[] = atWork(sim, b.id)): number {
   const r = recipeOf(sim, b);
-  if (!r || !open(b)) return 0;
-  const crew = atWork(sim, b.id);
+  if (!r || !open(b) || (crew.length === 0 && !lines)) return 0;
   const base = crew.reduce((n, p) => n + paceOf(p, b.what), 0);
   lines?.push({ text: crew.length === 1 ? 'One hand, at their own pace' : `${crew.length} hands, at their own pace`, base });
   return base * conditions(sim, b, r, lines);
@@ -230,11 +240,21 @@ const scale = (b: Bundle, by: number): Bundle => Object.fromEntries(entries(b).m
 // ---------------------------------------------------------------------------------------------
 
 /** What's stopping a workplace, if anything is. */
-export type Snag = { k: 'site' } | { k: 'hurt' } | { k: 'nobody' } | { k: 'sick' } | { k: 'without'; good: GoodId } | { k: 'full'; good: GoodId };
+export type Snag = { k: 'site' } | { k: 'hurt' } | { k: 'nobody' } | { k: 'sick' } | Wait;
 
 const missing = (sim: Sim, r: RecipeDef): GoodId | undefined => entries(r.uses ?? {}).find(([g, n]) => sim.s.stock[g] + DUST < n)?.[0];
 const overfull = (sim: Sim, r: RecipeDef): GoodId | undefined => entries(r.makes).find(([g, n]) => space(sim, g) + DUST < n)?.[0];
 
+/** Whether there's enough now of whatever it was waiting for that it needn't be mentioned. */
+function eased(sim: Sim, r: RecipeDef, { k, good }: Wait): boolean {
+  const n = (k === 'without' ? r.uses : r.makes)?.[good] ?? 0;
+  return (k === 'without' ? sim.s.stock[good] : space(sim, good)) + DUST >= n * B.USE.plenty;
+}
+
+/**
+ * Somewhere that lives from hand to mouth is working one hour and waiting the next. So it isn't said to be short of anything until
+ * that's how it's spent most of its time.
+ */
 export function snag(sim: Sim, b: Building): Snag | null {
   if (b.hurt) return { k: 'hurt' };
   if (b.level === 0) return { k: 'site' };
@@ -243,25 +263,36 @@ export function snag(sim: Sim, b: Building): Snag | null {
   if (crew.length === 0) return { k: 'nobody' };
   if (crew.every((p) => p.sick > 0)) return { k: 'sick' };
   const r = recipeOf(sim, b);
-  if (!r) return null;
-  const full = overfull(sim, r);
-  if (full && (b.batch === null || b.batch >= r.hours)) return { k: 'full', good: full };
-  const without = b.batch === null ? missing(sim, r) : undefined;
-  return without ? { k: 'without', good: without } : null;
+  return r && b.idle && b.waits && !eased(sim, r, b.waits) ? b.waits : null;
 }
 
-/** One hour in one workplace. A batch takes what it needs when it starts and gives what it makes when it's done. */
-export function workHour(sim: Sim, b: Building): void {
+/** One hour in one workplace, and how that leaves it. */
+export function workHour(sim: Sim, b: Building, crew?: readonly Settler[]): void {
   const recipes = BUILDINGS[b.what].recipes;
   if (!recipes || !open(b)) return;
   // Nothing grows in winter, and what was half grown is ploughed in.
   if (b.batch !== null && (recipes[b.using]!.season?.[now(sim)] ?? 1) === 0) b.batch = null;
-  let hours = rate(sim, b);
+  const hours = rate(sim, b, undefined, crew);
+  if (hours <= 0) return;
+  if (b.waits && eased(sim, recipeOf(sim, b)!, b.waits)) b.idle = false;
+  const { left, waits } = work(sim, b, recipes, hours);
+  b.use = clamp(b.use + (1 - left / hours - b.use) / B.USE.hours, 0, 1);
+  if (b.use > B.USE.working) b.idle = false;
+  if (!waits) return;
+  b.waits = waits;
+  if (b.use < B.USE.waiting) b.idle = true;
+}
+
+/** A batch takes what it needs when it starts and gives what it makes when it's done. Says how much time was left over, and what for. */
+function work(sim: Sim, b: Building, recipes: readonly RecipeDef[], hours: number): { left: number; waits: Wait | null } {
+  const stop = (k: Wait['k'], good: GoodId) => ({ left: hours, waits: { k, good } });
   while (hours > 0) {
     if (b.batch === null) {
       const next = recipeNo(sim, b);
       const r = recipes[next]!;
-      if (missing(sim, r) || overfull(sim, r)) return;
+      const [without, full] = [missing(sim, r), overfull(sim, r)];
+      if (full) return stop('full', full);
+      if (without) return stop('without', without);
       for (const [g, n] of entries(r.uses ?? {})) take(sim, g, n, 'used');
       b.batch = 0;
       b.using = next;
@@ -270,11 +301,12 @@ export function workHour(sim: Sim, b: Building): void {
     const need = r.hours - b.batch;
     if (hours < need) {
       b.batch += hours;
-      return;
+      break;
     }
     // Done, but a finished batch waits on the bench until there's room for it.
     b.batch = r.hours;
-    if (overfull(sim, r)) return;
+    const full = overfull(sim, r);
+    if (full) return stop('full', full);
     hours -= need;
     b.batch = null;
     for (const [g, n] of entries(r.makes)) {
@@ -283,6 +315,7 @@ export function workHour(sim: Sim, b: Building): void {
       tally(sim, `made.${g}`, kept);
     }
   }
+  return { left: 0, waits: null };
 }
 
 /** How much of a trade somebody picks up in a day at it: more if they were born to it, and more beside a master. */

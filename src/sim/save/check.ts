@@ -7,16 +7,16 @@ import {
 } from '../../data';
 import { HEXES } from '../hex';
 import { STREAMS } from '../rng';
-import type { Building, Caller, Caravan, Contract, GameState, Happening, Loan, Masterpiece, Resolve, Seat, Settler } from '../types';
+import type { Building, Caller, Caravan, Contract, GameState, Happening, Loan, Masterpiece, Resolve, Seat, Settler, Wait } from '../types';
 import { clash } from './mend';
 
 type Test = (x: unknown) => boolean;
-type Json = Record<string, unknown>;
+export type Json = Record<string, unknown>;
 
 export const isObject = (x: unknown): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x);
 const num: Test = (x) => typeof x === 'number' && Number.isFinite(x);
 const more: Test = (x) => num(x) && (x as number) >= 0;
-const whole: Test = (x) => Number.isSafeInteger(x) && (x as number) >= 0;
+export const whole = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
 const text: Test = (x) => typeof x === 'string';
 const flag: Test = (x) => typeof x === 'boolean';
 const upTo = (max: number): Test => (x) => more(x) && (x as number) <= max;
@@ -32,14 +32,14 @@ const keyed = (keys: readonly string[], t: Test): Test => (x) => isObject(x) && 
 const shape = <T extends object>(fields: { [K in keyof Required<T>]: Test }): Test =>
   (x) => isObject(x) && Object.entries(fields as Record<string, Test>).every(([k, t]) => t(x[k]));
 
-const hex: Test = (x) => whole(x) && (x as number) < HEXES;
+const hex: Test = (x) => whole(x) && x < HEXES;
 const flow = keyed(['made', 'used', 'bought', 'sold'], more);
 const markets = ['home', ...TOWN_IDS];
 const plan = shape({ town: among(TOWNS), load: bundle, buy: bundle, purse: more, guards: flag, repeat: flag });
 
 const building = shape<Building>({
   id: whole, what: among(BUILDINGS), at: hex, level: upTo(B.LEVELS), todo: more, hurt: flag, paid: some(more), want: whole, first: flag, recipe: whole,
-  batch: maybe(more), using: whole, today: more, yesterday: more, plan: some(plan),
+  batch: maybe(more), using: whole, use: upTo(1), waits: maybe(shape<Wait>({ k: among({ without: 0, full: 0 }), good: among(GOODS) })), idle: flag, today: more, yesterday: more, plan: some(plan),
 });
 const settler = shape<Settler>({
   id: whole, name: text, look: whole, home: maybe(whole), job: maybe(whole), site: maybe(whole), trade: maybe(among(BUILDINGS)), skill: upTo(1), told: flag,

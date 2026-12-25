@@ -162,6 +162,11 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
       <dl class="facts">
         {going && <Makes sim={sim} b={b} />}
         <Clears sim={sim} it={b} />
+        {going && b.waits && b.use < 0.9 && crewOf(sim, b.id).length > 0 && (
+          <Fact name="At work" tip={`Lately. The rest of the time ${b.waits.k === 'without' ? 'they’re waiting for' : 'there’s nowhere to put any more'} ${lower(GOODS[b.waits.good].name)}.`}>
+            {Math.round(b.use * 100)}% of the time
+          </Fact>
+        )}
         {def.beds && going && (
           <Fact
             name="Comfort"

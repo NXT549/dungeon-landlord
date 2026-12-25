@@ -67,6 +67,11 @@ export const B = {
   /** Pace with no tools in the store, and worker-days to wear one out. */
   NO_TOOLS: 0.8,
   TOOL_DAYS: 40,
+  /**
+   * How a workplace says it's short of something. How much of its time it's worked is reckoned over so many hours of daylight. Below one
+   * share it's said to be waiting, and it isn't let off until it's above the other, or there's plenty: so many batches of whatever it was.
+   */
+  USE: { start: 0.45, hours: 12, waiting: 0.4, working: 0.6, plenty: 4 },
   /** Each improvement: extra output, its share of the price, of the crew-days and of the upkeep. */
   IMPROVE: 0.12,
   IMPROVE_COST: 0.9,

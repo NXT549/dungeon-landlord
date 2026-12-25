@@ -114,7 +114,7 @@ The game is well made and good to look at. What it lacks is reasons. These come 
       **Fixed:** a picture on the island for each of the thirty-six, weather over the top, and a set of inks for a dry spell.
 - [x] **P2-2. Money arrives silently.** The day's profit floats up from the Hall for a second and a half. The figure in the top bar changes
       and nothing about it says why.
-      **Fixed:** whatever comes or goes all at once hangs out from under the purse, with its reason, and coins follow it in.
+      **Fixed:** whatever comes or goes all at once stands beside the purse for a moment, with its reason, and coins follow it in.
 - [x] **P2-3. Big moments are small.** A charter is a dialog. A finished building is a line in the corner. The colony never celebrates.
       **Fixed:** dust when something's finished, and for the biggest days there's paper, and a party on the green for two of them.
 - [x] **P2-4. Seasons turn without a word** after the first year, though they change what everything costs.
@@ -136,6 +136,9 @@ The game is well made and good to look at. What it lacks is reasons. These come 
       a desktop. A phone on its side showed the castle's lawn and no castle.
       **Fixed:** he says it once, and then it's a line you can press. The Hall has an empty chair with a cat in it. The button comes straight
       after what it asks for. Pictures get smaller when there's no height for them.
+- [x] **P2-11. What's just come in covers whatever's under the bar:** half the Build tab on a desk, and the top of a message on a phone.
+      Found while looking at Phase 5.
+      **Fixed:** it stands beside the purse, or over it on a phone, where there's nothing else.
 
 ## P3: code and speed
 
@@ -151,8 +154,15 @@ The game is well made and good to look at. What it lacks is reasons. These come 
       too alike, the list was nearly as good as thinking, and changing prices twice a day beat everything: see DESIGN.md, "Balance".
 - [x] **P3-4. The list of alerts is worked out four or five times for every redraw,** ten times a second.
       **Fixed:** `game.alerts` works them out once for each redraw.
-- [ ] **P3-5. A town of a hundred runs slower than it did.** All the news, weather and coins cost something: at triple speed, on a browser
+- [x] **P3-5. A town of a hundred runs slower than it did.** All the news, weather and coins cost something: at triple speed, on a browser
       slowed six times, 14 frames a second where the first version managed 22. Found while measuring Phase 4.
+      **Fixed:** the same town of 68, at triple speed, is about 117 ms of work a second in both versions, and slowed six times a frame takes
+      27 ms of it where the first version took 33. Three things had been waking the browser up: workplaces that ran out and restocked
+      every other hour, an effect that ran at every redraw, and an hour hand that was moved by hand. The longest pause as a season turns
+      went from 742 ms to 189, on the slowed browser with a profiler attached.
+- [x] **P3-6. Opening a page full of people stops everything until they've all been painted.** 96 faces were half a second on a slowed
+      browser before anything showed. Found while measuring Phase 5.
+      **Fixed:** the page comes at once, and the faces as they dry.
 
 ## Not a problem
 

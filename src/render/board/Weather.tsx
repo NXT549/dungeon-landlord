@@ -21,6 +21,8 @@ interface Look {
   /** How far round from straight down, in degrees, and how long one repeat takes, in seconds. */
   turn: number;
   pace: number;
+  /** The most dots to a CSS pixel that are any use. Nobody gets a good look at a raindrop. */
+  sharp: number;
   /** Whether it sways on the way. */
   drift?: boolean;
   draw: (g: Pen, rand: () => number) => void;
@@ -60,19 +62,16 @@ const flake = (g: Pen, rand: () => number): void => {
 };
 
 const LOOKS: Record<Falling, Look> = {
-  rain: { tile: 240, n: 42, turn: 13, pace: 0.5, draw: streak(18, 1.4, 0.7) },
-  snow: { tile: 240, n: 30, turn: 6, pace: 8, drift: true, draw: flake },
-  blizzard: { tile: 240, n: 64, turn: 66, pace: 0.85, draw: (g, rand) => (rand() < 0.45 ? flake(g, rand) : streak(20, 1.8, 0.7)(g, rand)) },
-  leaves: { tile: 420, n: 10, turn: 24, pace: 15, drift: true, draw: leaf(['#e9a93a', '#dd6f3c', '#c27f17', '#a94a22', '#cfd27a'], 5) },
-  blossom: { tile: 420, n: 16, turn: 30, pace: 19, drift: true, draw: leaf(['#fff6e3', '#ffd9e0', '#f6b4c4'], 3) },
+  rain: { tile: 240, n: 42, turn: 13, pace: 0.5, sharp: 1, draw: streak(18, 1.4, 0.7) },
+  snow: { tile: 240, n: 30, turn: 6, pace: 8, sharp: 1.5, drift: true, draw: flake },
+  blizzard: { tile: 240, n: 64, turn: 66, pace: 0.85, sharp: 1, draw: (g, rand) => (rand() < 0.45 ? flake(g, rand) : streak(20, 1.8, 0.7)(g, rand)) },
+  leaves: { tile: 420, n: 10, turn: 24, pace: 15, sharp: 1.5, drift: true, draw: leaf(['#e9a93a', '#dd6f3c', '#c27f17', '#a94a22', '#cfd27a'], 5) },
+  blossom: { tile: 420, n: 16, turn: 30, pace: 19, sharp: 1.5, drift: true, draw: leaf(['#fff6e3', '#ffd9e0', '#f6b4c4'], 3) },
 };
 
-/** Sharper than this is wasted on something that won't keep still. */
-const SHARPEST = 1.5;
-
 function paint(canvas: HTMLCanvasElement, kind: Falling, w: number, h: number): void {
-  const { tile, n, draw } = LOOKS[kind];
-  const dots = Math.min(SHARPEST, devicePixelRatio);
+  const { tile, n, sharp, draw } = LOOKS[kind];
+  const dots = Math.min(sharp, devicePixelRatio);
   const side = Math.round(tile * dots);
   const one = document.createElement('canvas');
   one.width = one.height = side;

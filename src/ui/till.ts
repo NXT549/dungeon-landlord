@@ -1,5 +1,5 @@
 /**
- * Rings up money that comes or goes all at once, under the purse, with coins to follow if it's coming in. What trickles in and out all
+ * Rings up money that comes or goes all at once, beside the purse, with coins to follow if it's coming in. What trickles in and out all
  * day isn't for here: that's yesterday's figure, and the Accounts.
  */
 import { game } from '../app/game';

@@ -25,8 +25,8 @@ test('trades at the market, and sends a caravan where things are dearer', async 
   expect(sold.stock.cloth).toBe(before.stock.cloth - 10);
   expect(sold.coin - before.coin).toBeCloseTo(fetches, 0);
   expect(await priced(sell)).toBeLessThan(fetches);
-  // It's rung up under the purse for a moment, and then put away.
-  const rung = page.locator('.purse .rung');
+  // It's rung up beside the purse for a moment, and then put away.
+  const rung = page.locator('.topbar .rung');
   await expect(rung).toHaveText(`+${Math.round(sold.coin - before.coin)} Merchants`);
   await expect(rung).toHaveText('');
   await expect(page.locator('.flying')).toHaveCount(0);

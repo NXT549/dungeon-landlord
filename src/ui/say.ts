@@ -61,7 +61,7 @@ function snagText(k: Snag, b: Building): string {
     case 'hurt': return b.todo > 0 ? 'Being mended' : 'Shut by fire';
     case 'nobody': return b.want === 0 ? 'Closed' : 'Nobody to work here';
     case 'sick': return 'Everyone’s ill';
-    case 'without': return `Out of ${lower(GOODS[k.good].name)}`;
+    case 'without': return `Short of ${lower(GOODS[k.good].name)}`;
     case 'full': return `No room for ${lower(GOODS[k.good].name)}`;
   }
 }

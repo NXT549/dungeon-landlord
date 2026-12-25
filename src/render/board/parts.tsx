@@ -5,9 +5,8 @@
 import type { ComponentChildren } from 'preact';
 import { Line } from '../art/Line';
 import { C } from '../art/palette';
+import { f } from '../art/strokes';
 import type { WeaveName } from '../art/weaves';
-
-const f = (n: number): string => String(Math.round(n * 100) / 100);
 
 export const SNOW = 'visibility:var(--snow,hidden)';
 export const SNOW_SHADE = '#cfe0e8';

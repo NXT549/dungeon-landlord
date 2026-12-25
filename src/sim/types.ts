@@ -13,6 +13,12 @@ export interface Tile {
   own: boolean;
 }
 
+/** What a workplace is waiting for: something to work on, or somewhere to put what it's made. */
+export interface Wait {
+  k: 'without' | 'full';
+  good: GoodId;
+}
+
 export interface Building {
   id: number;
   what: BuildingId;
@@ -36,6 +42,11 @@ export interface Building {
   batch: number | null;
   /** The recipe that batch was started with. */
   using: number;
+  /** How much of its time it's had something to do, lately, from 0 to 1, and what it was waiting for the last time it hadn't. */
+  use: number;
+  waits: Wait | null;
+  /** Whether it's been waiting more than it's been working. */
+  idle: boolean;
   /** Units made so far today, and all of yesterday. */
   today: number;
   yesterday: number;

@@ -4,7 +4,7 @@ import { useState } from 'preact/hooks';
 import { GOODS, type BuildingId, type Bundle, type GoodId, type Price } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { Good } from '../render/art/goods';
-import { portraitUrl } from '../render/art';
+import { usePortrait } from '../render/art';
 import { CALLER_ART, STEWARD, settlerArt } from '../render/art/cast';
 import type { Sitter } from '../render/art/people';
 import { still } from '../render/still';
@@ -90,16 +90,14 @@ export function Clears({ sim, it }: { sim: Sim; it: Building | BuildingId }) {
 
 /** The face and shoulders, out of a full-length portrait: 40 units square, from 12 across and 4 down. */
 const [FX, FY, ACROSS] = [12, 4, 40];
-export const Bust = still<{ art: Sitter; size?: number }>(({ art, size = 46 }) => (
-  <span class="bust" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true">
-    <img
-      src={portraitUrl(art)}
-      alt=""
-      draggable={false}
-      style={{ width: `${(64 / ACROSS) * 100}%`, left: `${(-FX / ACROSS) * 100}%`, top: `${(-FY / ACROSS) * 100}%` }}
-    />
-  </span>
-));
+export const Bust = still<{ art: Sitter; size?: number }>(({ art, size = 46 }) => {
+  const url = usePortrait(art);
+  return (
+    <span class="bust" style={{ width: `${size}px`, height: `${size}px` }} aria-hidden="true">
+      {url && <img src={url} alt="" draggable={false} style={{ width: `${(64 / ACROSS) * 100}%`, left: `${(-FX / ACROSS) * 100}%`, top: `${(-FY / ACROSS) * 100}%` }} />}
+    </span>
+  );
+});
 
 /** Whoever's at the door. If it's one of your own people, it's their own face, for as long as they live here. */
 export function faceOf(sim: Sim, { id, who }: Pick<Caller, 'id' | 'who'>): Sitter {

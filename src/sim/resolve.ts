@@ -1,6 +1,6 @@
 /** New Year resolutions: three to choose from, one to keep, and a year to do it in. */
-import { B, RESOLVES, RESOLVE_LIST, type ResolveDef } from '../data';
-import { at, count, pay } from './core';
+import { RESOLVES, RESOLVE_LIST, type ResolveDef } from '../data';
+import { YEAR, at, count, pay } from './core';
 import { standing } from './crown';
 import { num } from './format';
 import { met } from './goals';
@@ -9,7 +9,6 @@ import { mood } from './people';
 import { rnd } from './rng';
 import type { Resolve, Sim } from './types';
 
-const YEAR = B.DAYS * 4;
 /** How many to choose from. */
 const DRAFTS = 3;
 

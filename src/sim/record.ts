@@ -7,11 +7,12 @@ import {
   type BuildingId, type ClauseId, type HeirloomId, type LeaseId, type TerrainId, type TraitId,
 } from '../data';
 import { greatWork, greatWorks } from './build';
-import { OK, count, dayOf, no } from './core';
+import { OK, YEAR, count, dayOf, no } from './core';
 import { HEXES } from './hex';
 import { netWorth } from './ledger';
 import { mood } from './people';
 import { rnd, seedStreams } from './rng';
+import { isObject, whole } from './save/check';
 import type { Ending, GameState, Line, Result, Sim } from './types';
 
 /** An island you've finished with. */
@@ -70,7 +71,7 @@ export function valuation(sim: Sim, lines?: Line[]): number {
   if (s.won) {
     add(s.won.how === 'charter' ? 'The freehold' : 'A Merchant Prince', VALUE[s.won.how]);
     // Counted to the day you go, not the day you won, so nothing's gained by sitting on it.
-    add('How long you’ve had it', (VALUE.years - dayOf(s.tick) / (B.DAYS * 4)) * VALUE.year);
+    add('How long you’ve had it', (VALUE.years - dayOf(s.tick) / YEAR) * VALUE.year);
   }
   add('Charters', s.rank * VALUE.rank);
   add('The people', s.settlers.length * VALUE.settler);
@@ -180,9 +181,6 @@ export function retire(sim: Sim): Result {
 // Reading them back
 // ---------------------------------------------------------------------------------------------
 
-type Json = Record<string, unknown>;
-const isObject = (x: unknown): x is Json => typeof x === 'object' && x !== null && !Array.isArray(x);
-const whole = (x: unknown): x is number => Number.isSafeInteger(x) && (x as number) >= 0;
 const known = <T extends object>(ids: T, x: unknown): x is keyof T => typeof x === 'string' && Object.hasOwn(ids, x);
 const some = <T extends object>(ids: T, x: unknown): (keyof T)[] => (Array.isArray(x) ? [...new Set(x.filter((id) => known(ids, id)))] : []);
 /** A row of letters, one for each hex, or nothing at all. Half a map isn't one. */

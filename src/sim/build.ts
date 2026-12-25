@@ -126,7 +126,7 @@ export function place(sim: Sim, what: BuildingId, at: number): Result {
 export function raise(sim: Sim, what: BuildingId, at: number, todo: number): Building {
   const b: Building = {
     id: sim.s.next++, what, at, level: todo > 0 ? 0 : 1, todo, hurt: false,
-    want: BUILDINGS[what].hands, first: false, recipe: 0, batch: null, using: 0, today: 0, yesterday: 0,
+    want: BUILDINGS[what].hands, first: false, recipe: 0, batch: null, using: 0, use: B.USE.start, waits: null, idle: false, today: 0, yesterday: 0,
   };
   sim.s.buildings.push(b);
   refresh(sim);

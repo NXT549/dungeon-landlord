@@ -8,7 +8,7 @@ import { Badge, type BadgeName } from '../render/art/Badge';
 import { STEWARD } from '../render/art/cast';
 import { CharterPicture } from '../render/charters';
 import {
-  answers, callerAt, dayOf, foremost, inDays, lower, netWorth, num, owed, plural, sentence, silent, spoken, yearOf,
+  YEAR, answers, callerAt, dayOf, foremost, inDays, lower, netWorth, num, owed, plural, sentence, silent, spoken, yearOf,
   type Answer, type Caller, type Sim, type Upshot,
 } from '../sim';
 import { importCode } from '../sim/save';
@@ -191,7 +191,7 @@ function CharterDialog({ sim }: { sim: Sim }) {
 
 const Score = ({ sim }: { sim: Sim }) => {
   const { s } = sim;
-  const [years, days] = [yearOf(s.tick) - 1, dayOf(s.tick) % (B.DAYS * 4)];
+  const [years, days] = [yearOf(s.tick) - 1, dayOf(s.tick) % YEAR];
   const made = Object.entries(s.count).reduce((n, [k, v]) => (k.startsWith('made.') ? n + v : n), 0);
   const rows: [string, string][] = [
     ['Lease', LEASES[s.lease].name],

@@ -14,7 +14,7 @@ left alone but don't carry over.
   empty near the square, move over for whatever you build, and say what they are when pressed. (2026-12-24)
 - Weather: cloud, rain, snow, blossom and falling leaves, blizzards in a harsh winter, and an island gone yellow in a dry spell. It never
   touches a rule. (2026-12-24)
-- Money you can see. Whatever comes or goes all at once is rung up under the purse, with coins to follow if it's coming in, and every
+- Money you can see. Whatever comes or goes all at once is rung up beside the purse, with coins to follow if it's coming in, and every
   season's turn says what the last one came to. (2026-12-24)
 - The inside of the Hall, before anybody's been given a seat in it. (2026-12-25)
 - The sound of the place itself: sea, wind and rain, birds in season, and sheep, hammers and a chapel bell if you have them. It has a
@@ -79,6 +79,10 @@ left alone but don't carry over.
   save code to send to somebody. It used to carry on from half-way through an hour, and save that. (2026-12-24)
 
 ### Changed
+- A big town runs as smoothly as it did before there was any weather in it, and a season turns without a hitch. Pages with a lot of
+  people on them open at once, and the faces follow. (2026-12-25)
+- A workplace says it's short of something when it's spent more time waiting than working, and its file says how much of its time it's
+  had something to do. It used to say so for an hour at a time. (2026-12-25)
 - The steward explains himself once. After that he's a line you can press. (2026-12-25)
 - The button for your next charter comes straight after what the Crown wants for it, and what it brings is a list. On a phone held
   sideways the picture goes beside it. (2026-12-25)

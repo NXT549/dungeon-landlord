@@ -5,7 +5,7 @@
  * The proportions are chibi on purpose. On a card a portrait is about 40 pixels tall, so the head, the eyes and
  * one signature prop have to carry it. The rest is for anybody who looks closer.
  */
-import { INK, at, box, canvas, cel, dot, etch, fill, ink, inside, oval, shade, stitch, type Ctx } from './draw';
+import { CREAM, GOLD, INK, RED, WHITE, at, box, canvas, cel, dot, etch, fill, ink, inside, oval, shade, stitch, type Ctx } from './draw';
 import { drawBeast, type Beast } from './beasts';
 import { hold, type Prop } from './props';
 
@@ -39,10 +39,6 @@ const CH = 72;
 const FEET = 66;
 
 const METAL = '#cbd5de';
-const GOLD = '#f2c14e';
-const WHITE = '#ffffff';
-const CREAM = '#fff6e3';
-const RED = '#d9483b';
 const LEATHER = '#6b4a33';
 const BOOT = '#4a3428';
 

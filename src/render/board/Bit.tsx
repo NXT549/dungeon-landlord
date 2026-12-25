@@ -28,13 +28,17 @@ interface BitProps {
  * fades: the graphics card does that alone, without the page lifting a finger.
  */
 export const Bit = ({ x = 0, y = 0, path, seconds = 0, late = 0, motion, vars, free = false, load, children }: BitProps) => (
-  <div class={free ? 'bit free' : 'bit'} style={path ? { animation: `${path} ${seconds}s linear ${-late}s infinite` } : { transform: `translate(${x}px,${y}px)` }}>
-    <svg class={motion} style={motion && !path ? { ...vars, animationDelay: `${-late}s` } : undefined}>
-      {children}
-    </svg>
-    {load && (
-      <svg class="load" style={{ '--trip': `${seconds}s`, '--late': `${-late}s` }}>
-        {load}
+  <div class={free ? 'bit free' : 'bit'} style={path ? { animation: `${path} ${seconds}s linear ${-late}s infinite` } : { left: `${x}px`, top: `${y}px` }}>
+    {load ? (
+      <div class={motion}>
+        <svg>{children}</svg>
+        <svg class="load" style={{ animation: `load ${seconds}s linear ${-late}s infinite` }}>
+          {load}
+        </svg>
+      </div>
+    ) : (
+      <svg class={motion} style={motion && !path ? { ...vars, animationDelay: `${-late}s` } : undefined}>
+        {children}
       </svg>
     )}
   </div>
@@ -42,11 +46,11 @@ export const Bit = ({ x = 0, y = 0, path, seconds = 0, late = 0, motion, vars, f
 
 /** Goes up, gets thinner, and is somebody else's. */
 export const Smoke = still<{ x: number; y: number; c?: string; late?: number; size?: number }>(({ x, y, c = C.paper, late = 0, size = 1 }) => (
-  <>
+  <div class="bit free" style={{ left: `${x}px`, top: `${y}px` }}>
     {[0, 1.35].map((more) => (
-      <Bit key={more} x={x} y={y} motion="rise" late={late + more} free>
+      <svg key={more} class="rise" style={{ animationDelay: `${-late - more}s` }}>
         <path d={scallop(0, 0, 3 * size, 2.4 * size, 7)} fill={c} />
-      </Bit>
+      </svg>
     ))}
-  </>
+  </div>
 ));

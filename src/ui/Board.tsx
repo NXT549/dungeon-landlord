@@ -2,7 +2,7 @@
  * The island: drag it about, zoom in, point at it, press it. The land is printed, whatever moves is laid on top of it, and the
  * pencil marks go over both.
  */
-import type { ComponentChild } from 'preact';
+import type { ComponentChild, RefObject } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { game } from '../app/game';
 import { reducedMotion } from '../app/settings';
@@ -11,7 +11,7 @@ import { BUILDINGS, type BuildingId } from '../data';
 import { Choices, Cursor, Ghost, Picked, Reach, Tag, Way } from '../render/board/Marks';
 import { Island } from '../render/board/Island';
 import { viewOf } from '../render/board/Land';
-import { Movers } from '../render/board/Movers';
+import { Movers, type MoversProps } from '../render/board/Movers';
 import { Weather } from '../render/board/Weather';
 import { BOARD, centre, hexFrom, wayTo } from '../render/board/geometry';
 import { chartOf } from '../render/board/Sea';
@@ -172,17 +172,6 @@ export function Board() {
       foot: under - (bar.current ? bar.current.offsetHeight + 12 : 0),
     };
   };
-  // Coins come from somewhere, if it's anywhere to be seen.
-  useEffect(() => {
-    board.find = (at) => {
-      const r = frame.current!.getBoundingClientRect();
-      const { x, y } = inWindow(at);
-      return r.width > 0 && x > 0 && y > 0 && x < r.width && y < r.height ? [r.left + x, r.top + y] : null;
-    };
-    return () => {
-      board.find = null;
-    };
-  });
   /** How far a hex is from being properly in view. */
   const outBy = (at: number): number => {
     const { x, y, right, foot } = inWindow(at);
@@ -272,9 +261,21 @@ export function Board() {
     else if (e.key === '0') setZoom(null);
   };
 
+  // For whatever's set up once and has to know how things stand now. An effect with no list would cost a frame at every redraw.
+  const latest = useRef({ pull, settle, inWindow });
+  latest.current = { pull, settle, inWindow };
+  // Coins come from somewhere, if it's anywhere to be seen.
+  useEffect(() => {
+    board.find = (at) => {
+      const r = frame.current!.getBoundingClientRect();
+      const { x, y } = latest.current.inWindow(at);
+      return r.width > 0 && x > 0 && y > 0 && x < r.width && y < r.height ? [r.left + x, r.top + y] : null;
+    };
+    return () => {
+      board.find = null;
+    };
+  }, []);
   // The wheel, and two fingers. The browser has to be told in advance that these might be ours.
-  const latest = useRef({ pull, settle });
-  latest.current = { pull, settle };
   useEffect(() => {
     const el = frame.current!;
     const at = (x: number, y: number): [number, number] => {
@@ -337,13 +338,28 @@ export function Board() {
   useEffect(() => {
     if (rate === 1 && !quick.current) return;
     quick.current = rate !== 1;
-    const hurry = (): void => {
-      for (const a of stage.current?.getAnimations({ subtree: true }) ?? []) if (a.playbackRate !== rate) a.updatePlaybackRate(rate);
+    const hurry = (all: Element): void => {
+      for (const a of all.getAnimations({ subtree: true })) if (a.playbackRate !== rate) a.updatePlaybackRate(rate);
     };
-    hurry();
+    hurry(stage.current!);
     if (rate === 1) return;
-    const timer = setInterval(hurry, 1000);
-    return () => clearInterval(timer);
+    // Anybody who turns up later, or starts doing something else, is told in the first frame they're in. Asking any sooner would have the
+    // browser work out how everything looks twice.
+    const fresh = new Set<Node>();
+    let frame = 0;
+    const watch = new MutationObserver((list) => {
+      for (const { type, target, addedNodes } of list) for (const el of type === 'attributes' ? [target] : addedNodes) fresh.add(el);
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        for (const el of fresh) if (el instanceof Element && el.isConnected) hurry(el);
+        fresh.clear();
+      });
+    });
+    watch.observe(stage.current!, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    return () => {
+      watch.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [rate]);
 
   const marks = placing ? <Placing sim={sim} what={placing} at={at} seen={seen} letters={view.letters} /> : shown(sim, at, keys && hover < 0, view.letters);
@@ -371,7 +387,7 @@ export function Board() {
             <>
               <Island view={view} scale={scale} ox={ox} oy={oy} w={sw} h={sh} frame={frame} />
               <div class="movers" style={{ transform: `translate(${ox}px,${oy}px) scale(${scale})` }} aria-hidden="true">
-                <Movers sim={sim} frac={game.frac} road={view.road} moving={moving} tracks={view.tracks} news={view.news} works={view.works} />
+                <Crowd frame={frame} scale={scale} ox={ox} oy={oy} w={w} h={h} sim={sim} frac={game.frac + game.ahead} road={view.road} moving={moving} tracks={view.tracks} news={view.news} works={view.works} />
               </div>
               {marks && (
                 <svg class="marks" viewBox={box} aria-hidden="true">
@@ -397,6 +413,40 @@ export function Board() {
       {placing && <BuildBar bar={bar} sim={sim} what={placing} at={at} put={put} build={() => place(at, true)} />}
     </div>
   );
+}
+
+/** What's in sight is reckoned in steps of this much of the board, with this much to spare all round. */
+const [STEP, SPARE] = [40, 28];
+/** One person walking about to so many pixels of island. */
+const ELBOW_ROOM = 17_000;
+
+interface Window {
+  frame: RefObject<HTMLDivElement | null>;
+  scale: number;
+  ox: number;
+  oy: number;
+  w: number;
+  h: number;
+}
+
+/** Everybody on the board who's in the window. On a phone that's about half of them, and the rest needn't walk about for nobody. */
+function Crowd({ frame, scale, ox, oy, w, h, ...rest }: Window & Omit<MoversProps, 'sight' | 'room'>) {
+  const look = (): string => {
+    const { scrollLeft, scrollTop } = frame.current!;
+    const [x, y] = [(scrollLeft - ox) / scale, (scrollTop - oy) / scale];
+    const from = (n: number): number => Math.floor(n / STEP) * STEP - SPARE;
+    const to = (n: number): number => Math.ceil(n / STEP) * STEP + SPARE;
+    return `${from(x)} ${from(y)} ${to(x + w / scale)} ${to(y + h / scale)}`;
+  };
+  const [sight, set] = useState(look);
+  useLayoutEffect(() => {
+    const el = frame.current!;
+    const again = (): void => set(look());
+    again();
+    el.addEventListener('scroll', again, { passive: true });
+    return () => el.removeEventListener('scroll', again);
+  }, [scale, ox, oy, w, h]);
+  return <Movers {...rest} sight={sight} room={Math.round((w * h) / ELBOW_ROOM)} />;
 }
 
 /** The hex that somebody or something is on, if there's one that would do. */

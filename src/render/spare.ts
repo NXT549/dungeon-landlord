@@ -62,8 +62,21 @@ export function hurry(job: Job): void {
   if (at >= 0) wanted.push(...spare.splice(at, 1));
 }
 
+/** How many pictures the browser's finishing off by itself. */
+let waiting = 0;
+
+/** Counts something as still being drawn until it's done, though there's nothing here to do about it. */
+export async function waitFor<T>(it: Promise<T>): Promise<T> {
+  waiting++;
+  try {
+    return await it;
+  } finally {
+    waiting--;
+  }
+}
+
 /** Whether there's anything still to be drawn. */
-export const drawing = (): boolean => going;
+export const drawing = (): boolean => going || waiting > 0;
 
 /** Safari still does without idle time. */
 const idle = (): Promise<void> =>

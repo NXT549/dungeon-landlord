@@ -16,7 +16,7 @@ export function noise(seed: number): () => number {
 }
 
 /** Two decimals is a fiftieth of a pixel up close. Nobody has complained. */
-const f = (n: number): string => String(Math.round(n * 100) / 100);
+export const f = (n: number): string => String(Math.round(n * 100) / 100);
 
 /** A bumpy ring: a tree, a cloud, a sheep. */
 export function scallop(cx: number, cy: number, rx: number, ry: number, bumps: number, turn = 0): string {

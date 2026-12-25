@@ -6,12 +6,10 @@ import { fork, type ChildProcess } from 'node:child_process';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { B, BUILDING_LIST, CHARTERS, LEASE_LIST, type BuildingId, type LeaseId } from '../../src/data';
-import { canPetition, create, dayOf, isGreat, mood, netWorth, valuation, wake, type Ending, type GameState, type Sim } from '../../src/sim';
+import { YEAR, canPetition, create, dayOf, isGreat, mood, netWorth, valuation, wake, type Ending, type GameState, type Sim } from '../../src/sim';
 import { pack, unpack } from '../../src/sim/save';
 import { PLAYERS, roundTrip, type Kind } from './players';
 import { watch } from './watch';
-
-const YEAR = B.DAYS * 4;
 
 // ---------------------------------------------------------------------------------------------
 // One game

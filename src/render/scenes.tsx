@@ -1,7 +1,7 @@
 /** Pictures with a view in them: the lid of the box, and the heading of every page. They're made of what's on the board. */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { portraitUrl, sitFor } from './art';
+import { portraitUrl, sitFor, usePortrait } from './art';
 import { settlerArt } from './art/cast';
 import { Line } from './art/Line';
 import { C } from './art/palette';
@@ -231,6 +231,12 @@ export function Cast({ cast }: { cast: PersonArt[] }) {
 // ---------------------------------------------------------------------------------------------
 // Headings
 // ---------------------------------------------------------------------------------------------
+
+/** One of your own people, standing about. */
+function Face({ look }: { look: number }) {
+  const url = usePortrait(settlerArt(look));
+  return url ? <image href={url} x="-20" y="-42" width="40" height="45" /> : null;
+}
 
 const TUFTS = strew(480, 18, 70, 7, ['l.8-2 .8 2', 'l1-2.5 1 2.5', 'h.01', 'h.01']);
 const FAR = 'M0 66q45-26 95-12t90-10 85 6 80-14 75 12 55-6V112H0z';
@@ -562,7 +568,7 @@ export const Heading = still<{ page: View; looks?: string }>(({ page, looks = ''
         <svg viewBox={VIEW} preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
           {crowd.map((look, i) => (
             <g key={i} transform={`${KERB[i]}${i % 2 ? '' : ' scale(-1 1)'}`}>
-              <image href={portraitUrl(settlerArt(Number(look)))} x="-20" y="-42" width="40" height="45" />
+              <Face look={Number(look)} />
             </g>
           ))}
         </svg>

@@ -5,7 +5,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Line } from '../sim';
-import { useRefresh } from './hooks';
 import { signed, tenth } from './say';
 
 type Draw = () => ComponentChildren;
@@ -61,7 +60,6 @@ export function Tip({ tip, children, class: name = '', plain = false }: TipProps
 export function TipLayer() {
   const ref = useRef<HTMLDivElement>(null);
   const [, setN] = useState(0);
-  useRefresh();
   useEffect(() => {
     changed = () => setN((n) => n + 1);
     // A tap anywhere else puts it away.

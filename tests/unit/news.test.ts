@@ -5,6 +5,7 @@ import { B, EVENTS, SEASONS, TOWNS, type EventId, type TownId } from '../../src/
 import { caseFor } from '../../src/render/art/Textures';
 import { REACH, changed } from '../../src/render/board/Island';
 import { goingOnAt, seenAt, viewOf } from '../../src/render/board/Land';
+import { sameAgain } from '../../src/render/board/Movers';
 import { FOOT } from '../../src/render/board/geometry';
 import { WHERE, itemsOf, sceneOf, type Scene } from '../../src/render/board/news';
 import { OCCASIONS, Occasion } from '../../src/render/board/occasions';
@@ -184,5 +185,22 @@ describe('the weather', () => {
     expect(INKS).toHaveLength(SEASONS.length + 1);
     for (const inks of INKS) expect(Object.keys(inks).sort()).toEqual(Object.keys(INKS[0]!).sort());
     expect(INKS[DRY]!['--meadow']).not.toBe(INKS[1]!['--meadow']);
+  });
+});
+
+describe('people walking about, when there isn’t room for them all', () => {
+  const people = (...ids: number[]): { id: number }[] => ids.map((id) => ({ id }));
+
+  it('are the same people as a moment ago, for as long as they’re still going', () => {
+    const at = (list: { id: number }[], was: number[], most = 3): number[] => sameAgain(list, new Set(was), most).map((p) => p.id);
+    expect(at(people(1, 2, 3, 4, 5), [])).toEqual([1, 2, 3]);
+    // Somebody new who comes before them doesn't push anybody off.
+    expect(at(people(8, 1, 2, 3, 4, 5), [1, 2, 3])).toEqual([1, 2, 3]);
+    // When one stops, whoever's next fills the gap, and nobody changes places.
+    expect(at(people(8, 1, 3, 4, 5), [1, 2, 3])).toEqual([8, 1, 3]);
+    expect(at(people(1, 3), [1, 2, 3])).toEqual([1, 3]);
+    // With less room, somebody has to go.
+    expect(at(people(1, 2, 3, 4), [2, 3, 4], 2)).toEqual([2, 3]);
+    expect(at([], [1])).toEqual([]);
   });
 });

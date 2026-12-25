@@ -33,6 +33,7 @@ export function mend(s: GameState): void {
     // A site with no work left on it would stand there for ever. This finishes it in the first hour of daylight.
     if (b.level === 0 && b.todo <= 0) b.todo = DUST;
     if (b.what !== 'yard') delete b.plan;
+    if (!b.waits) b.idle = false;
   }
 
   for (const p of s.settlers) {

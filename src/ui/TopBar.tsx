@@ -6,16 +6,14 @@ import { B, EVENTS, FOODS, GOODS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
 import { Dial } from '../render/art/Dial';
 import { SKIES, skyOf } from '../render/weather';
 import {
-  HEADINGS, HEADING_IDS, arrivals, beds, dateOf, dayOf, doingOf, foodDays, freeBeds, fuelDays, fuelNeed, grievance, hourOf, inDays, lower, mood, now, num, plural, portion,
-  profit, sentence, spirits, yearOf, type Line, type Sim,
+  HEADINGS, HEADING_IDS, YEAR, arrivals, beds, dateOf, dayOf, doingOf, foodDays, freeBeds, fuelDays, fuelNeed, grievance, hourOf, inDays, lower, mood, now, num, plural,
+  portion, profit, sentence, spirits, yearOf, type Line, type Sim,
 } from '../sim';
 import { Stat } from './bits';
 import { shift, togglePause } from './control';
 import { Icon } from './Icon';
 import { clockText, dateText, forMore, signed, tenth, whole } from './say';
 import { Sum, Tip } from './Tip';
-
-const YEAR = B.DAYS * 4;
 
 /** Everything that's going on, how much longer for, and what it's doing. */
 const Going = ({ sim }: { sim: Sim }) => (
@@ -57,7 +55,7 @@ function When({ sim }: { sim: Sim }) {
         </>
       )}
     >
-      <Dial day={dayOf(tick) % YEAR} hour={reducedMotion(game.settings) ? undefined : hourOf(tick) + game.frac} />
+      <Dial day={dayOf(tick) % YEAR} hour={reducedMotion(game.settings) ? undefined : hourOf(tick) + game.frac} pace={game.pace} />
       <span>
         <b>
           {SEASONS[n]} {dateOf(tick)}
@@ -87,10 +85,10 @@ function Clock() {
   );
 }
 
-/** How long it takes to go back under the bar. */
-const AWAY_MS = 220;
+/** How long it takes to go. The bar's drawn again three times a second, so it's a little more than one of those. */
+const AWAY_MS = 380;
 
-/** Whatever's just come in or gone out all at once, and what for. */
+/** Whatever's just come in or gone out all at once, and what for. It goes wherever there's room in the bar, so there's nothing for it to cover. */
 const Rung = () => {
   const now = Date.now();
   return (
@@ -98,8 +96,8 @@ const Rung = () => {
       {ui.rung
         .filter((r) => r.until > now)
         .map((r) => (
-          <span key={r.id} class={r.until - now < AWAY_MS ? 'going-up' : undefined}>
-            <b>{signed(r.n)}</b> {HEADINGS[r.on].name}
+          <span key={r.id} class={r.until - now < AWAY_MS ? 'going' : undefined}>
+            <b>{signed(r.n)}</b> <small>{HEADINGS[r.on].name}</small>
           </span>
         ))}
     </span>
@@ -134,7 +132,6 @@ function Purse({ sim }: { sim: Sim }) {
         {signed(made)}
         <small> yesterday</small>
       </span>
-      <Rung />
     </Tip>
   );
 }
@@ -252,6 +249,7 @@ export function TopBar() {
     <header class="topbar">
       <When sim={sim} />
       <Clock />
+      <Rung />
       <Purse sim={sim} />
       <div class="stats">
         <Larder sim={sim} />

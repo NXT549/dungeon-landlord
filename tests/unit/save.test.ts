@@ -232,6 +232,8 @@ describe('an older save', () => {
     expect(s).toMatchObject({ v: SAVE_VERSION, name: 'Old Mould', rank: 1, liberties: [], household: [], clauses: [], heirloom: null, trait: null, resolve: null });
     expect(s.settlers).toHaveLength(23);
     expect(s.settlers.some((p) => p.told)).toBe(false);
+    // Nobody had been keeping an eye on the workplaces, so they're taken to have been working.
+    expect(s.buildings.every((b) => b.use === 1 && b.waits === null && !b.idle)).toBe(true);
     expect(s.shown).toEqual([]);
     // It was the 19th thing on the list, and it's the same thing now.
     expect(GOALS[s.goal]!.id).toBe('town');

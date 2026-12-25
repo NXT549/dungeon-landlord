@@ -6,7 +6,7 @@ import { byAsking, look } from '../../src/ui/till';
 
 vi.mock('../../src/render/art', () => ({ portraitUrl: () => '', sitFor: () => Promise.resolve() }));
 
-// What gets rung up under the purse, and what doesn't.
+// What gets rung up beside the purse, and what doesn't.
 
 const rung = (): [string, number][] => ui.rung.map((r) => [r.on, r.n]);
 

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { B, BUILDINGS, GOODS, ON_SHOW, TRADES, type BuildingId } from '../../src/data';
 import {
   NEXT, atHome, atWork, bentOf, buildHour, canBuyDeed, canImprove, changePlaces, count, dispatch, fits, forecast, haul, idle, learns, mastered, output, paceOf, places, plus, rate, raise, refresh,
-  shareOut, siting, snag, toward, vacancies, wearOut, workHour, type Building, type Settler, type Sim,
+  shareOut, shifts, siting, snag, toward, vacancies, wearOut, workHour, type Building, type Settler, type Sim,
 } from '../../src/sim';
+import { play } from '../../tools/sim/bot';
 import { built, days, game, ok, stock, why } from './helpers';
+import { run } from './run';
 
 /** A game with one workplace of a kind, fully staffed, and nobody working anywhere else. */
 function bench(what: BuildingId, hands: number = BUILDINGS[what].hands): { sim: Sim; b: Building } {
@@ -26,6 +28,23 @@ function grind(sim: Sim, b: Building, hours: number): number {
   return ran;
 }
 
+describe('the hands at each workplace', () => {
+  it('are the same whether you ask for one or all of them at once', () => {
+    const sim = game(4);
+    let working = 0;
+    run(sim, 1, () => {
+      play(sim);
+      const all = shifts(sim);
+      for (const b of sim.s.buildings) {
+        const crew = atWork(sim, b.id);
+        working += crew.length;
+        expect(all.get(b.id) ?? []).toEqual(crew);
+      }
+    });
+    expect(working).toBeGreaterThan(500);
+  });
+});
+
 /** A look that somebody born to a trade might have, and one that nobody in it would. */
 const looks = (what: BuildingId): number => TRADES.indexOf(what) * 48;
 const born = (what: BuildingId, ...to: Settler[]): void => to.forEach((p) => (p.look = looks(what)));
@@ -41,6 +60,8 @@ describe('a batch', () => {
     grind(sim, b, 7);
     expect(sim.s.stock.flour).toBe(10);
     expect(b.batch).toBeNull();
+    grind(sim, b, 10);
+    expect(sim.s.stock.flour).toBe(10);
     expect(snag(sim, b)).toEqual({ k: 'without', good: 'grain' });
   });
 
@@ -86,6 +107,81 @@ describe('a batch', () => {
     workHour(sim, b);
     expect(sim.s.stock.flour).toBe(10);
     expect(sim.s.stock.grain).toBe(30);
+  });
+});
+
+describe('a workplace that’s waiting', () => {
+  const GRAIN = { k: 'without', good: 'grain' } as const;
+
+  it('says so within a morning, if it never had anything to start on', () => {
+    const { sim, b } = bench('mill');
+    stock(sim, { grain: 0 });
+    expect(snag(sim, b)).toBeNull();
+    for (let h = 0; h < 4; h++) workHour(sim, b);
+    expect(snag(sim, b)).toEqual(GRAIN);
+    expect(b.use).toBeLessThan(B.USE.waiting);
+  });
+
+  it.each([
+    ['one hour in five', 5, true],
+    ['three hours in four', 4 / 3, false],
+  ])('makes up its mind when it has work %s, and doesn’t change it by the hour', (_, every, waiting) => {
+    const { sim, b } = bench('mill');
+    const said: boolean[] = [];
+    let due = 0;
+    for (let h = 0; h < 120; h++) {
+      // A batch's worth of an hour's work, as often as it says.
+      stock(sim, { flour: 0, grain: 0 });
+      if (h >= due) {
+        due += every;
+        b.batch = 0;
+      } else b.batch = null;
+      workHour(sim, b);
+      said.push(snag(sim, b) !== null);
+    }
+    expect(said.at(-1)).toBe(waiting);
+    expect(said.filter((x, i) => i > 0 && x !== said[i - 1]).length).toBeLessThanOrEqual(1);
+    expect(b.use).toBeCloseTo(1 / every, 0.6);
+    expect(b.waits).toEqual(GRAIN);
+  });
+
+  it('stops saying so the moment there’s plenty, clock or no clock', () => {
+    const { sim, b } = bench('mill');
+    stock(sim, { grain: 0, flour: 0 });
+    grind(sim, b, 60);
+    expect(snag(sim, b)).toEqual(GRAIN);
+    const batch = BUILDINGS.mill.recipes![0]!.uses!.grain!;
+    stock(sim, { grain: batch * B.USE.plenty - 1 });
+    expect(snag(sim, b)).toEqual(GRAIN);
+    stock(sim, { grain: batch * B.USE.plenty });
+    expect(snag(sim, b)).toBeNull();
+    // And it doesn't start again as soon as they've used some.
+    workHour(sim, b);
+    expect(b.idle).toBe(false);
+    workHour(sim, b);
+    expect(sim.s.stock.grain).toBeLessThan(batch * B.USE.plenty);
+    expect(snag(sim, b)).toBeNull();
+  });
+
+  it('doesn’t go on about something it has stopped making', () => {
+    const { sim, b } = bench('woodcutter');
+    stock(sim, { timber: sim.plan.room });
+    grind(sim, b, 80);
+    expect(snag(sim, b)).toEqual({ k: 'full', good: 'timber' });
+    stock(sim, { firewood: 0 });
+    b.batch = null;
+    ok(sim, { t: 'recipe', id: b.id, recipe: BUILDINGS.woodcutter.recipes!.findIndex((r) => r.makes.firewood) });
+    expect(snag(sim, b)).toBeNull();
+  });
+
+  it('isn’t reckoned to have wasted a day when everybody was ill', () => {
+    const { sim, b } = bench('mill');
+    stock(sim, { grain: 100 });
+    grind(sim, b, 100);
+    const { use } = b;
+    for (const p of atWork(sim, b.id)) p.sick = 3;
+    workHour(sim, b);
+    expect(b.use).toBe(use);
   });
 });
 

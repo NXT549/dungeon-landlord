@@ -137,6 +137,34 @@ test('buys its way to a mountain, when nothing in the lease will take a mine', a
   expect(errors, 'console errors').toEqual([]);
 });
 
+test('has an hour hand that goes round by itself, keeps time and stops when it should', async ({ page }) => {
+  await resume(page, village());
+  /** What the hand says, how far that is from the right time, and how long the clock's been going, all in hours. */
+  const look = (): Promise<{ says: number; out: number; gone: number }> =>
+    page.evaluate(() => {
+      const { sim, frac } = window.freehold.game;
+      const m = new DOMMatrix(getComputedStyle(document.querySelector('.dial > svg:nth-of-type(2)')!).transform);
+      const says = ((Math.atan2(m.b, m.a) / Math.PI / 2 + 1) % 1) * 24;
+      const out = Math.abs(says - ((sim!.s.tick % 24) + frac));
+      return { says, out: Math.min(out, 24 - out), gone: sim!.s.tick };
+    });
+  const { gone: from } = await look();
+  await page.keyboard.press('3');
+  // Long enough to be nowhere near where it started, if it hadn't moved.
+  await expect.poll(async () => (await look()).gone - from, { intervals: [50] }).toBeGreaterThan(9);
+  expect((await look()).out).toBeLessThan(4);
+  await page.keyboard.press('Space');
+  await expect(page.locator('.when')).toContainText('Paused');
+  const { says, out } = await look();
+  expect(out).toBeLessThan(4);
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  expect((await look()).says).toBe(says);
+  // Anybody who'd rather things kept still has no hand to watch.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => window.freehold.game.skip(1));
+  await expect(page.locator('.dial > svg')).toHaveCount(2);
+});
+
 test('plays from the keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const errors = watchConsole(page);

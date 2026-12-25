@@ -1,12 +1,7 @@
 /** Callers who aren't, strictly speaking, people. They sit for the same canvas, with their faces in the same place, so a frame fits anybody. */
-import { INK, at, box, cel, dot, etch, fill, ink, inside, oval, shade, stitch, type Ctx } from './draw';
+import { CREAM, GOLD, INK, RED, WHITE, at, box, cel, dot, etch, fill, ink, inside, oval, shade, stitch, type Ctx } from './draw';
 
 export type Beast = 'bear' | 'ram' | 'goose' | 'baby';
-
-const WHITE = '#ffffff';
-const CREAM = '#fff6e3';
-const GOLD = '#f2c14e';
-const RED = '#d9483b';
 
 const ground = (g: Ctx, w: number, y = 66): void => {
   fill(g, oval(33, y, w, 2.8), 'rgba(34, 32, 43, 0.16)');

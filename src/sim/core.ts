@@ -18,7 +18,8 @@ export const DUST = 1e-6;
 // The clock
 // ---------------------------------------------------------------------------------------------
 
-const YEAR = B.DAYS * 4;
+/** In days. */
+export const YEAR = B.DAYS * 4;
 export const hours = (days: number): number => Math.round(days * B.HOURS);
 export const dayOf = (tick: number): number => Math.floor(tick / B.HOURS);
 export const hourOf = (tick: number): number => tick % B.HOURS;

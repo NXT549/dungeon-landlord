@@ -1,5 +1,5 @@
 /** Things in hands. Each is drawn with the grip at 0,0, and the hand goes over it afterwards. */
-import { INK, at, box, cel, dot, etch, fill, ink, oval, shade, stitch, type Ctx } from './draw';
+import { CREAM, GOLD, INK, RED, WHITE, at, box, cel, dot, etch, fill, ink, oval, shade, stitch, type Ctx } from './draw';
 
 export type Prop =
   | 'sword' | 'axe' | 'crook' | 'fork' | 'hammer' | 'lute' | 'spoon' | 'clipboard' | 'mug' | 'purse' | 'basket' | 'book' | 'lantern' | 'cane'
@@ -7,10 +7,6 @@ export type Prop =
 
 const METAL = '#cbd5de';
 const WOOD = '#8a6238';
-const GOLD = '#f2c14e';
-const WHITE = '#ffffff';
-const CREAM = '#fff6e3';
-const RED = '#d9483b';
 const LEATHER = '#6b4a33';
 
 /** How far each tall thing leans away from its owner, so that it never crosses the face. */

@@ -18,10 +18,13 @@ export type Speed = 0 | 1 | 2 | 3;
 const TICK_MS = 1000 / B.TPS;
 const AUTOSAVE_MS = 20_000;
 const BACKUP_MS = 5 * 60_000;
-/** The game moves on and the interface is drawn again this often. The browser animates whatever has to look smoother. */
+/** The game moves on this often, so that whatever happens is heard of as it does. */
 const BEAT_MS = 100;
-/** Half a frame or so: beats are shown with the next frame, so the wait for one is a little short. */
-const EARLY_MS = 10;
+/**
+ * And the interface is drawn again once in so many beats, or at once when anything's done. Nobody reads faster than that, and a phone has
+ * better things to do. The browser animates whatever has to look smoother.
+ */
+const LOOK = 3;
 
 class Game {
   sim: Sim | null = null;
@@ -45,6 +48,7 @@ class Game {
   readonly debug = typeof location !== 'undefined' && new URLSearchParams(location.search).get('debug') === '1';
 
   private last = 0;
+  private beats = 0;
   private running = false;
   private lastSave = 0;
   private lastBackup = 0;
@@ -60,7 +64,7 @@ class Game {
   // Listeners
   // -------------------------------------------------------------------------------------------
 
-  /** The interface draws itself again when this fires: ten times a second, and after every action. */
+  /** The interface draws itself again when this fires: three times a second, and after every action. */
   subscribe(fn: () => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
@@ -132,7 +136,7 @@ class Game {
     if (!this.running) {
       this.running = true;
       this.last = performance.now();
-      requestAnimationFrame(this.beat);
+      setTimeout(this.beat, BEAT_MS);
       document.addEventListener('visibilitychange', this.onVisibility);
       addEventListener('pagehide', this.onLeave);
       addEventListener('beforeunload', this.onLeave);
@@ -170,6 +174,16 @@ class Game {
     this.setSpeed(this.speed === 0 ? 0 : this.gear);
   }
 
+  /** Hours to a second, as things stand. */
+  get pace(): number {
+    return this.moving ? this.speed * B.TPS : 0;
+  }
+
+  /** How many hours will have gone by when the interface is next drawn, for anything that ought to be on its way there by then. */
+  get ahead(): number {
+    return (this.pace * BEAT_MS * LOOK) / 1000;
+  }
+
   /** Whether time is passing: not while it's paused, over, or there's a dialog in the way. */
   get moving(): boolean {
     return this.sim !== null && this.speed > 0 && !this.sim.s.over && !this.elsewhere && !anyModal();
@@ -184,10 +198,14 @@ class Game {
     this.notify();
   }
 
-  private beat = (t: number): void => {
-    setTimeout(() => requestAnimationFrame(this.beat), BEAT_MS - EARLY_MS);
+  /** By the clock, and not by the frame: asking for a frame makes a browser go over everything that's moving, and there may be nothing new to see. */
+  private beat = (): void => {
+    setTimeout(this.beat, BEAT_MS);
+    const t = performance.now();
     const dt = Math.min(500, Math.max(0, t - this.last));
     this.last = t;
+    // A hidden tab stands still.
+    if (document.visibilityState === 'hidden') return;
     const { sim } = this;
     if (sim && this.moving) {
       this.frac += (dt / TICK_MS) * this.speed;
@@ -203,7 +221,7 @@ class Game {
       if (!this.moving) this.frac = 0;
     }
     this.flush();
-    this.notify();
+    if (++this.beats % LOOK === 0) this.notify();
     if (sim && Date.now() - this.lastSave > AUTOSAVE_MS) this.save();
   };
 
@@ -230,7 +248,7 @@ class Game {
     this.notify();
   }
 
-  /** A hidden tab stands still. Coming back to it, time starts from now. */
+  /** Coming back to a tab, time starts from now. */
   private onVisibility = (): void => {
     if (document.visibilityState === 'hidden') this.save();
     else {

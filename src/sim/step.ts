@@ -15,7 +15,7 @@ import { arrive, evening } from './people';
 import { judge } from './resolve';
 import { onTheRoad, resend, visitors } from './trade';
 import type { Sim } from './types';
-import { changePlaces, shareOut, workHour } from './work';
+import { changePlaces, shareOut, shifts, workHour } from './work';
 
 /** Runs the game on by so many hours. Stops dead when it's over. */
 export function step(sim: Sim, ticks = 1): void {
@@ -31,7 +31,8 @@ function hour(sim: Sim): void {
   if (h === B.DAWN[now(sim)]) dawn(sim);
   if (daylight(s.tick)) {
     buildHour(sim, B.DAYLIGHT[now(sim)]);
-    for (const b of s.buildings) workHour(sim, b);
+    const crews = shifts(sim);
+    for (const b of s.buildings) workHour(sim, b, crews.get(b.id) ?? []);
   }
   if (h === B.NOON) standingOrders(sim);
   if (h === B.EVENING) {

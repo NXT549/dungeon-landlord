@@ -66,11 +66,14 @@ const PAUSE_MS = 80;
 const FADE_MS = 180;
 
 const STAGE = ['scale', 'ox', 'oy', 'w', 'h'] as const;
-const VIEW = ['letters', 'road', 'own', 'works', 'tracks', 'news'] as const;
+/** What an island's made of. That never changes, so if it has, it's another island. */
+const GROUND = ['letters', 'road'] as const;
+const VIEW = [...GROUND, 'own', 'works', 'tracks', 'news'] as const;
 const alike = <T,>(a: T, b: T, keys: readonly (keyof T)[]): boolean => keys.every((k) => a[k] === b[k]);
 
 /** As far as anything on a hex reaches from the middle of it, and a little more. Whatever changes there, going over this much covers it. */
 export const REACH: Box = [-60, -84, 76, 46];
+const around = (at: number): Box => moved([1, 0, 0, 1, ...centre(at)], REACH);
 /** With any more hexes than this to go over, it's quicker to print the lot. */
 const FEW = 12;
 
@@ -150,17 +153,32 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
 
   const pull = (p: Printing, at: Place): ReturnType<typeof print> =>
     print(at.w, at.h, marks!.list, baseOf(p, at), caseFor(marks!.season), p.ready, { alpha: false });
+  /** A tile takes a while, and an island doesn't stand still. Whatever changes on it meanwhile comes first, and then this one's gone over too. */
   function* lay(p: Printing, at: Place): Job {
     const { x, y, w, h } = at;
-    const { c, g } = yield* pull(p, at);
-    c.style.cssText = `left:${x / p.dots}px;top:${y / p.dots}px;width:${w / p.dots}px;height:${h / p.dots}px`;
-    p.tiles.set(`${x},${y}`, { ...at, c, g });
-    p.el.append(c);
+    const from = marks!.view;
+    const work = pull(p, at);
+    try {
+      let step = work.next();
+      for (; !step.done; step = work.next()) {
+        yield;
+        if (behind()) yield* catchUp();
+        // That was too much to go over. There'll be another edition.
+        if (!current(p)) return;
+      }
+      const { c, g } = step.value;
+      c.style.cssText = `left:${x / p.dots}px;top:${y / p.dots}px;width:${w / p.dots}px;height:${h / p.dots}px`;
+      p.tiles.set(`${x},${y}`, { ...at, c, g });
+      if (marks!.view !== from) for (const hex of changed(from, marks!.view)) yield* goOver(around(hex), [p]);
+      p.el.append(c);
+    } finally {
+      work.return(null!);
+    }
   }
 
   /** Prints part of the board again, and pastes it over whatever tiles have any of it. */
-  function* goOver(part: Box): Job {
-    for (const p of [proof, old, sharp]) {
+  function* goOver(part: Box, all: readonly (Printing | null)[] = [proof, old, sharp]): Job {
+    for (const p of all) {
       if (!current(p)) continue;
       for (const { x, y, w, h, g } of p.tiles.values()) {
         const [l, t, r, b] = moved(baseOf(p, { x: 0, y: 0, w, h }), part);
@@ -189,6 +207,7 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
     const { w, h } = props;
     const p = begin(Math.min(dotsNow(), Math.sqrt(ROUGH / (w * h))));
     yield* lay(p, { x: 0, y: 0, w: Math.round(w * p.dots), h: Math.round(h * p.dots) });
+    if (!current(p)) return;
     if (!proof && !sharp) fade(p.el);
     drop(proof);
     proof = p;
@@ -196,16 +215,20 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
     place(p);
   }
 
+  const behind = (): boolean => stale.size > 0 || !alike(marks!.view, props.view, VIEW);
+
   /** Something's been built, or bought, or walked over. If it's called off half way, it can go on from there. */
   function* catchUp(): Job {
-    const was = marks!.view;
-    if (!alike(was, props.view, VIEW)) {
-      yield* setUp();
-      for (const at of changed(was, marks!.view)) stale.add(at);
-      if (stale.size > FEW) spoil();
-    }
-    for (const at of stale) {
-      yield* goOver(moved([1, 0, 0, 1, ...centre(at)], REACH));
+    while (behind()) {
+      const was = marks!.view;
+      if (!alike(was, props.view, VIEW)) {
+        yield* setUp();
+        for (const at of changed(was, marks!.view)) stale.add(at);
+        if (stale.size > FEW) spoil();
+      }
+      const [at] = stale;
+      if (at === undefined) continue;
+      yield* goOver(around(at));
       stale.delete(at);
     }
   }
@@ -251,15 +274,11 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
 
   const next = (): [work: Job, canWait?: boolean] | null => {
     const { view, season } = props;
-    if (!marks || marks.season !== season || !alike(marks.view, view, ['letters', 'road'])) {
+    if (!marks || marks.season !== season || !alike(marks.view, view, GROUND)) {
       spoil();
       return [setUp()];
     }
-    if (stale.size > 0 || !alike(marks.view, view, VIEW)) {
-      // Whoever did it wants to see it at once. If they've gone to another page, there's no hurry.
-      if (away) return [catchUp()];
-      finish(catchUp());
-    }
+    if (behind()) return [catchUp()];
     if (!proof && !sharp) return [rough()];
     if (!fits(sharp)) {
       if (timer) return null;
@@ -365,7 +384,9 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
             getOn();
           }, PAUSE_MS);
       }
-      if (was && (was.season !== to.season || !alike(was.view, to.view, VIEW))) stop();
+      if (was && (was.season !== to.season || !alike(was.view, to.view, GROUND))) stop();
+      // Somebody may have done whatever it is on purpose, and be waiting to see it.
+      else if (job && !away) hurry(job);
       getOn();
     },
     close(): void {

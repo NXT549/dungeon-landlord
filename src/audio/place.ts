@@ -332,8 +332,9 @@ export function configurePlace(play: boolean, loud: number): void {
   }
 }
 
-/** What there is to hear now. Whatever's changed comes and goes gently. */
+/** What there is to hear now. Whatever's changed comes and goes gently, and the rest is left alone. */
 export function setAir(next: Air): void {
+  const was = air;
   air = next;
-  if (there) settle(there, next, there.c.currentTime);
+  if (there && (Object.keys(next.bed) as Bed[]).some((id) => next.bed[id] !== was?.bed[id])) settle(there, next, there.c.currentTime);
 }

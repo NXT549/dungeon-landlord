@@ -28,7 +28,7 @@ export interface Notice {
   until: number;
 }
 
-/** Money that's just come or gone, under the purse for a moment. */
+/** Money that's just come or gone, beside the purse for a moment. */
 export interface Rung {
   id: number;
   on: Heading;

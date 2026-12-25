@@ -6,14 +6,13 @@ import type { ComponentChildren, FunctionComponent } from 'preact';
 import type { TownId } from '../../data/types';
 import { Line } from '../art/Line';
 import { C } from '../art/palette';
-import { flecks, grid, scallop } from '../art/strokes';
+import { f, flecks, grid, scallop } from '../art/strokes';
 import { still } from '../still';
 import type { Scene } from './news';
 import { At, Barrel, Cart, Cask, Crate, Fence, Flag, Haystack, Lantern, Pawn, SNOW, SNOW_SHADE, Sack } from './parts';
 import { Shade } from './pieces';
 import { Mule, STRIPES, Wagon } from './trades';
 
-const f = (n: number): string => String(Math.round(n * 100) / 100);
 const LEAF = 'visibility:var(--leaves,visible)';
 
 // ---------------------------------------------------------------------------------------------

@@ -5,10 +5,11 @@ import { KEYS } from '../../src/app/storage';
 import { B } from '../../src/data';
 import { readRecords, step } from '../../src/sim';
 
-// The clock that moves a game on in the browser, with its frames and timers stood in for, so that a minute takes no time.
+// The clock that moves a game on in the browser, with its timers stood in for, so that a minute takes no time.
 
-/** How long this browser takes over a frame. */
-let frame = 16;
+/** How late this browser is for everything. */
+let late = 4;
+let hidden = false;
 /** What the page was asked to listen out for. */
 const heard: Record<string, (e: object) => void> = {};
 /** What the browser is keeping. */
@@ -18,13 +19,16 @@ const hours = (): number => game.sim!.s.tick;
 
 beforeAll(() => {
   vi.useFakeTimers();
-  vi.stubGlobal('document', { visibilityState: 'visible', addEventListener: () => undefined });
-  vi.stubGlobal('addEventListener', (what: string, then: (e: object) => void) => void (heard[what] = then));
+  const listen = (what: string, then: (e: object) => void) => void (heard[what] = then);
+  vi.stubGlobal('document', { get visibilityState() { return hidden ? 'hidden' : 'visible'; }, addEventListener: listen });
+  vi.stubGlobal('addEventListener', listen);
   vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) });
-  vi.stubGlobal('requestAnimationFrame', (draw: (t: number) => void) => setTimeout(() => draw(performance.now()), frame));
+  const { setTimeout: soon } = globalThis;
+  vi.stubGlobal('setTimeout', (then: () => void, ms: number) => soon(then, ms + late));
 });
 beforeEach(() => {
-  frame = 16;
+  late = 4;
+  hidden = false;
   game.newGame({ seed: 4, lease: 'fair', name: 'Test' });
 });
 afterAll(() => {
@@ -36,14 +40,45 @@ test.each([0, 1, 2, 3] as const)('goes at %i times the usual pace', (speed) => {
   const start = hours();
   game.setSpeed(speed);
   wait(20_000);
-  // Give or take whatever's waiting for the next frame.
+  // Give or take whatever's waiting for the next beat.
   expect(Math.abs(hours() - start - 20 * B.TPS * speed)).toBeLessThanOrEqual(speed);
 });
 
-test('lives the same life however long the frames take', () => {
+test('draws the interface again three times a second or so, and at once when anything’s done', () => {
+  let looks = 0;
+  const stop = game.subscribe(() => looks++);
+  game.setSpeed(3);
+  looks = 0;
+  wait(10_000);
+  expect(looks).toBeGreaterThan(25);
+  expect(looks).toBeLessThan(40);
+  looks = 0;
+  game.act({ t: 'rename', name: 'Testwater' });
+  expect(looks).toBe(1);
+  stop();
+});
+
+test('knows how far on it’ll be when it’s next drawn', () => {
+  expect([game.pace, game.ahead]).toEqual([0, 0]);
+  game.setSpeed(3);
+  expect(game.pace).toBe(3 * B.TPS);
+  const at = hours() + game.frac;
+  let then = -1;
+  const stop = game.subscribe(() => (then = hours() + game.frac));
+  late = 0;
+  wait(1000);
+  const { ahead } = game;
+  const now = then;
+  wait(300);
+  expect(then - now).toBeCloseTo(ahead, 0);
+  expect(now).toBeGreaterThan(at);
+  stop();
+});
+
+test('lives the same life however late the beats are', () => {
   const end = 30 * B.HOURS;
-  const lives = [4, 16, 47, 130].map((ms) => {
-    frame = ms;
+  const lives = [0, 16, 47, 230].map((ms) => {
+    late = ms;
     game.newGame({ seed: 4, lease: 'fair', name: 'Test' });
     game.setSpeed(3);
     while (hours() < end) wait(20);
@@ -72,10 +107,29 @@ test('doesn’t make up for an hour the computer slept through', () => {
   game.setSpeed(3);
   wait(1000);
   const at = hours();
-  frame = 60 * 60_000;
-  wait(frame + 100);
-  // Half a second is the most that any frame counts for.
+  late = 60 * 60_000;
+  wait(late + 300);
+  // Half a second is the most that any beat counts for.
   expect(hours() - at).toBeLessThanOrEqual((3 * B.TPS) / 2 + 3);
+  // There's one more of those on its way, and whoever's next shouldn't have to wait for it.
+  late = 4;
+  game.setSpeed(0);
+  wait(60 * 60_000 + 300);
+});
+
+test('stands still while nobody can see it, and carries on from there', () => {
+  game.setSpeed(3);
+  wait(1000);
+  hidden = true;
+  heard.visibilitychange!({});
+  const at = hours();
+  wait(60_000);
+  expect(hours()).toBe(at);
+  hidden = false;
+  heard.visibilitychange!({});
+  wait(1000);
+  expect(hours() - at).toBeGreaterThan(0);
+  expect(hours() - at).toBeLessThanOrEqual(3 * B.TPS + 3);
 });
 
 test('goes back to where it last made sense if a rule breaks half-way through an hour', () => {

@@ -1,9 +1,9 @@
 /** Plays a whole game and checks every number in it, every day (tools/sim/watch.ts), and makes a note of the markets on the way. */
 import { B, GOOD_IDS } from '../../src/data';
-import { priceOf, seasonNo, usualPrice, type Sim } from '../../src/sim';
+import { YEAR, priceOf, seasonNo, usualPrice, type Sim } from '../../src/sim';
 import { watch } from '../../tools/sim/watch';
 
-export const YEAR = B.DAYS * 4;
+export { YEAR };
 
 export interface Run {
   sim: Sim;

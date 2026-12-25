@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { B, BUILDINGS, CHARTERS, EVENTS, EVENT_LIST, GOALS, TOWN_IDS, type EventId } from '../../src/data';
 import {
   alerts, atWork, canSend, dispatch, draw, foodDays, fuelDays, goals, happen, hint, hours, marketDay, met, news, priceOf, progress, rate, refresh, seasonNo, shareOut, step, times,
-  within, type Sim,
+  within, workHour, type Sim,
 } from '../../src/sim';
 import { broken, built, days, game, ok, stock, why } from './helpers';
 
@@ -245,6 +245,7 @@ describe('alerts', () => {
     const mill = built(sim, 'mill');
     shareOut(sim);
     stock(sim, { bread: 0, fish: 4, grain: 0, firewood: 2, tools: 0 });
+    for (let h = 0; h < 4; h++) workHour(sim, mill);
     sim.s.coin = -5;
     const list = alerts(sim);
     expect(list.map((a) => a.how)).toEqual([...list.map((a) => a.how)].sort((a, b) => b - a));
@@ -252,7 +253,7 @@ describe('alerts', () => {
     expect(said(sim, 'food')).toMatch(/no supper/);
     expect(said(sim, 'broke')).toMatch(/in 12 days/);
     expect(said(sim, 'tools')).toMatch(/no tools/);
-    expect(list.find((a) => a.id === 'withoutmill')).toMatchObject({ text: 'The mill is out of grain.', page: 'trade', building: mill.id });
+    expect(list.find((a) => a.id === 'withoutmill')).toMatchObject({ text: 'The mill is short of grain.', page: 'trade', building: mill.id });
     sim.s.loans.push({ id: 90, lender: 'abbey', borrowed: 300, owed: 330.2, rate: 0.05, due: sim.s.tick + hours(4) });
     expect(alerts(sim).find((a) => a.id === 'loan90')).toMatchObject({ how: 3, text: 'The Abbey want 331 marks back in 4 days.' });
   });

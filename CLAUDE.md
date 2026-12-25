@@ -74,9 +74,10 @@ needs a line there too. Ask `game.alerts(sim)`, not `alerts(sim)`, in the interf
 which), `Fact` for a figure inside it, `Away` for whatever only some people want, and `Press` for a button with a sum on it, of which
 one is `main`.
 
-**The interface** is drawn again ten times a second by `useRefresh`, straight from `game.sim`. That's cheap because anything
-big is wrapped in `still()`, which skips it until a prop changes: hand it strings and numbers, not new objects. Don't leave `''` or
-`0` among the children, as `{text && …}` does: Preact writes those to the page again at every redraw.
+**The interface** is drawn again three times a second by `useRefresh`, and at once after anything's pressed, straight from `game.sim`.
+That's cheap because anything big is wrapped in `still()`, which skips it until a prop changes: hand it strings and numbers, not new
+objects. Don't leave `''` or `0` among the children, as `{text && …}` does: Preact writes those to the page again at every redraw. Nor
+an effect with no list of what it depends on, which costs a whole frame every time.
 `act(action)` sends one and shows the reason if it's refused. `<Tip>` puts a tooltip on anything, and `<Sum>` sets out a rule's `lines`.
 
 **Drawings** are components made of SVG. A browser paints an SVG again, shape by shape, each time it comes into view. That's nothing
