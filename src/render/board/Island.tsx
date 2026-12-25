@@ -135,6 +135,13 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
     p.tiles.clear();
     clear(p.ready);
   };
+  /** The same, once nobody's looking at it any more. Handing back that much paper takes a while, so it's a sheet at a time. */
+  function* bin(sheets: Iterable<{ c: HTMLCanvasElement }>): Job {
+    for (const { c } of sheets) {
+      scrap(c);
+      yield;
+    }
+  }
   /** One that was made for another size is stretched to this one until there's a better. */
   const place = (p: Printing | null): void => {
     if (!p) return;
@@ -394,7 +401,12 @@ function easel(host: HTMLElement, frame?: RefObject<HTMLElement | null>) {
       clearTimeout(timer);
       stop();
       document.removeEventListener('visibilitychange', onReturn);
-      for (const p of [proof, old, sharp]) drop(p);
+      for (const p of [proof, old, sharp]) {
+        if (!p) continue;
+        // The big ones go ahead of whatever's coming instead, which will want the room.
+        queue(bin(p.tiles.values()));
+        queue(bin(p.ready.cuts.values()), true);
+      }
     },
   };
 }

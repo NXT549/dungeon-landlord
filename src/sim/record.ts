@@ -166,12 +166,9 @@ export const seasoned = (r: Records): boolean => r.islands.some((d) => d.won !==
 // Handing over
 // ---------------------------------------------------------------------------------------------
 
-export const canRetire = (sim: Sim): Result => (sim.s.won ? OK : no('It isn’t yours to hand over yet.'));
-
 /** Hands over the keys, and that's the end of it. */
 export function retire(sim: Sim): Result {
-  const can = canRetire(sim);
-  if (!can.ok) return can;
+  if (!sim.s.won) return no('It isn’t yours to hand over yet.');
   sim.s.over = 'given';
   sim.out.push({ t: 'over', how: 'given' });
   return OK;

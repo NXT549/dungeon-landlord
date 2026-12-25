@@ -86,7 +86,7 @@ function survey(s: GameState): Plan {
 /** Finished and open for business. */
 export const open = (b: Building): boolean => b.level > 0 && !b.hurt;
 /** The same, and with nothing left to add: a great work is no use to anybody until the last stage is done. */
-export const whole = (b: Building): boolean => open(b) && b.level > (BUILDINGS[b.what].stages?.length ?? 0);
+const whole = (b: Building): boolean => open(b) && b.level > (BUILDINGS[b.what].stages?.length ?? 0);
 export const count = (sim: Sim, key: string): number => sim.s.count[key] ?? 0;
 export const tally = (sim: Sim, key: string, n = 1): void => void (sim.s.count[key] = count(sim, key) + n);
 

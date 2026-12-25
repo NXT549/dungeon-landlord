@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import { hear, type Bed, type Call } from '../../src/audio/hear';
-import { scenery, settle, utter } from '../../src/audio/place';
+import { configurePlace, scenery, setAir, settle, utter } from '../../src/audio/place';
 import { skyOf } from '../../src/render/weather';
 import { now, refresh, snag, type Sim } from '../../src/sim';
 import { play } from '../../tools/sim/bot';
@@ -99,9 +99,41 @@ function card() {
   return { c: c as unknown as BaseAudioContext, started, stopped, wrong };
 }
 
+let plugged: BaseAudioContext | null = null;
+vi.mock('../../src/audio/context', () => ({ audio: () => plugged, audible: () => plugged !== null }));
+afterEach(() => vi.useRealTimers());
+
+it('is made a piece at a time, so that the first thing anybody presses isn’t kept waiting for it', () => {
+  vi.useFakeTimers();
+  const { c, started, wrong } = card();
+  setAir(hear(null, true));
+  configurePlace(true, 0.5);
+  // Nobody's pressed anything, so there's nothing to play it on.
+  vi.advanceTimersByTime(5000);
+  plugged = c;
+  vi.advanceTimersByTime(1000);
+  expect(started.size).toBe(0);
+  vi.advanceTimersByTime(60);
+  expect(started.size).toBe(0);
+  vi.advanceTimersByTime(200);
+  expect(started.size).toBeGreaterThan(5);
+  // And only the once.
+  const beds = [...started];
+  vi.advanceTimersByTime(20_000);
+  expect(beds.every((it) => started.has(it))).toBe(true);
+  expect(wrong).toEqual([]);
+  configurePlace(false, 0.5);
+  const all = started.size;
+  vi.advanceTimersByTime(60_000);
+  expect(started.size).toBe(all);
+});
+
 it('asks nothing of a sound card that it can’t do, and stops whatever it starts', () => {
   const { c, started, stopped, wrong } = card();
-  const s = scenery(c, Math.random);
+  const parts = scenery(c, Math.random);
+  let part = parts.next();
+  while (!part.done) part = parts.next();
+  const s = part.value;
   const [beds, air] = [started.size, hear(null, true)];
   settle(s, air, 0);
   expect(Object.keys(s.beds).sort()).toEqual(Object.keys(air.bed).sort() as Bed[]);

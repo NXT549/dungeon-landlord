@@ -10,6 +10,8 @@ const LEVEL = 1;
 /** How far ahead anything's arranged, and how often to look. */
 const AHEAD_S = 1.2;
 const CHECK_MS = 1000;
+/** How long to leave the browser to itself between one part of making it and the next. */
+const BREATH_MS = 50;
 /** How long the weather takes to turn, in seconds. */
 const TURN_S = 1.6;
 
@@ -60,11 +62,16 @@ function cracks(c: BaseAudioContext, rand: () => number): AudioBuffer {
   return buffer;
 }
 
-/** Puts it all together, with everything turned down. */
-export function scenery(c: BaseAudioContext, rand: () => number): Scenery {
+/** Puts it all together, with everything turned down. It's a lot of sums, so it stops for breath between them. */
+export function* scenery(c: BaseAudioContext, rand: () => number): Generator<void, Scenery> {
+  const long = longHiss(c, rand);
+  yield;
+  const chirps = crickets(c);
+  yield;
+  const fire = cracks(c, rand);
+  yield;
   const out = c.createGain();
   out.connect(c.destination);
-  const long = longHiss(c, rand);
   const gain = (to: AudioNode, value = 0): GainNode => {
     const g = c.createGain();
     g.gain.value = value;
@@ -111,8 +118,8 @@ export function scenery(c: BaseAudioContext, rand: () => number): Scenery {
   round(long, howl, 0.71);
   round(long, filter(gain(beds.rain, 0.024), 'highpass', 3200), 1.13);
   round(long, filter(gain(beds.rain, 0.04), 'bandpass', 900, 0.4), 0.92);
-  round(crickets(c), gain(beds.crickets, 0.04));
-  round(cracks(c, rand), gain(beds.hearth, 0.16));
+  round(chirps, gain(beds.crickets, 0.04));
+  round(fire, gain(beds.hearth, 0.16));
   round(long, filter(gain(beds.hearth, 0.12), 'lowpass', 160), 0.77);
   return { c, out, beds, hiss: long };
 }
@@ -286,6 +293,8 @@ export function utter(s: Scenery, what: Call, t: number, rand: () => number): vo
 // ---------------------------------------------------------------------------------------------
 
 let there: Scenery | null = null;
+/** The same, while it's being made. The first thing anybody presses starts it, and they'd like to see what that does. */
+let making: ReturnType<typeof scenery> | null = null;
 let air: Air | null = null;
 let on = false;
 let volume = 0;
@@ -310,7 +319,10 @@ function keepUp(): void {
   const c = audio();
   if (!c || !audible() || !air) return;
   if (!there) {
-    there = scenery(c, Math.random);
+    const part = (making ??= scenery(c, Math.random)).next();
+    if (!part.done) return void setTimeout(keepUp, BREATH_MS);
+    there = part.value;
+    making = null;
     there.out.gain.value = 0;
     settle(there, air, c.currentTime, 0.4);
     fade();

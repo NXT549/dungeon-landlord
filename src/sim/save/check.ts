@@ -89,7 +89,7 @@ const game: { [K in keyof Required<GameState>]: Test } = {
   nextOffer: whole,
   loans: list(loan),
   blacklist: whole,
-  rank: (x) => whole(x) && (x as number) < CHARTERS.length,
+  rank: (x) => whole(x) && x < CHARTERS.length,
   standing: upTo(100),
   gifts: whole,
   favour: keyed(Object.keys(PATRONS), upTo(B.FAVOUR.most)),

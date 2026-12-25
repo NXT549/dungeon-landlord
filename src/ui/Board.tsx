@@ -420,7 +420,7 @@ const [STEP, SPARE] = [40, 28];
 /** One person walking about to so many pixels of island. */
 const ELBOW_ROOM = 17_000;
 
-interface Window {
+interface Sight {
   frame: RefObject<HTMLDivElement | null>;
   scale: number;
   ox: number;
@@ -430,7 +430,7 @@ interface Window {
 }
 
 /** Everybody on the board who's in the window. On a phone that's about half of them, and the rest needn't walk about for nobody. */
-function Crowd({ frame, scale, ox, oy, w, h, ...rest }: Window & Omit<MoversProps, 'sight' | 'room'>) {
+function Crowd({ frame, scale, ox, oy, w, h, ...rest }: Sight & Omit<MoversProps, 'sight' | 'room'>) {
   const look = (): string => {
     const { scrollLeft, scrollTop } = frame.current!;
     const [x, y] = [(scrollLeft - ox) / scale, (scrollTop - oy) / scale];
