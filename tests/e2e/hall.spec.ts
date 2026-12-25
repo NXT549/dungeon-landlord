@@ -149,7 +149,7 @@ test('starts something that will be finished by somebody else, and is asked for 
   await partOf(page, 'Charters');
   await expect(page.locator('.needs li', { hasText: 'A great work' })).toContainText('You haven’t begun one');
   await turnTo(page, 'Build');
-  await page.getByRole('button', { name: 'Great works' }).click();
+  await page.getByRole('button', { name: 'Works', exact: true }).click();
   await page.getByRole('button', { name: /^Minster/ }).click();
   await shoot(page, 'great-1280');
   await page.getByRole('button', { name: /^Begin/ }).click();

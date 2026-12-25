@@ -82,6 +82,8 @@ export const ui = {
   said: null as Answered | null,
   confirm: null as Confirm | null,
   notices: [] as Notice[],
+  /** What the steward last said, once it's been read. */
+  told: '',
   rung: [] as Rung[],
   /** When the paper stops falling, and the hour the party's over. */
   cheer: 0,
@@ -133,6 +135,6 @@ export const dropNotice = (id: number): void => setUi({ notices: ui.notices.filt
 export const tidyUi = (): void =>
   setUi({
     page: 'build', map: true, group: 'food', deed: null, people: 'work', officer: null, trade: 'market', crown: 'contracts', letter: null, patron: null, accounts: 'books', lender: null,
-    good: null, trip: null, placing: null, picked: null, modal: null, caller: null, said: null, confirm: null, notices: [],
+    good: null, trip: null, placing: null, picked: null, modal: null, caller: null, said: null, confirm: null, notices: [], told: '',
     rung: [], cheer: 0, party: 0, asking: false, clauses: [], heirloom: null,
   });

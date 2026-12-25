@@ -38,6 +38,21 @@
   line-height: 1.25;
 }
 
+/* Once he's been over it. */
+.goal.told {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 12px;
+  width: calc(100% + 2 * var(--edge));
+  padding-block: 7px;
+  color: var(--ink);
+  text-align: left;
+}
+
+.goal.told small {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .goal h3 {
   font-size: 1.1rem;
 }
@@ -249,6 +264,13 @@
   border-color: var(--ink);
   color: var(--ink);
   font-weight: 700;
+}
+
+/* A picture, where there'd otherwise be nothing. */
+.empty {
+  width: min(100%, 90dvh);
+  margin-top: 14px;
+  aspect-ratio: 120 / 66;
 }
 
 /* Great works stick up a long way. */
@@ -486,9 +508,14 @@
   }
 }
 
-/* A phone on its side has better uses for the height. */
+/* A phone on its side has better uses for the height, so the picture's a small one, at the end. Any wider and it'd be all lawn. */
 @media (max-height: 480px) {
   .page-head {
     height: 54px;
+  }
+
+  .page-head > .scene {
+    left: auto;
+    width: min(100%, 300px);
   }
 }

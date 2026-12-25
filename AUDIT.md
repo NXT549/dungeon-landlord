@@ -131,6 +131,11 @@ The game is well made and good to look at. What it lacks is reasons. These come 
       switch, there's one for everything, and M does it from the keyboard.
 - [x] **P2-9. Escape didn't close a dialog** if the keyboard was on a tick box, a slider or a field in it. Found on the way.
       **Fixed**, and a browser test tries it.
+- [x] **P2-10. What a look at every page at four sizes turned up.** The steward explained himself again each time you came back, over a third
+      of a phone. The Hall was two lines and a void until your first charter. The button for a charter was below the bottom of the screen on
+      a desktop. A phone on its side showed the castle's lawn and no castle.
+      **Fixed:** he says it once, and then it's a line you can press. The Hall has an empty chair with a cat in it. The button comes straight
+      after what it asks for. Pictures get smaller when there's no height for them.
 
 ## P3: code and speed
 
@@ -139,13 +144,15 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 - [x] **P3-2. Only events can change the rules.** The rules already ask "what does the news do to this?" everywhere. Nothing permanent can
       answer.
       **Fixed:** anything can hold effects, and `src/sim/force.ts` adds up whatever's in force. A test measures every effect in the data.
-- [ ] **P3-3. The balance runs print and don't judge.** There's no greedy player looking for a loop to abuse, no hostile one, and nothing
+- [x] **P3-3. The balance runs print and don't judge.** There's no greedy player looking for a loop to abuse, no hostile one, and nothing
       fails if smart play stops beating idleness.
       **Fixed:** `npm run soak` plays 116 games as 22 kinds of people, 11 of whom think they've found a trick and two of whom are out to break
       it, and fails if any of 22 sentences about the game stops being true. GitHub runs it on every push. The first run said the leases were
       too alike, the list was nearly as good as thinking, and changing prices twice a day beat everything: see DESIGN.md, "Balance".
 - [x] **P3-4. The list of alerts is worked out four or five times for every redraw,** ten times a second.
       **Fixed:** `game.alerts` works them out once for each redraw.
+- [ ] **P3-5. A town of a hundred runs slower than it did.** All the news, weather and coins cost something: at triple speed, on a browser
+      slowed six times, 14 frames a second where the first version managed 22. Found while measuring Phase 4.
 
 ## Not a problem
 

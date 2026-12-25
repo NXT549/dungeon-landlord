@@ -26,7 +26,7 @@ const GROUPS: { id: BuildGroup; name: string; badge?: BadgeName; good?: GoodId }
   { id: 'comfort', name: 'Comforts', badge: 'mood' },
   { id: 'trade', name: 'Trade', badge: 'wagon' },
   { id: 'crafts', name: 'Crafts', good: 'cloth' },
-  { id: 'great', name: 'Great works', badge: 'medal' },
+  { id: 'great', name: 'Works', badge: 'medal' },
 ];
 
 interface PlotProps {

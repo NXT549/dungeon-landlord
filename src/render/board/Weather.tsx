@@ -60,7 +60,7 @@ const flake = (g: Pen, rand: () => number): void => {
 };
 
 const LOOKS: Record<Falling, Look> = {
-  rain: { tile: 240, n: 42, turn: 13, pace: 0.5, draw: streak(17, 1.3, 0.55) },
+  rain: { tile: 240, n: 42, turn: 13, pace: 0.5, draw: streak(18, 1.4, 0.7) },
   snow: { tile: 240, n: 30, turn: 6, pace: 8, drift: true, draw: flake },
   blizzard: { tile: 240, n: 64, turn: 66, pace: 0.85, draw: (g, rand) => (rand() < 0.45 ? flake(g, rand) : streak(20, 1.8, 0.7)(g, rand)) },
   leaves: { tile: 420, n: 10, turn: 24, pace: 15, drift: true, draw: leaf(['#e9a93a', '#dd6f3c', '#c27f17', '#a94a22', '#cfd27a'], 5) },

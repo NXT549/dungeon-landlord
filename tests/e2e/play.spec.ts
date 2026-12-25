@@ -206,6 +206,17 @@ test('says one thing at a time, and shows one thing at a time', async ({ page })
   const errors = watchConsole(page);
   const sim = village();
   await resume(page, sim);
+  // The steward goes into something once. Turn the page and turn back, and it's a line, until it's pressed or he's asked about it.
+  const steward = page.getByRole('region', { name: 'Your steward suggests' });
+  const line = page.getByRole('button', { name: /^Your steward suggests: / });
+  await expect(steward).toBeVisible();
+  await turnTo(page, 'People');
+  await turnTo(page, 'Build');
+  await expect(steward).toHaveCount(0);
+  await expect(line).toHaveAccessibleName('Your steward suggests: Weave 20 cloths');
+  await line.click();
+  await expect(steward).toBeVisible();
+
   // The one that matters most is on the board. The rest are behind it, and go back there once one's been chosen.
   const said = page.locator('.message li');
   const more = alerts(sim).length;
@@ -217,6 +228,12 @@ test('says one thing at a time, and shows one thing at a time', async ({ page })
   await said.filter({ hasText: 'next charter' }).getByRole('button').click();
   await expect(said).toHaveCount(1);
   await expect(page.getByRole('button', { name: /Petition the Crown/ })).toBeVisible();
+
+  await turnTo(page, 'Build');
+  await expect(line).toBeVisible();
+  await page.getByRole('button', { name: `${more} more` }).click();
+  await said.filter({ hasText: 'Weave 20 cloths' }).getByRole('button').click();
+  await expect(steward).toBeVisible();
 
   // Opening one thing in a list puts away whatever was open, and opening it again puts that away too.
   await turnTo(page, 'Trade');

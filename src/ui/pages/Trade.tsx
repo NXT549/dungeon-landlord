@@ -378,7 +378,7 @@ function Stalls({ sim }: { sim: Sim }) {
         </Fact>
         {square && !visit && (
           <Fact name="Next caravan" tip="Roughly. They come less often in winter, and less often the more you charge them.">
-            in {plural(Math.max(1, daysLeft(sim, nextVisit)), 'day')}
+            {plural(Math.max(1, daysLeft(sim, nextVisit)), 'day')}
           </Fact>
         )}
       </dl>

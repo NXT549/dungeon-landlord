@@ -253,33 +253,39 @@ function Next({ sim }: { sim: Sim }) {
   return (
     <section class="charter" aria-label={c.name}>
       <CharterPicture rank={rank + 1} />
-      <h3>{c.name}</h3>
-      <p>{c.text}</p>
-      <ul class="needs">
-        <Need ok={settlers.length >= c.settlers} has={`You have ${num(settlers.length)}`}>
-          {num(c.settlers)} settlers
-        </Need>
-        {c.standing > 0 && (
-          <Need ok={standing >= c.standing} has={`You have ${num(Math.floor(standing))}`}>
-            {num(c.standing)} standing
+      <div>
+        <h3>{c.name}</h3>
+        <p>{c.text}</p>
+        <ul class="needs">
+          <Need ok={settlers.length >= c.settlers} has={`You have ${num(settlers.length)}`}>
+            {num(c.settlers)} settlers
           </Need>
-        )}
-        {c.great && (
-          <Need ok={isGreat(sim)} has={monument(sim)}>
-            A great work
+          {c.standing > 0 && (
+            <Need ok={standing >= c.standing} has={`You have ${num(Math.floor(standing))}`}>
+              {num(c.standing)} standing
+            </Need>
+          )}
+          {c.great && (
+            <Need ok={isGreat(sim)} has={monument(sim)}>
+              A great work
+            </Need>
+          )}
+          <Need ok={coin >= fee} has={`You have ${whole(coin)}`}>
+            {marks(fee)}
           </Need>
-        )}
-        <Need ok={coin >= fee} has={`You have ${whole(coin)}`}>
-          {marks(fee)}
-        </Need>
-      </ul>
-      <p>
-        It brings {listed(c.gives.map((x) => x[0]!.toLowerCase() + x.slice(1)))}.{more && ` It’s a better address, so ${more}.`}
-      </p>
-      <Press main can={can.ok} sum={<Marks>{num(fee)}</Marks>} go={() => act({ t: 'charter' })}>
-        Petition the Crown
-      </Press>
-      <p class="soft">{can.ok ? (LEASES[lease].fees === 1 ? 'They’ve got the wax warm.' : `They’ve got the wax warm. That’s the price on ${an(lower(LEASES[lease].name))}.`) : can.why}</p>
+        </ul>
+        <Press main can={can.ok} sum={<Marks>{num(fee)}</Marks>} go={() => act({ t: 'charter' })}>
+          Petition the Crown
+        </Press>
+        {can.ok && <p class="soft">They’ve got the wax warm.{LEASES[lease].fees !== 1 && ` That’s the price on ${an(lower(LEASES[lease].name))}.`}</p>}
+        <h4>What it brings</h4>
+        <ul class="brings">
+          {c.gives.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+          {more && <li>A better address, so {more}</li>}
+        </ul>
+      </div>
     </section>
   );
 }

@@ -6,6 +6,7 @@ import { REACH, changed } from '../../src/render/board/Island';
 import { Land, viewOf, type View } from '../../src/render/board/Land';
 import { centre } from '../../src/render/board/geometry';
 import { CharterPicture } from '../../src/render/charters';
+import { Vacancy } from '../../src/render/vacancy';
 import { NOWHERE, both, moved, roomOf, set, type Box, type Mark } from '../../src/render/press';
 import { Print } from '../../src/render/Print';
 import { Heading, Lid } from '../../src/render/scenes';
@@ -60,6 +61,7 @@ const others: ComponentChildren[] = [
   ...pages.map((page) => h(Heading, { page, looks: '1 2 3 4 5' })),
   ...(Object.keys(TOWNS) as TownId[]).map((id) => h(TownPicture, { id })),
   ...CHARTERS.map((_, rank) => h(CharterPicture, { rank })),
+  h(Vacancy, {}),
 ];
 
 describe('the press', () => {

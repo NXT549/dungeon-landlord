@@ -66,7 +66,7 @@ function words(sim: Sim): Word[] {
     next.push({ id: 'start', how: 0, picture: <Icon name="play" size={18} />, text: 'Start the clock, and they’ll get on with it', go: togglePause });
   }
   const g = GOALS[s.goal];
-  if (g) next.push({ id: 'goal', how: 0, picture: <Bust art={STEWARD} size={30} />, text: g.title, go: () => goTo(g.page) });
+  if (g) next.push({ id: 'goal', how: 0, picture: <Bust art={STEWARD} size={30} />, text: g.title, go: () => goTo(g.page, { told: '' }) });
   if (s.resolve) next.push({ id: 'resolve', how: 0, picture: <Bust art={STEWARD} size={30} />, text: `${titleOf(s.resolve)}. ${soFar(sim, s.resolve)}`, go: () => goTo('people', { people: 'hall' }) });
   const at = all.filter(waits).length;
   return [...list.slice(0, at), ...next, ...list.slice(at)];
@@ -138,17 +138,35 @@ export function Notices() {
   );
 }
 
-/** The steward's next idea, at the top of the page it's about. One at a time: it's a small island. */
+/**
+ * The steward's next idea, at the top of the page it's about. One at a time: it's a small island. He only goes into it once: turn the page
+ * and turn back, and it's a line, until he thinks of something else or somebody asks.
+ */
 export function Goal({ sim }: { sim: Sim }) {
-  const g = GOALS[sim.s.goal];
-  if (!g) return null;
+  const g = GOALS[sim.s.goal]!;
+  const says = hint(sim, g);
+  useEffect(() => () => setUi({ told: says }), [says]);
   const [has, needs] = progress(sim, g.done);
+  if (ui.told === says) {
+    return (
+      <button type="button" class="goal told" aria-expanded={false} aria-label={`Your steward suggests: ${g.title}`} onClick={() => setUi({ told: '' })}>
+        <Bust art={STEWARD} size={32} />
+        <b>{g.title}</b>
+        {needs > 1 && (
+          <small>
+            {num(Math.floor(Math.min(has, needs)))} of {num(needs)}
+          </small>
+        )}
+        <Icon name="down" size={16} />
+      </button>
+    );
+  }
   return (
     <section class="goal" aria-label="Your steward suggests">
       <Bust art={STEWARD} size={52} />
       <div>
         <h3>{g.title}</h3>
-        <p>{hint(sim, g)}</p>
+        <p>{says}</p>
         {needs > 1 && (
           <div class="goal-far">
             <Meter value={has} max={needs} label={`${g.title}: progress`} />

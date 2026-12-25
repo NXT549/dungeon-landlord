@@ -16,6 +16,7 @@ left alone but don't carry over.
   touches a rule. (2026-12-24)
 - Money you can see. Whatever comes or goes all at once is rung up under the purse, with coins to follow if it's coming in, and every
   season's turn says what the last one came to. (2026-12-24)
+- The inside of the Hall, before anybody's been given a seat in it. (2026-12-25)
 - The sound of the place itself: sea, wind and rain, birds in season, and sheep, hammers and a chapel bell if you have them. It has a
   switch of its own, there's one for silence, and so does M. (2026-12-24)
 - Building one after another with a finger, without going back to the list for each. (2026-12-24)
@@ -78,6 +79,9 @@ left alone but don't carry over.
   save code to send to somebody. It used to carry on from half-way through an hour, and save that. (2026-12-24)
 
 ### Changed
+- The steward explains himself once. After that he's a line you can press. (2026-12-25)
+- The button for your next charter comes straight after what the Crown wants for it, and what it brings is a list. On a phone held
+  sideways the picture goes beside it. (2026-12-25)
 - The whole economy, by playing it a few thousand times. (2026-12-24)
   - People expect more to be paid as the place goes up in the world. Pay less than that and some of them leave for a better offer, the
     good ones first.

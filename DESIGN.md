@@ -737,7 +737,8 @@ for supper, deadlines, debts due, insolvency. Each one opens the page that fixes
 
 **The board says one thing at a time,** the most pressing: trouble, then the steward's suggestion, then whatever's only worth
 knowing. A number beside it says how many more there are, and opens them. The suggestion is explained, with what it pays, at the
-top of the page it's about, and there the building it wants is already open.
+top of the page it's about, and there the building it wants is already open. The steward goes into it once. After you've turned the
+page, it's a line, until he thinks of something else or you press it.
 
 **Every number has a tooltip,** and one with parts has the sum, built from the same lines the rule used, so the two can't
 disagree. A row that opens is a button, so for a finger they're on the figures inside it.
@@ -752,7 +753,7 @@ Along the top are the date, a button to stop and start the clock and one for how
 days of food, nights of fuel, settlers and mood. The board fills the left, with its one message and a button to look closer. The
 ledger is on the right, five pages of it, or a file on whatever was last pressed. At 820 px and under, the board is a sixth
 tab, files come up from the bottom, and a dot marks any page where there's trouble. On a phone held sideways the tabs run down
-the left, the top bar is one line, and files open at the right. The ledger's pages are laid out by the ledger's own width, not
+the left, the top bar is one line, the pictures are smaller, and files open at the right. The ledger's pages are laid out by the ledger's own width, not
 the window's, and nothing you'd press goes under a notch.
 
 | Page | A line for each | Behind it, and beside it |
@@ -980,5 +981,7 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
     quarter as loud as the music. Hammering stops with the clock. The sea doesn't.
 49. **One press buys the rest.** Being four timber short used to mean a trip to Trade, a sum, and a trip back. There was nothing to decide in
     it. The price is still on the button, and still goes up as you buy, so running out still costs you something.
+50. **An empty page gets a picture.** Until the first charter there's nothing to do at the Hall, and the page was two lines and a void. A
+    locked door would have said the same. An empty chair, a steward behind his paperwork and a cat on the cushion make you want to fill it.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

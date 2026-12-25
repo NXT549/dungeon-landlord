@@ -3,6 +3,7 @@ import { setUi, ui } from '../../app/store';
 import { B, BUILDINGS, CHARTERS, OFFICERS, ON_SHOW, RESOLVES, SEASONS, TRADES, type OfficerId } from '../../data';
 import { OFFICER_ART, settlerArt } from '../../render/art/cast';
 import { Masterpiece } from '../../render/art/masterpieces';
+import { Vacancy } from '../../render/vacancy';
 import {
   arrivals, atHome, bentOf, canHire, clears, feeOf, freeSeats, goingWage, grievance, idle, inDays, inWords, listed, lower, mastered, now, num, open, places, plural, seated, seats, sentence, shopPrice, spirits, strides,
   titleOf, upper, vacancies, wanted, yearOf,
@@ -319,6 +320,11 @@ function Hall({ sim }: { sim: Sim }) {
   return (
     <>
       <p class="said">{room(sim)}</p>
+      {seats(sim) === 0 && (
+        <div class="empty">
+          <Vacancy />
+        </div>
+      )}
       {household.length > 0 && (
         <ul class="list">
           {household.map((o) => (

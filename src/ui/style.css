@@ -184,13 +184,18 @@ dd {
   vertical-align: -0.12em;
 }
 
+/* It sits on the same line as the words either side of it. */
 .amount {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 2px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.amount > * {
+  align-self: center;
 }
 
 .amount .coin {
