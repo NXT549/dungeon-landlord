@@ -162,7 +162,7 @@ function Standing({ sim }: { sim: Sim }) {
           {plural(left, 'day')}.
         </p>
       )}
-      <Press can={coin >= price && standing < 100} sum={<Marks>{num(price)}</Marks>} go={() => act({ t: 'gift' })}>
+      <Press once can={coin >= price && standing < 100} sum={<Marks>{num(price)}</Marks>} go={() => act({ t: 'gift' })}>
         Send a gift
       </Press>
       <p class="soft">

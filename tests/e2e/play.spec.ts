@@ -195,7 +195,7 @@ test('plays from the keyboard', async ({ page }) => {
   expect(await dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  // Escape gets out of a dialog wherever the keyboard is in it, and M does without the sound.
+  // Escape gets out of a dialog wherever the keyboard is in it.
   await page.getByRole('button', { name: 'Settings and help' }).click();
   const settings = page.getByRole('dialog', { name: 'Settings' });
   for (const field of [settings.getByLabel('Keep the board still'), settings.getByLabel('Music: how loud'), settings.getByLabel('What the colony’s called')]) {
@@ -204,6 +204,23 @@ test('plays from the keyboard', async ({ page }) => {
     await expect(settings).toBeHidden();
     await page.getByRole('button', { name: 'Settings and help' }).click();
   }
+  // Nor does Tab get out of one after a click on nothing in particular, or on a button, whichever way it goes.
+  const inside = (): Promise<boolean> => settings.evaluate((el) => el.contains(document.activeElement));
+  for (const press of [() => settings.getByText('Settings', { exact: true }).click(), () => settings.getByRole('button', { name: 'How it works' }).focus(), () => settings.getByText('Save codes and backups').click()]) {
+    for (const key of ['Shift+Tab', 'Tab']) {
+      await press();
+      await page.keyboard.press(key);
+      expect(await inside(), key).toBe(true);
+    }
+  }
+  const back = page.locator('.modal-back');
+  await back.evaluate(() => (document.activeElement as HTMLElement).blur());
+  for (let i = 0; i < 25; i++) {
+    await page.keyboard.press('Tab');
+    expect(await inside()).toBe(true);
+  }
+  // M does without the sound, even from one of the sliders.
+  await settings.getByLabel('Music: how loud').focus();
   await page.keyboard.press('m');
   await expect(settings.getByLabel('Not a sound')).toBeChecked();
   await expect(settings.getByLabel('Music')).toHaveCount(0);

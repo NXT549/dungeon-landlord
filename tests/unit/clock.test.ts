@@ -250,3 +250,39 @@ test('forgets that an island was lost, if somebody goes back to before it was', 
   expect(game.sim!.s.over).toBeNull();
   expect(readRecords(kept.get(KEYS.records)!).islands).toEqual([]);
 });
+
+test('goes on saving if somebody puts the clock on the wall back', () => {
+  game.setSpeed(1);
+  wait(1000);
+  vi.setSystemTime(Date.now() - 60 * 60_000);
+  const before = kept.get(KEYS.save);
+  wait(25_000);
+  expect(kept.get(KEYS.save)).not.toBe(before);
+});
+
+test('puts aside a save that won’t open, however the next game’s begun', () => {
+  // Both copies, so there's nothing to carry on with.
+  kept.clear();
+  kept.set(KEYS.save, 'hello');
+  kept.set(KEYS.backup, 'goodbye');
+  game.newGame({ seed: 5, lease: 'fair', name: 'Testwick' });
+  expect(kept.get(KEYS.damaged)).toBe('hello');
+  // One that opens is only an older game, and there's a place for that already.
+  const last = kept.get(KEYS.save);
+  game.newGame({ seed: 6, lease: 'fair', name: 'Testham' });
+  expect(kept.get(KEYS.damaged)).toBe('hello');
+  expect(kept.get(KEYS.backup)).toBe(last);
+});
+
+test('knows when the browser won’t keep anything, and when it will again', () => {
+  expect(game.saveFailed).toBe(false);
+  const { setItem } = localStorage;
+  localStorage.setItem = () => {
+    throw new Error('Full.');
+  };
+  expect(game.save()).toBe(false);
+  expect(game.saveFailed).toBe(true);
+  localStorage.setItem = setItem;
+  expect(game.save()).toBe(true);
+  expect(game.saveFailed).toBe(false);
+});

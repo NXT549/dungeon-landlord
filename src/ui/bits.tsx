@@ -149,11 +149,11 @@ export const Fold = ({ open: on, flip, picture, name, under, end, class: kind = 
   </li>
 );
 
-/** Something for whoever wants it, folded away. None of it's drawn until it's opened. */
-export function Away({ name, children }: { name: ComponentChildren; children: () => ComponentChildren }) {
-  const [open, setOpen] = useState(false);
+/** Something for whoever wants it, folded away. None of it's drawn until it's opened. `out` is for when it's wanted straight off. */
+export function Away({ name, out = false, children }: { name: ComponentChildren; out?: boolean; children: () => ComponentChildren }) {
+  const [open, setOpen] = useState(out);
   return (
-    <details class="away" onToggle={(e) => setOpen(e.currentTarget.open)}>
+    <details class="away" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{name}</summary>
       {open && children()}
     </details>
@@ -213,12 +213,14 @@ interface PressProps {
   main?: boolean;
   /** For something that stays down. */
   on?: boolean;
+  /** A double click is only the once. For something dear that's still there to be pressed when it's been done. */
+  once?: boolean;
   children: ComponentChildren;
 }
 
 /** What it does, and what it comes to. */
-export const Press = ({ can, go, sum, main = false, on, children }: PressProps) => (
-  <button type="button" class={`btn press ${!can ? 'btn-cannot' : main ? 'btn-main' : 'btn-plain'}`} aria-pressed={on} onClick={go}>
+export const Press = ({ can, go, sum, main = false, on, once, children }: PressProps) => (
+  <button type="button" class={`btn press ${!can ? 'btn-cannot' : main ? 'btn-main' : 'btn-plain'}`} aria-pressed={on} data-once={once || undefined} onClick={go}>
     <span>{children}</span>
     {sum}
   </button>

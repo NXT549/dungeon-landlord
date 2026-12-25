@@ -548,8 +548,10 @@ function SettingsDialog() {
           <input type="text" class="text" maxLength={24} value={sim.s.name} onChange={(e) => act({ t: 'rename', name: e.currentTarget.value })} />
         </label>
       )}
-      {game.saveFailed && <p class="error">The browser refused the last save. Copy a save code, to be safe.</p>}
-      <Away name="Save codes and backups">{() => <SaveTools />}</Away>
+      {game.saveFailed && <p class="error">The browser won’t keep the game: its storage is full, or turned off. Copy a save code before you close this window, or that’s the last of it.</p>}
+      <Away name="Save codes and backups" out={game.saveFailed}>
+        {() => <SaveTools />}
+      </Away>
       {(copy.kept || copy.offer) && <Away name="Without the internet">{() => <Copy />}</Away>}
     </Modal>
   );

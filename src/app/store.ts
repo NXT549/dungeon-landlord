@@ -1,6 +1,7 @@
 /**
  * What the player is looking at and in the middle of: page, picked building, building in hand, dialogs and notices.
- * None of it is saved, and none of it is game state.
+ * None of it is saved, and none of it is game state. Whatever's only there for a while goes by performance.now(): the clock on the wall
+ * can be put back an hour.
  */
 import type { BuildGroup, BuildingId, CallerId, ClauseId, GoodId, HeirloomId, LenderId, OfficerId, PatronId, TownId } from '../data';
 import type { BadgeName } from '../render/art/Badge';
@@ -116,7 +117,7 @@ export function setUi(patch: Partial<Ui>): void {
 export const goTo = (page: Page, also: Partial<Ui> = {}): void => setUi({ page, map: false, picked: null, placing: null, ...also });
 
 export function notice(kind: NoticeKind, picture: Notice['picture'], title: string, text = '', seconds = 5, page?: Page, also?: Partial<Ui>): void {
-  const now = Date.now();
+  const now = performance.now();
   const until = now + seconds * 1000;
   // The same thing twice in a row is noise.
   const last = ui.notices.at(-1);

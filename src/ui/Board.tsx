@@ -306,6 +306,8 @@ export function Board() {
     el.addEventListener('wheel', onWheel, { passive: false });
     for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) el.addEventListener(t, onTouch, { passive: false });
     return () => {
+      // The board may be put away before it's finished settling.
+      clearTimeout(stretch.current?.timer);
       el.removeEventListener('wheel', onWheel);
       for (const t of ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const) el.removeEventListener(t, onTouch);
     };

@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { B, BUILDING_LIST, TERRAINS } from '../../src/data';
-import { canPlace, dispatch, remains, wake } from '../../src/sim';
+import { call, canPlace, dispatch, remains, wake } from '../../src/sim';
 import { play } from '../../tools/sim/bot';
 import { built, game, stock } from '../unit/helpers';
 import { run } from '../unit/run';
-import { begin, colony, PAGES, partOf, resume, skip, state, turnTo, village, watchConsole } from './helpers';
+import { begin, colony, drawn, PAGES, partOf, resume, skip, state, turnTo, village, watchConsole } from './helpers';
 
 // Everything that can be done to something from its own file, everything about saves in Settings, and where every number came from.
 
@@ -287,4 +287,126 @@ test('can say where every number came from', async ({ page }) => {
   expect(bad).toEqual([]);
   expect(files.length).toBeGreaterThan(20);
   expect(errors, 'console errors').toEqual([]);
+});
+
+test('says so if the browser won’t keep the game, and hands over a save code instead', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = watchConsole(page);
+  await begin(page);
+  await expect(page.getByText('The browser isn’t saving this game')).toHaveCount(0);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException('Full.', 'QuotaExceededError');
+    };
+    window.freehold.game.save();
+  });
+  await page.getByRole('button', { name: 'The browser isn’t saving this game' }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await expect(settings).toContainText('or that’s the last of it');
+  await settings.getByRole('button', { name: 'Copy save code' }).click();
+  await expect(settings.getByLabel('Your save code')).toHaveValue(/^FH1:/);
+  expect(errors).toEqual([]);
+});
+
+test('leaves the map alone once it’s been put away', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = watchConsole(page);
+  await begin(page);
+  // The map waits for the wheel to stop before it prints itself again, and by then there may not be one.
+  await page.mouse.move(400, 400);
+  await page.mouse.wheel(0, -200);
+  await page.evaluate(() => window.freehold.game.quit());
+  await expect(page.getByRole('button', { name: /Continue/ })).toBeVisible();
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 400)));
+  expect(errors).toEqual([]);
+});
+
+test('leaves nothing behind when a game’s put away', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await resume(page, village());
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Performance.enable');
+  await cdp.send('HeapProfiler.enable');
+  /** How many nodes the browser's keeping, on the page or off it, once it's thrown out whatever it can. */
+  const nodes = async (): Promise<number> => {
+    await drawn(page);
+    for (let i = 0; i < 3; i++) await cdp.send('HeapProfiler.collectGarbage');
+    return (await cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'Nodes')!.value;
+  };
+  const round = async (): Promise<void> => {
+    for (const name of Object.keys(PAGES)) await turnTo(page, name);
+    await turnTo(page, 'Map');
+    await page.evaluate(() => window.freehold.game.quit());
+    await page.getByRole('button', { name: /Continue/ }).click();
+    await expect(page.getByTestId('coin')).toBeVisible();
+  };
+  // Once round to fill the drawers, and then it's the same every time.
+  await round();
+  const first = await nodes();
+  for (let i = 0; i < 4; i++) await round();
+  expect(await nodes()).toBeLessThan(first + 200);
+});
+
+test('takes two quick presses for two of the same, and never for one of something else', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const errors = watchConsole(page);
+  const sim = village();
+  sim.s.visit = { town: 'merrowport', until: sim.s.tick + 90, wares: { tools: 3, ore: 6 }, room: 60 };
+  for (const id of ['miller', 'bear'] as const) call(sim, id);
+  await resume(page, sim);
+
+  // There are three tools, and then there's ore where they were.
+  await turnTo(page, 'Trade');
+  await partOf(page, 'Visitors');
+  const tools = page.locator('.bargains').first().getByRole('listitem').filter({ hasText: '3 tools' });
+  await tools.getByRole('button', { name: /^Buy 3/ }).dblclick();
+  await expect(tools).toHaveCount(0);
+  expect((await state(page)).visit!.wares).toMatchObject({ ore: 6 });
+  // Nor is the keyboard left on it, for Space to finish the job.
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
+
+  // Buying the same thing again is another matter.
+  await partOf(page, 'Market');
+  const had = (await state(page)).stock.cloth;
+  await page.locator('.side-body .fold > .row').filter({ hasText: 'Cloth' }).click();
+  await page.getByRole('group', { name: 'How many at a time' }).getByRole('button', { name: '1', exact: true }).click();
+  await page.getByRole('button', { name: /^Sell 1/ }).click({ clickCount: 3 });
+  expect((await state(page)).stock.cloth).toBeCloseTo(had - 3, 6);
+
+  // One present at a time: they go up.
+  await turnTo(page, 'Crown');
+  await page.getByRole('button', { name: /^Send a gift/ }).dblclick();
+  expect((await state(page)).gifts).toBe(1);
+
+  // Whatever a press opens is still open after the second one, and so is what somebody said to it.
+  await page.getByRole('list', { name: 'Things that need seeing to' }).getByRole('button').first().dblclick();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toBeVisible();
+  const asked = await dialog.getAttribute('aria-label');
+  await dialog.locator('.choice').last().dblclick();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('.choice')).toHaveCount(0);
+  expect((await state(page)).callers, `after ${asked}`).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('knows a double tap when it feels one', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL: baseURL!, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  const errors = watchConsole(page);
+  await resume(page, village());
+  await turnTo(page, 'Crown');
+  // It opens the dialog, and the second one's for nobody. It'd be the way out of it, if it fell on the table.
+  await page.evaluate(() => {
+    const gift = [...document.querySelectorAll('button')].find((b) => b.textContent!.startsWith('Send a gift'))!;
+    gift.addEventListener('click', () => window.freehold.setUi({ modal: 'help' }), { once: true });
+  });
+  const { x, y, width, height } = (await page.getByRole('button', { name: /^Send a gift/ }).boundingBox())!;
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  await page.touchscreen.tap(x + width / 2, y + height / 2);
+  await expect(page.getByRole('dialog', { name: 'How it works' })).toBeVisible();
+  expect((await state(page)).gifts).toBe(1);
+  expect(errors).toEqual([]);
+  await context.close();
 });

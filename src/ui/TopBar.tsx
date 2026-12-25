@@ -90,7 +90,7 @@ const AWAY_MS = 380;
 
 /** Whatever's just come in or gone out all at once, and what for. It goes wherever there's room in the bar, so there's nothing for it to cover. */
 const Rung = () => {
-  const now = Date.now();
+  const now = performance.now();
   return (
     <span class="rung" aria-hidden="true">
       {ui.rung

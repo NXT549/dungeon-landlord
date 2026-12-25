@@ -16,7 +16,7 @@ const PARTY = 2;
 
 /** Three cheers: paper now, and a party on the island for a day or two. */
 export function cheer(): void {
-  setUi({ cheer: Date.now() + FALL_MS, party: (game.sim?.s.tick ?? 0) + PARTY * B.HOURS });
+  setUi({ cheer: performance.now() + FALL_MS, party: (game.sim?.s.tick ?? 0) + PARTY * B.HOURS });
 }
 
 /** Where the party is, while there is one. */
@@ -44,4 +44,4 @@ const Paper = still<{ until: number }>(() => (
   </div>
 ));
 
-export const Cheer = () => (ui.cheer > Date.now() && !reducedMotion(game.settings) ? <Paper key={ui.cheer} until={ui.cheer} /> : null);
+export const Cheer = () => (ui.cheer > performance.now() && !reducedMotion(game.settings) ? <Paper key={ui.cheer} until={ui.cheer} /> : null);

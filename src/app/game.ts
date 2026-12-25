@@ -116,7 +116,9 @@ class Game {
   }
 
   newGame(terms: NewGame): void {
-    this.backUp(read(KEYS.save));
+    const old = read(KEYS.save);
+    if (old && this.saved().faults.length > 0) write(KEYS.damaged, old);
+    this.backUp(old);
     this.start(create(terms));
     this.save();
   }
@@ -131,8 +133,8 @@ class Game {
     this.copy = pack(sim.s, Date.now());
     // Any other window that has a game open will hear of this, and stop.
     write(KEYS.open, this.me);
-    this.lastSave = Date.now();
-    this.lastBackup = Date.now();
+    this.lastSave = performance.now();
+    this.lastBackup = performance.now();
     if (!this.running) {
       this.running = true;
       this.last = performance.now();
@@ -222,7 +224,7 @@ class Game {
     }
     this.flush();
     if (++this.beats % LOOK === 0) this.notify();
-    if (sim && Date.now() - this.lastSave > AUTOSAVE_MS) this.save();
+    if (sim && t - this.lastSave > AUTOSAVE_MS) this.save();
   };
 
   /** Runs some of the rules. Null if one of them threw. */
@@ -333,9 +335,9 @@ class Game {
       this.retreat(new Error(`The ${fault} didn’t add up.`));
       return false;
     }
-    const now = Date.now();
+    const now = performance.now();
     if (now - this.lastBackup > BACKUP_MS) this.backUp(read(KEYS.save));
-    this.copy = pack(sim.s, now);
+    this.copy = pack(sim.s, Date.now());
     const ok = write(KEYS.save, this.copy);
     this.lastSave = now;
     this.saveFailed = !ok;
@@ -344,7 +346,7 @@ class Game {
 
   private backUp(text: string | null): void {
     if (text) write(KEYS.backup, text);
-    this.lastBackup = Date.now();
+    this.lastBackup = performance.now();
   }
 
   hasBackup(): boolean {

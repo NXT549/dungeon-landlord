@@ -71,6 +71,8 @@ const OUT = 0.15;
 const Hand = still<{ hour: number; pace: number }>(({ hour, pace }) => {
   const hand = useRef<SVGSVGElement>(null);
   const round = useRef<Animation | null>(null);
+  // It would go round for ever, with the whole of a screen that isn't there any more in tow.
+  useLayoutEffect(() => () => round.current?.cancel(), []);
   useLayoutEffect(() => {
     const a = (round.current ??= hand.current!.animate({ transform: ['rotate(0)', 'rotate(1turn)'] }, { duration: ROUND_MS, iterations: Infinity }));
     const to = hour * 1000;

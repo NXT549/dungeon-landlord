@@ -580,6 +580,11 @@
   font-weight: 700;
 }
 
+/* There have to be six across a phone, however big somebody likes their letters. */
+.bottom-tabs button {
+  font-size: min(0.86rem, 3.9vw);
+}
+
 /* Yes, this one. */
 :is(.tabs, .bottom-tabs) .on .badge {
   animation: nod 0.3s cubic-bezier(0.3, 0.6, 0.4, 1);
@@ -785,10 +790,6 @@
 
   .topbar .stat b {
     font-size: 0.98rem;
-  }
-
-  .bottom-tabs button {
-    font-size: 0.78rem;
   }
 }
 

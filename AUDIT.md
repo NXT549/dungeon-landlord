@@ -69,6 +69,9 @@ Each was made to happen before it was written down.
 - [x] **P0-7. Settings are read back without being looked at.** A volume of `"loud"` goes straight to the browser's
       mixer, which throws, and goes on throwing.
       **Fixed:** each setting is checked, and one that makes no sense goes back to how it came.
+- [x] **P0-8. The map settles itself after it's gone.** Turn the wheel and go back to the title within a fifth of a second, and there's an
+      error in the console. A program pressing anything it could reach found it, after 25,000 presses.
+      **Fixed:** it stops waiting when it's put away.
 
 ## P1: design, fun and balance
 
@@ -146,6 +149,14 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 - [x] **P2-13. Pulling a building down promised stone and timber that the stores had no room for,** and never mentioned that a storehouse
       takes its room with it, and whatever's in there. Found writing tests for Phase 5.
       **Fixed:** the question works out what there'd really be (`remains` in `build.ts`), and a test pulls down one of each to see.
+- [x] **P2-14. Two quick presses could do two different things.** Buy the last of the visitors' tools with a double click and you'd bought
+      their cloth as well, because it had moved up. Answering somebody the same way skipped what they said to it. Found double-clicking
+      every button there is, on a fresh copy of the same colony each time.
+      **Fixed:** the second half of a double press is only ever for what the first half was on.
+- [x] **P2-15. Tab could get out of a dialog** if the last thing pressed in it was with a mouse, and go round the buttons behind it.
+      **Fixed:** the dialog keeps the keyboard itself, so the arrows scroll it too.
+- [x] **P2-16. If the browser wouldn't save, it was only mentioned in Settings.**
+      **Fixed:** it's the first thing on the map until it's put right, and pressing it opens the save codes.
 
 ## P3: code and speed
 
@@ -175,6 +186,13 @@ The game is well made and good to look at. What it lacks is reasons. These come 
       two fingers, or pointed at most of the figures. Found in Phase 5.
       **Fixed:** they do now, and one points at every figure on every page and file of a busy town, to see that it says something. The unit
       tests reach 98.8% of the statements in `src/sim`; the rest is mostly there in case an island comes out with no mountain.
+- [x] **P3-8. Every game that was quit left its whole screen behind in memory,** about 2 MB of it, because the clock's hand never stops and
+      the browser keeps anything that's moving. It was new in Phase 5. Kept pictures held on to the pages they'd been on as well.
+      **Fixed:** the hand's stopped, the pictures are taken out of their frames, and a test plays five games and counts what's left.
+- [x] **P3-9. Small print.** Putting the computer's clock back an hour stopped the autosave for an hour. A damaged save was kept if you
+      went on from the backup, but not if you began again. One sort went by the alphabet of whoever was playing, so in Estonia an island
+      might not have gone quite the same way. Found in Phase 6.
+      **Fixed:** all three.
 
 ## Not a problem
 

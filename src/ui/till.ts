@@ -74,7 +74,7 @@ export function look(): void {
   const was = seen?.sim === sim ? seen : null;
   // If a season's ended since, some of it's in there.
   const shut = was && was.last !== last ? past.filter((p) => p.n > was.last) : [];
-  const now = Date.now();
+  const now = performance.now();
   const rung = ui.rung.filter((r) => r.until > now);
   for (const h of was ? HEADING_IDS : []) {
     if (!byHand && !ONCE.has(h)) continue;

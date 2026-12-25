@@ -65,6 +65,7 @@ test.describe('without the internet', () => {
   test.skip(!!process.env.PW_URL, 'The Windows program is all on the player’s computer already.');
 
   test('the game opens and carries on, and a new edition takes over from the old one', async ({ browser }) => {
+    test.setTimeout(60_000);
     const it = await shop();
     const context = await browser.newContext({ baseURL: it.url });
     try {
@@ -96,8 +97,8 @@ test.describe('without the internet', () => {
       await page.getByRole('button', { name: /Continue.*Farwater/ }).click();
       expect(await colony(page)).toBe(after);
 
-      // By now the copy's the new one too, and the old one's been thrown away.
-      await expect.poll(async () => (await copyOf(page)) !== first).toBe(true);
+      // Before long the copy's the new one too, and the old one's been thrown away. The browser sees to that when it has a moment.
+      await expect.poll(async () => (await copyOf(page)) !== first, { timeout: 25_000 }).toBe(true);
       await it.shut();
       await page.reload();
       expect(await editionOf(page)).toBe('second');

@@ -124,6 +124,13 @@ left alone but don't carry over.
   hasn't been built on Windows yet. (2026-12-23)
 
 ### Fixed
+- Two quick presses are for the same thing twice, or not at all. The second used to land on whatever had moved up into its place, so that
+  buying the last of the visitors' tools could buy their cloth as well. (2026-12-25)
+- If the browser won't keep the game, the map says so, and has a save code ready. Only Settings used to mention it. (2026-12-25)
+- Tab stays inside a dialog, wherever the last press was, and the arrows scroll it. (2026-12-25)
+- Going back to the title and in again no longer uses up a little more memory each time. (2026-12-25)
+- An error if you left the map while it was still zooming. (2026-12-25)
+- The last tab's name stays on the screen if a phone's set to large letters. (2026-12-25)
 - Pulling a building down says what you'd really get back, and what there'd be nowhere to keep without it. Stone and timber used to vanish
   if the stores were full, and so did whatever was in a storehouse that came down. (2026-12-25)
 - A building that's being mended or improved no longer has a button for it that can't be pressed. (2026-12-25)

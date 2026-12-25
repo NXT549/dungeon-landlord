@@ -79,7 +79,8 @@ function survey(s: GameState): Plan {
     room,
     walk: flood(stores, (hex) => s.land[hex]!.t !== 'water'),
     parcels: s.land.filter((tile) => tile.own).length,
-    grants: grants.sort((a, b) => a.what.localeCompare(b.what)),
+    // By letter, and not by what comes after what in whoever's language it is: every island goes the same way everywhere.
+    grants: grants.sort((a, b) => (a.what < b.what ? -1 : a.what > b.what ? 1 : 0)),
   };
 }
 

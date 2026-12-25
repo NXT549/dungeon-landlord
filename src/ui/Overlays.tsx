@@ -60,6 +60,8 @@ function words(sim: Sim): Word[] {
   const { s } = sim;
   const all = game.alerts(sim);
   const list = all.map((a): Word => ({ id: a.id, how: a.how, picture: picture(sim, a), text: a.text, go: () => follow(sim, a) }));
+  // Not the island's trouble, but whoever's playing would want to know before anything.
+  if (game.saveFailed) list.unshift({ id: 'unsaved', how: 3, picture: <Badge name="trouble" size={26} />, text: 'The browser isn’t saving this game', go: () => setUi({ modal: 'settings' }) });
   const next: Word[] = [];
   // It isn't obvious that nothing will happen until somebody says so.
   if (s.tick < 7 && game.speed === 0 && s.buildings.some((b) => b.todo > 0)) {
@@ -68,7 +70,7 @@ function words(sim: Sim): Word[] {
   const g = GOALS[s.goal];
   if (g) next.push({ id: 'goal', how: 0, picture: <Bust art={STEWARD} size={30} />, text: g.title, go: () => goTo(g.page, { told: '' }) });
   if (s.resolve) next.push({ id: 'resolve', how: 0, picture: <Bust art={STEWARD} size={30} />, text: `${titleOf(s.resolve)}. ${soFar(sim, s.resolve)}`, go: () => goTo('people', { people: 'hall' }) });
-  const at = all.filter(waits).length;
+  const at = all.filter(waits).length + (list.length - all.length);
   return [...list.slice(0, at), ...next, ...list.slice(at)];
 }
 
@@ -112,7 +114,7 @@ export function Message({ sim }: { sim: Sim }) {
 }
 
 export function Notices() {
-  const now = Date.now();
+  const now = performance.now();
   const list = ui.notices.filter((n) => n.until > now);
   return (
     <div class={`notices ${ui.placing ? 'up' : ''}`} aria-live="polite">

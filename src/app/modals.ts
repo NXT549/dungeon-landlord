@@ -13,6 +13,7 @@ export function pushModal(entry: { close?: () => void }): () => void {
 }
 
 export const anyModal = (): boolean => stack.length > 0;
+export const isTop = (entry: { close?: () => void }): boolean => stack.at(-1) === entry;
 
 /** Closes the top dialog if it can be closed. Returns true if a dialog was open, closable or not. */
 export function closeTopModal(): boolean {

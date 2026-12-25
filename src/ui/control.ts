@@ -68,7 +68,8 @@ function onKey(e: KeyboardEvent): void {
     return;
   }
   const target = e.target as HTMLElement | null;
-  if (target?.closest('input, textarea, select') || target?.isContentEditable) return;
+  // Letters are for typing, if that's what somebody's doing.
+  if (target?.closest('textarea, select, input:not([type="checkbox"], [type="range"])') || target?.isContentEditable) return;
   if (e.key.toLowerCase() === 'm' && !e.repeat) return hush();
   if (!game.sim || anyModal()) return;
   if (e.key === ' ') {
@@ -86,10 +87,39 @@ function onKey(e: KeyboardEvent): void {
   else if (k === '?') setUi({ modal: 'help' });
 }
 
-/** A button pressed with a mouse lets go of the keyboard again, so that Space goes back to meaning pause. */
+/** A button pressed with a mouse lets go of the keyboard again, so that Space goes back to meaning pause, or the arrows to scrolling the dialog. */
 function onClick(e: MouseEvent): void {
   const at = document.activeElement;
-  if (e.detail > 0 && at instanceof HTMLElement && at.closest('button, a')) at.blur();
+  if (e.detail === 0 || !(at instanceof HTMLElement) || !at.closest('button, a')) return;
+  const dialog = at.closest('.modal')?.querySelector<HTMLElement>('.modal-body');
+  if (dialog) dialog.focus({ preventScroll: true });
+  else at.blur();
+}
+
+/** How soon after one press another has to come, and how near it, to be the rest of a double one. Nobody's read anything new that fast. */
+const TWICE_MS = 350;
+const TWICE_PX = 16;
+let first: { on: WeakRef<Element> | null; at: number; x: number; y: number } | null = null;
+/** A browser counts clicks. It doesn't count taps. */
+let finger = false;
+
+/**
+ * The rest of a double click is for whatever the first of it was on. If that's gone, and something else is in its place, it's for nobody:
+ * or two clicks on the last of the tools would buy the cloth as well, and two on whoever's at the door would shut it in their face.
+ */
+function onTwice(e: MouseEvent): void {
+  if (e.detail === 0 || !(e.target instanceof Element)) return;
+  const [el, at, x, y] = [e.target.closest('button, a, summary, .modal-back, .map'), performance.now(), e.clientX, e.clientY];
+  const again = first && (finger || e.detail > 1) && at - first.at < TWICE_MS && Math.hypot(x - first.x, y - first.y) < TWICE_PX;
+  if (!again) {
+    first = { on: el && new WeakRef(el), at, x, y };
+    return;
+  }
+  first!.at = at;
+  if (el === (first!.on?.deref() ?? null) && !el?.hasAttribute('data-once')) return;
+  e.stopPropagation();
+  e.preventDefault();
+  onClick(e);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -286,7 +316,7 @@ function tell(e: SimEvent): void {
 
 /** How often the band looks up to see how it's going. */
 const LISTEN_MS = 2000;
-let heard = 0;
+let heard = -LISTEN_MS;
 
 /** Keeps the sound in step with the settings, the music with the news, and the sea with the weather. */
 function tune(): void {
@@ -295,8 +325,8 @@ function tune(): void {
   configureSound(!mute && sound, volume);
   configureMusic(!mute && music, musicVolume);
   configurePlace(!mute && place, placeVolume);
-  if (Date.now() - heard < LISTEN_MS) return;
-  heard = Date.now();
+  if (performance.now() - heard < LISTEN_MS) return;
+  heard = performance.now();
   setMood(game.sim && game.alerts(game.sim)[0]?.how === 3 ? 'lean' : 'home');
   setAir(hear(game.sim, game.moving));
 }
@@ -315,8 +345,16 @@ export function wireControls(): void {
   if (wired) return;
   wired = true;
   addEventListener('keydown', onKey);
+  addEventListener('click', onTwice, { capture: true });
   addEventListener('click', onClick);
-  addEventListener('pointerdown', () => unlockAudio(), { capture: true });
+  addEventListener(
+    'pointerdown',
+    (e) => {
+      finger = e.pointerType !== 'mouse';
+      unlockAudio();
+    },
+    { capture: true },
+  );
   watchFinger();
   game.onEvents((events) => events.forEach(tell));
   tune();
