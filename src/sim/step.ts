@@ -13,6 +13,7 @@ import { collect, interest } from './loans';
 import { marketDay, standingOrders } from './market';
 import { arrive, evening } from './people';
 import { judge } from './resolve';
+import { valuation } from './record';
 import { onTheRoad, resend, visitors } from './trade';
 import type { Sim } from './types';
 import { changePlaces, shareOut, shifts, workHour } from './work';
@@ -70,7 +71,7 @@ function midnight(sim: Sim): void {
   if (turned) payDues(sim);
   closeDay(sim);
   if (turned) {
-    closeSeason(sim, season - 1);
+    closeSeason(sim, season - 1, valuation(sim));
     draw(sim);
     forget(sim);
     if (seats(sim) > 0) advertise(sim);

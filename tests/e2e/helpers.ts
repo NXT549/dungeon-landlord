@@ -91,10 +91,12 @@ export const PAGES = {
   Accounts: ['Books', 'Charts', 'Loans'],
 } as const;
 
-/** The middle of somewhere that would do and that a finger could get at: on the screen, with nothing lying over it. */
+/** The middle of somewhere else that would do and that a finger could get at: on the screen, with nothing lying over it. */
 export const handy = (page: Page): Promise<[x: number, y: number]> =>
   page.evaluate(() => {
-    for (const el of document.querySelectorAll('.marks [data-at]')) {
+    const picked = document.querySelector<SVGElement>('.marks [data-ghost]')?.dataset['ghost'];
+    for (const el of document.querySelectorAll<SVGElement>('.marks [data-at]')) {
+      if (el.dataset['at'] === picked) continue;
       const r = el.getBoundingClientRect();
       const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
       if (document.elementFromPoint(x, y)?.closest('.map-stage')) return [x, y];

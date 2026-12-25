@@ -110,6 +110,11 @@ The game is well made and good to look at. What it lacks is reasons. These come 
 - [x] **P1-10. Fire only ever takes a workplace.** DESIGN.md says any building but the Hall. Homes, stores and the market have never burnt.
       **Fixed:** anything with timber in it burns: homes, stores, the market. A well within two hexes puts it out, which gives wells a
       second reason to be somewhere.
+- [x] **P1-11. The advice nagged without helping.** Found playing it impatiently for Phase 6. Somebody who did as the list said was
+      warned about food on 24 to 37 days of every 48 from the third year, and by the sixth about people with nothing to do on nearly all of
+      them. Ten or twelve a year were leaving, and nothing said what would have kept them.
+      **Fixed:** each message says what would (`src/sim/advice.ts`) and goes there. The same player's now warned about food for a week a year
+      at most, about idle hands for three days, and loses two people.
 
 ## P2: looks, controls and feel
 
@@ -157,6 +162,10 @@ The game is well made and good to look at. What it lacks is reasons. These come 
       **Fixed:** the dialog keeps the keyboard itself, so the arrows scroll it too.
 - [x] **P2-16. If the browser wouldn't save, it was only mentioned in Settings.**
       **Fixed:** it's the first thing on the map until it's put right, and pressing it opens the save codes.
+- [x] **P2-17. Five presses to put up one cottage,** twenty-eight rows of workplaces, eight of them farms, and an improvement at a time from
+      each one's own file. Also from Phase 6: a goal about a charter opened the contracts, and said "1 of 2".
+      **Fixed:** the best place is picked out and one press builds there, jobs are sorted by trade, and a goal opens the part of the page it's
+      about and says what's missing.
 
 ## P3: code and speed
 

@@ -1,7 +1,7 @@
 /** Figures and phrases for the interface. The rules bring their own words; these are for everything round them. */
-import { BUILDINGS, CHARTERS, EVENTS, GOODS, RESOLVES, SEASONS, TERRAINS, TOWNS, type BuildingId, type Bundle, type TownId } from '../data';
+import { B, BUILDINGS, CHARTERS, EVENTS, GOODS, RESOLVES, SEASONS, TERRAINS, TOWNS, type BuildingId, type Bundle, type Condition, type TownId } from '../data';
 import {
-  an, comfort, crewOf, dateOf, daysLeft, deedPrice, doingOf, entries, forecast, inWords, listed, living, lower, num, plural, seasonOf, sentence, siting, snag, stageOf, steps, strides, wanted, yearOf,
+  an, comfort, crewOf, dateOf, daysLeft, deedPrice, doingOf, entries, forecast, hours, inWords, listed, living, lower, num, plural, progress, seasonOf, sentence, siting, snag, stageOf, steps, strides, wanted, wanting, yearOf,
   type Building, type Happening, type Line, type Resolve, type Sim, type Snag,
 } from '../sim';
 import { goingOnAt } from '../render/board/Land';
@@ -32,6 +32,8 @@ export function bundle(b: Bundle, of: (n: number) => string = num): string {
 }
 
 export const dateText = (tick: number): string => `${SEASONS[seasonOf(tick)]} ${dateOf(tick)}, year ${yearOf(tick)}`;
+/** "the autumn of year 6", for the season that began so many after the first. */
+export const seasonText = (n: number): string => `the ${lower(SEASONS[seasonOf(hours(n * B.DAYS))])} of year ${yearOf(hours(n * B.DAYS))}`;
 export const clockText = (tick: number): string => `${String(tick % 24).padStart(2, '0')}:00`;
 
 /** How a resolution is coming on. */
@@ -39,6 +41,18 @@ export function soFar(sim: Sim, r: Resolve): string {
   if (RESOLVES[r.id].look === 'deaths') return 'So far, so good';
   const [has, needs] = strides(sim, r);
   return `${num(Math.floor(Math.min(has, needs)))} so far`;
+}
+
+/** The same for whatever your steward's suggesting. For a charter it's whatever's furthest behind. */
+export function headway(sim: Sim, c: Condition): string {
+  if ('rank' in c) {
+    const short = wanting(sim, c.rank);
+    if (!short) return '';
+    return short.id === 'great' ? `You need ${short.has > 0 ? 'to finish your great work' : 'a great work'}` : `You need ${num(Math.ceil(short.needs - short.has))} more ${short.id}`;
+  }
+  if ('built' in c && sim.s.buildings.filter((b) => b.what === c.built).length >= (c.n ?? 1)) return 'It’s on its way';
+  const [has, needs] = progress(sim, c);
+  return needs > 1 && has >= 1 ? `${num(Math.floor(Math.min(has, needs)))} so far` : '';
 }
 
 /** What people say about their wages when a charter comes, if they've anything to say. */
@@ -54,12 +68,19 @@ export const a = (what: BuildingId): string => an(lower(BUILDINGS[what].name));
 // Workplaces
 // ---------------------------------------------------------------------------------------------
 
+/** What it would do for somewhere to be improved. */
+export function better(what: BuildingId): string {
+  const { recipes, store } = BUILDINGS[what];
+  if (recipes) return `${Math.round(B.IMPROVE * 100)}% more an hour, and room for one more hand. It stays open meanwhile.`;
+  return store ? `Room for ${B.IMPROVE_STORE} more of everything.` : `Room for ${B.CARAVAN_IMPROVE} more loads on the carts.`;
+}
+
 /** What's stopping somewhere, in a few words. */
 function snagText(k: Snag, b: Building): string {
   switch (k.k) {
     case 'site': return 'Being built';
     case 'hurt': return b.todo > 0 ? 'Being mended' : 'Shut by fire';
-    case 'nobody': return b.want === 0 ? 'Closed' : 'Nobody to work here';
+    case 'nobody': return b.want === 0 ? 'Closed' : 'Nobody works here';
     case 'sick': return 'Everyone’s ill';
     case 'without': return `Short of ${lower(GOODS[k.good].name)}`;
     case 'full': return `No room for ${lower(GOODS[k.good].name)}`;
@@ -121,16 +142,6 @@ export interface Prospect {
   /** The same in words. */
   text: string;
   lines: Line[];
-}
-
-/** What the figures on the board mean while something's being placed. */
-export function legend(what: BuildingId): string {
-  const def = BUILDINGS[what];
-  if (def.recipes) return 'The figures are what it would make in a day at this time of year, with every place filled.';
-  if (def.beds) return 'The figures are how comfortable it would be, out of 100.';
-  if (def.reach) return 'The figures are beds within reach of it.';
-  if (def.store) return 'The figures are hexes of carrying it would save.';
-  return 'It does the same job anywhere.';
 }
 
 export function prospect(sim: Sim, what: BuildingId, at: number): Prospect {

@@ -70,7 +70,7 @@ test('counts what came in on either side of a season’s end', () => {
   look();
   vi.advanceTimersByTime(3000);
   pay(sim, 'caravans', 40);
-  closeSeason(sim, 0);
+  closeSeason(sim, 0, 0);
   pay(sim, 'caravans', 5);
   look();
   expect(rung()).toEqual([['caravans', 45]]);

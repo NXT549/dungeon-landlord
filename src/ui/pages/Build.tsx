@@ -207,8 +207,8 @@ const Deed = ({ sim, d, open }: { sim: Sim; d: BuildingDef; open: boolean }) => 
   </Fold>
 );
 
-/** The page a goal is on, if it's about building something. */
-function groupFor(c: Condition): BuildGroup | undefined {
+/** The kind of building a goal's about, if it's about building something. */
+export function groupFor(c: Condition): BuildGroup | undefined {
   if ('great' in c) return 'great';
   if ('built' in c) return BUILDINGS[c.built].group;
   return 'made' in c ? BUILDABLE.find((d) => d.recipes?.some((r) => c.made in r.makes))?.group : undefined;

@@ -1,18 +1,19 @@
 /** Who lives here, where they work, how they're taking it, and what they're paid. */
 import { setUi, ui } from '../../app/store';
-import { B, BUILDINGS, CHARTERS, OFFICERS, ON_SHOW, RESOLVES, SEASONS, TRADES, type OfficerId } from '../../data';
+import { B, BUILDABLE, BUILDINGS, CHARTERS, GOODS, OFFICERS, ON_SHOW, RESOLVES, SEASONS, TRADES, type BuildingId, type OfficerId } from '../../data';
 import { OFFICER_ART, settlerArt } from '../../render/art/cast';
 import { Masterpiece } from '../../render/art/masterpieces';
 import { Vacancy } from '../../render/vacancy';
 import {
-  arrivals, atHome, bentOf, canHire, clears, feeOf, freeSeats, goingWage, grievance, idle, inDays, inWords, listed, lower, mastered, now, num, open, places, plural, seated, seats, sentence, shopPrice, spirits, strides,
-  titleOf, upper, vacancies, wanted, yearOf,
+  arrivals, atHome, bentOf, canHire, canImprove, clears, crewOf, entries, feeOf, freeSeats, goingWage, grievance, idle, inDays, inWords, listed, lower, mastered, nextHand, nextToImprove, now, num, open, output, places,
+  plural, priceToImprove, seated, seats, sentence, shopPrice, spirits, strides, titleOf, upper, vacancies, wanted, yearOf,
   type Building, type Line, type Policy, type Provisions, type Settler, type Sim,
 } from '../../sim';
 import { Away, Bust, Fold, Marks, Meter, Part, Press, Seg, Stepper, Term } from '../bits';
 import { act, pick } from '../control';
 import { Icon } from '../Icon';
-import { marks, soFar, status, tenth } from '../say';
+import { better, marks, soFar, status, tenth } from '../say';
+import { Pay } from '../Short';
 import { Sum, Tip } from '../Tip';
 import { complaints } from '../TopBar';
 import { Plot } from './Build';
@@ -21,26 +22,83 @@ import { Plot } from './Build';
 // Jobs
 // ---------------------------------------------------------------------------------------------
 
-/** One workplace: anything that's wrong with it, whether it's losing money, and how many people you'd like in it. The rest is in its file. */
-function Workplace({ sim, b }: { sim: Sim; b: Building }) {
+/**
+ * One workplace: anything that's wrong with it, whether it's losing money, and how many people you'd like in it. The rest is in its file.
+ * One of several goes by what it makes.
+ */
+function Workplace({ sim, b, among = false }: { sim: Sim; b: Building; among?: boolean }) {
   const d = BUILDINGS[b.what];
   const { text, ok, dull } = status(sim, b);
   const max = places(b);
   const loss = open(b) ? -Math.round(clears(sim, b) ?? 0) : 0;
+  const [made] = among ? entries(output(sim, b)) : [];
   return (
     <li class="work">
       <button type="button" class="row" onClick={() => pick({ k: 'building', id: b.id })}>
         <Plot what={b.what} on={sim.s.land[b.at]!.t} level={b.level} variant={b.id} hurt={b.hurt} />
         <span>
           <b>
-            {d.name}
+            {made ? `${tenth(made[1])} ${lower(GOODS[made[0]].name)} a day` : d.name}
             {b.first && <Icon name="flag" size={12} />}
           </b>
-          {!dull && <small class={ok ? '' : 'wont'}>{text}</small>}
+          {!dull ? <small class={ok ? '' : 'wont'}>{text}</small> : among && b.level > 1 && <small>Improved {b.level === 2 ? 'once' : 'twice'}</small>}
           {loss > 0 && <small class="wont">Loses {num(loss)} a day</small>}
         </span>
       </button>
       {max > 0 && <Stepper label={`Hands at the ${lower(d.name)}`} value={wanted(b)} min={0} max={max} set={(n) => act({ t: 'hands', id: b.id, want: n })} />}
+    </li>
+  );
+}
+
+/** What's the matter in a trade: whatever's wrong with most of it, or how short of hands it is. Nothing, if it's getting on with it. */
+function trouble(sim: Sim, list: readonly Building[]): { text: string; ok: boolean } | null {
+  const all = new Map<string, number>();
+  for (const b of list) {
+    const { text, ok } = status(sim, b);
+    if (!ok) all.set(text, (all.get(text) ?? 0) + 1);
+  }
+  const [worst] = [...all].sort((a, b) => b[1] - a[1]);
+  if (worst) return { text: worst[1] === list.length ? worst[0] : `${num(worst[1])} of ${num(list.length)}: ${lower(worst[0])}`, ok: false };
+  const [crew, want] = [list.reduce((n, b) => n + crewOf(sim, b.id).length, 0), list.reduce((n, b) => n + wanted(b), 0)];
+  return crew < want ? { text: `Working, ${num(crew)} of ${plural(want, 'hand')}`, ok: true } : null;
+}
+
+/** Everywhere in the same trade, on one line. Say how many people you'd like in it, and they go where they'd do most good. */
+function Trade({ sim, what, list }: { sim: Sim; what: BuildingId; list: Building[] }) {
+  const { name } = BUILDINGS[what];
+  const on = ui.works === what;
+  const woe = trouble(sim, list);
+  const loss = -Math.round(list.reduce((n, b) => n + (open(b) ? (clears(sim, b) ?? 0) : 0), 0));
+  const [value, max] = [list.reduce((n, b) => n + wanted(b), 0), list.reduce((n, b) => n + places(b), 0)];
+  const next = nextToImprove(sim, list);
+  const set = (n: number): void => {
+    const b = nextHand(sim, list, n > value);
+    if (b) act({ t: 'hands', id: b.id, want: wanted(b) + (n > value ? 1 : -1) });
+  };
+  return (
+    <li class={`work ${on ? 'on' : ''}`}>
+      <button type="button" class="row" aria-expanded={on} onClick={() => setUi({ works: on ? null : what })}>
+        <Plot what={what} on={sim.s.land[list[0]!.at]!.t} level={list[0]!.level} variant={list[0]!.id} />
+        <span>
+          <b>
+            {name} <small>× {num(list.length)}</small>
+            {list.some((b) => b.first) && <Icon name="flag" size={12} />}
+          </b>
+          {woe && <small class={woe.ok ? '' : 'wont'}>{woe.text}</small>}
+          {loss > 0 && <small class="wont">Loses {num(loss)} a day</small>}
+        </span>
+      </button>
+      {max > 0 && <Stepper label={`Hands in all, ${lower(name)}`} value={value} min={0} max={max} set={set} />}
+      {on && (
+        <div class="more">
+          <ul class="list works">
+            {list.map((b) => (
+              <Workplace key={b.id} sim={sim} b={b} among />
+            ))}
+          </ul>
+          {next && <Pay once label="Improve one of them" sim={sim} can={canImprove(sim, next)} price={priceToImprove(sim, next)} go={() => act({ t: 'improve', id: next.id })} note={better(what)} />}
+        </div>
+      )}
     </li>
   );
 }
@@ -58,14 +116,12 @@ function going(sim: Sim): string {
 }
 
 function Jobs({ sim }: { sim: Sim }) {
-  const works = sim.s.buildings.filter((b) => BUILDINGS[b.what].hands > 0).sort((a, b) => Number(b.first) - Number(a.first) || a.id - b.id);
+  const works = BUILDABLE.map((d) => sim.s.buildings.filter((b) => b.what === d.id && d.hands > 0)).filter((list) => list.length > 0);
   return (
     <>
       <p class="said">{going(sim)}</p>
       <ul class="list works">
-        {works.map((b) => (
-          <Workplace key={b.id} sim={sim} b={b} />
-        ))}
+        {works.map((list) => (list.length > 1 ? <Trade key={list[0]!.what} sim={sim} what={list[0]!.what} list={list} /> : <Workplace key={list[0]!.what} sim={sim} b={list[0]!} />))}
       </ul>
     </>
   );

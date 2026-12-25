@@ -3,40 +3,66 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { game } from '../app/game';
 import { dropNotice, goTo, setUi, ui, type Ui } from '../app/store';
-import { GOALS } from '../data';
+import { B, BUILDINGS, GOALS, type Condition } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { STEWARD } from '../render/art/cast';
 import { Masterpiece } from '../render/art/masterpieces';
-import { hint, num, progress, titleOf, type Alert, type Sim } from '../sim';
+import { canPetition, heyday, hint, num, progress, titleOf, valuation, wanting, type Alert, type Fix, type Need, type Sim } from '../sim';
 import { Bust, Meter, faceOf } from './bits';
 import { eventBadge, pick, showIn, togglePause } from './control';
 import { Icon } from './Icon';
-import { soFar } from './say';
+import { groupFor } from './pages/Build';
+import { headway, seasonText, soFar } from './say';
 import { Tip } from './Tip';
 
 const MARKS: [starts: string, badge: BadgeName][] = [
-  ['broke', 'coin'], ['losing', 'coin'], ['caller', 'people'], ['liberty', 'key'], ['omen', 'letter'], ['food', 'food'], ['fuel', 'fuel'], ['contract', 'letter'], ['loan', 'coin'], ['skint', 'food'], ['homeless', 'bed'],
+  ['broke', 'coin'], ['losing', 'coin'], ['caller', 'people'], ['liberty', 'key'], ['omen', 'letter'], ['food', 'food'], ['fuel', 'fuel'], ['ready', 'letter'], ['contract', 'letter'], ['loan', 'coin'], ['skint', 'food'], ['homeless', 'bed'],
   ['beds', 'bed'], ['hurt', 'fire'], ['without', 'trade'], ['full', 'house'], ['nobody', 'people'], ['idle', 'people'], ['tools', 'tools'], ['charter', 'crown'], ['wages', 'coin'],
 ];
 const HOW = { 0: 'Next', 1: 'Worth knowing', 2: 'Trouble', 3: 'Urgent' } as const;
 
-/** Where on a page an alert sends you. */
+/** Where on a page an alert sends you, if it isn't about anything in particular. */
 const ALSO: Record<string, Partial<Ui>> = {
-  loan: { accounts: 'loans' }, broke: { accounts: 'loans' }, losing: { accounts: 'books' }, charter: { crown: 'charters' }, contract: { crown: 'contracts' }, homeless: { group: 'homes' }, beds: { group: 'homes' },
-  food: { trade: 'market', good: 'bread', group: 'food' }, fuel: { trade: 'market', good: 'firewood' }, tools: { trade: 'market', good: 'tools' }, nobody: { people: 'work' }, skint: { people: 'terms' }, wages: { people: 'terms' },
+  loan: { accounts: 'loans' }, broke: { accounts: 'loans' }, losing: { accounts: 'books' }, charter: { crown: 'charters' }, homeless: { group: 'homes' }, beds: { group: 'homes' },
+  nobody: { people: 'work' }, skint: { people: 'terms' }, wages: { people: 'terms' },
 };
 const mark = (a: Alert) => MARKS.find(([starts]) => a.id.startsWith(starts));
 
 /** Whoever it's about, if it's somebody at the door. */
 const callerIn = (sim: Sim, a: Alert) => sim.s.callers.find((c) => a.id === `caller-${c.id}`);
 /** Things that won't wait for ever, and come before anything that's only a good idea. */
-const waits = (a: Alert): boolean => a.how > 1 || /^(caller|liberty|omen)/.test(a.id);
+const waits = (a: Alert): boolean => a.how > 1 || /^(caller|liberty|omen|ready|charter)/.test(a.id);
+
+/** Goes to wherever something would be put right. Anybody who has one of them already knows what it is, and is handed the pencil. */
+function see(sim: Sim, fix: Fix): void {
+  if (fix.k === 'build') {
+    const { what } = fix;
+    goTo('build', { group: BUILDINGS[what].group, deed: what, errand: what, ...(sim.s.buildings.some((b) => b.what === what) ? { placing: what, map: true } : {}) });
+  } else if ('good' in fix) goTo('trade', { trade: 'market', good: fix.good });
+  else pick({ k: 'building', id: fix.id });
+}
+
+/** Where on its page a goal's got on with. */
+const COUNTED: Record<string, Partial<Ui>> = {
+  sales: { trade: 'market' }, orders: { trade: 'market' }, stalls: { trade: 'stalls' }, caravans: { trade: 'towns' }, kept: { crown: 'contracts' }, improved: { people: 'work' },
+};
+function partOf(c: Condition): Partial<Ui> {
+  if ('rank' in c || 'liberties' in c) return { crown: 'charters' };
+  if ('household' in c || 'officer' in c || 'seat' in c || 'shown' in c) return { people: 'hall' };
+  if ('stock' in c) return { trade: 'market', good: c.stock };
+  if ('count' in c) return COUNTED[c.count] ?? {};
+  const group = groupFor(c);
+  return group ? { group, deed: null } : {};
+}
 
 function follow(sim: Sim, a: Alert): void {
   const kind = mark(a)?.[0] ?? '';
   if (kind === 'caller') showIn(callerIn(sim, a)?.id);
   else if (kind === 'liberty') setUi({ modal: 'liberty' });
+  else if (a.fix) see(sim, a.fix);
   else if (a.building !== undefined) pick({ k: 'building', id: a.building });
+  else if (a.letter !== undefined) goTo('crown', { crown: 'contracts', letter: a.letter });
+  else if (a.good) goTo('trade', { trade: 'market', good: a.good });
   else goTo(a.page, ALSO[kind]);
 }
 
@@ -67,9 +93,18 @@ function words(sim: Sim): Word[] {
   if (s.tick < 7 && game.speed === 0 && s.buildings.some((b) => b.todo > 0)) {
     next.push({ id: 'start', how: 0, picture: <Icon name="play" size={18} />, text: 'Start the clock, and they’ll get on with it', go: togglePause });
   }
+  const steward = (id: string, text: string, go: () => void): void => void next.push({ id, how: 0, picture: <Bust art={STEWARD} size={30} />, text, go });
   const g = GOALS[s.goal];
-  if (g) next.push({ id: 'goal', how: 0, picture: <Bust art={STEWARD} size={30} />, text: g.title, go: () => goTo(g.page, { told: '' }) });
-  if (s.resolve) next.push({ id: 'resolve', how: 0, picture: <Bust art={STEWARD} size={30} />, text: `${titleOf(s.resolve)}. ${soFar(sim, s.resolve)}`, go: () => goTo('people', { people: 'hall' }) });
+  // The Crown says for itself when a charter's there for the asking.
+  if (g && !('rank' in g.done && canPetition(sim).ok)) {
+    const far = headway(sim, g.done);
+    steward('goal', far ? `${g.title}. ${far}` : g.title, () => goTo(g.page, { told: '', ...partOf(g.done) }));
+  }
+  if (s.resolve) steward('resolve', `${titleOf(s.resolve)}. ${soFar(sim, s.resolve)}`, () => goTo('people', { people: 'hall' }));
+  // Nobody wants to find out afterwards that they should have gone two years ago.
+  const best = heyday(sim);
+  const value = best ? valuation(sim) : 0;
+  if (best && best.value - value >= B.WARN.faded) steward('faded', `The valuer says ${num(value)}. In ${seasonText(best.n)} it was ${num(best.value)}`, () => goTo('crown', { crown: 'charters' }));
   const at = all.filter(waits).length + (list.length - all.length);
   return [...list.slice(0, at), ...next, ...list.slice(at)];
 }
@@ -140,6 +175,8 @@ export function Notices() {
   );
 }
 
+const NEEDED: Record<Need['id'], string> = { settlers: 'settlers', standing: 'standing', great: 'stages of a great work', marks: 'marks' };
+
 /**
  * The steward's next idea, at the top of the page it's about. One at a time: it's a small island. He only goes into it once: turn the page
  * and turn back, and it's a line, until he thinks of something else or somebody asks.
@@ -148,17 +185,16 @@ export function Goal({ sim }: { sim: Sim }) {
   const g = GOALS[sim.s.goal]!;
   const says = hint(sim, g);
   useEffect(() => () => setUi({ told: says }), [says]);
-  const [has, needs] = progress(sim, g.done);
+  // For a charter, how far along the furthest behind of the things it takes is.
+  const need = 'rank' in g.done ? wanting(sim, g.done.rank) : undefined;
+  const [has, needs] = need ? [need.has, need.needs] : 'rank' in g.done ? [1, 1] : progress(sim, g.done);
+  const far = `${num(Math.floor(Math.min(has, needs)))} of ${num(needs)}${need ? ` ${NEEDED[need.id]}` : ''}`;
   if (ui.told === says) {
     return (
       <button type="button" class="goal told" aria-expanded={false} aria-label={`Your steward suggests: ${g.title}`} onClick={() => setUi({ told: '' })}>
         <Bust art={STEWARD} size={32} />
         <b>{g.title}</b>
-        {needs > 1 && (
-          <small>
-            {num(Math.floor(Math.min(has, needs)))} of {num(needs)}
-          </small>
-        )}
+        {needs > 1 && <small>{far}</small>}
         <Icon name="down" size={16} />
       </button>
     );
@@ -172,7 +208,7 @@ export function Goal({ sim }: { sim: Sim }) {
         {needs > 1 && (
           <div class="goal-far">
             <Meter value={has} max={needs} label={`${g.title}: progress`} />
-            {num(Math.floor(Math.min(has, needs)))} of {num(needs)}
+            {far}
           </div>
         )}
         {g.reward > 0 && (

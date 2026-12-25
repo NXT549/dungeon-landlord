@@ -257,6 +257,8 @@ export interface SeasonBook {
   coin: number;
   worth: number;
   people: number;
+  /** What the valuer would have given for it. Nobody kept a note of that before version 2. */
+  value?: number;
 }
 
 export interface Ledger {

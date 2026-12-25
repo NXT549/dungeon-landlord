@@ -1,5 +1,4 @@
 /** Letters from people who matter, what you've promised them, and what the Crown will let you be. */
-import type { ComponentChildren } from 'preact';
 import { setUi, ui } from '../../app/store';
 import { B, BUILDINGS, CHARTERS, CLAUSES, GOODS, HEIRLOOMS, LEASES, LIBERTIES, PATRONS, PATRON_LIST, TRAITS, type PatronDef } from '../../data';
 import { Badge } from '../../render/art/Badge';
@@ -7,14 +6,14 @@ import { PATRON_ART } from '../../render/art/cast';
 import { Heirloom } from '../../render/art/heirlooms';
 import { CharterPicture } from '../../render/charters';
 import {
-  an, canPetition, charterFee, daysLeft, dues, friendly, giftPrice, greatWork, inDays, inFull, inOtherWords, isGreat, letter, listed, lower, netWorth, num,
+  an, canPetition, charterFee, daysLeft, dues, friendly, giftPrice, greatWork, heyday, inDays, inFull, inOtherWords, letter, listed, lower, needsOf, netWorth, num,
   offers, owed, percent, plural, saleValue, seasonNo, sentence, shortfall, signed, stageOf, the, valuation,
   type Contract, type Line, type Sim,
 } from '../../sim';
 import { Away, Bust, Fact, Fold, Marks, Meter, Part, Press, Seg } from '../bits';
 import { act, handOver } from '../control';
 import { Icon } from '../Icon';
-import { cents, marks, raise, tenth, whole } from '../say';
+import { cents, marks, raise, seasonText, tenth, whole } from '../say';
 import { Short } from '../Short';
 import { Sum, Tip } from '../Tip';
 
@@ -225,17 +224,6 @@ const Patrons = ({ sim }: { sim: Sim }) => {
 // Charters
 // ---------------------------------------------------------------------------------------------
 
-const Need = ({ ok, children, has }: { ok: boolean; children: ComponentChildren; has: string }) => (
-  <li class={ok ? 'ok' : ''}>
-    <Icon name={ok ? 'check' : 'box'} size={16} />
-    <b>{children}</b>
-    <small>
-      {has}
-      <span class="sr">{ok ? ', which will do' : ', which won’t do'}</span>
-    </small>
-  </li>
-);
-
 /** How the great work's coming on, in a few words. */
 function monument(sim: Sim): string {
   const b = greatWork(sim);
@@ -245,7 +233,7 @@ function monument(sim: Sim): string {
 
 /** The next one: what it takes, what it's for, and who to make the cheque out to. */
 function Next({ sim }: { sim: Sim }) {
-  const { rank, settlers, standing, coin, lease } = sim.s;
+  const { rank, lease } = sim.s;
   const c = CHARTERS[rank + 1]!;
   const fee = charterFee(sim, rank + 1);
   const can = canPetition(sim);
@@ -257,22 +245,16 @@ function Next({ sim }: { sim: Sim }) {
         <h3>{c.name}</h3>
         <p>{c.text}</p>
         <ul class="needs">
-          <Need ok={settlers.length >= c.settlers} has={`You have ${num(settlers.length)}`}>
-            {num(c.settlers)} settlers
-          </Need>
-          {c.standing > 0 && (
-            <Need ok={standing >= c.standing} has={`You have ${num(Math.floor(standing))}`}>
-              {num(c.standing)} standing
-            </Need>
-          )}
-          {c.great && (
-            <Need ok={isGreat(sim)} has={monument(sim)}>
-              A great work
-            </Need>
-          )}
-          <Need ok={coin >= fee} has={`You have ${whole(coin)}`}>
-            {marks(fee)}
-          </Need>
+          {needsOf(sim, rank + 1).map(({ id, has, needs }) => (
+            <li key={id} class={has >= needs ? 'ok' : ''}>
+              <Icon name={has >= needs ? 'check' : 'box'} size={16} />
+              <b>{id === 'great' ? 'A great work' : `${num(needs)} ${id}`}</b>
+              <small>
+                {id === 'great' ? monument(sim) : `You have ${whole(has)}`}
+                <span class="sr">{has >= needs ? ', which will do' : ', which won’t do'}</span>
+              </small>
+            </li>
+          ))}
         </ul>
         <Press main can={can.ok} sum={<Marks>{num(fee)}</Marks>} go={() => act({ t: 'charter' })}>
           Petition the Crown
@@ -322,11 +304,16 @@ function Keys({ sim }: { sim: Sim }) {
   const { won, name } = sim.s;
   const lines: Line[] = [];
   const value = valuation(sim, lines);
+  const best = heyday(sim);
   return (
     <Part title="The keys">
       <p>
-        {won!.how === 'prince' ? 'You’re a Merchant Prince' : 'The island’s yours'}, and you can stay as long as you like. If you handed it over today, the Crown’s valuer would say{' '}
+        {won!.how === 'prince' ? 'You’re a Merchant Prince' : 'The island’s yours'}, and you can stay as long as you like. But there are other islands, most of them worse, and you can take one thing with you.
+      </p>
+      <p>
+        If you handed it over today, the Crown’s valuer would say{' '}
         <Tip tip={() => <Sum title="The valuation" lines={lines} total={num(value)} note={`That’s ${inOtherWords(value)}.`} />}>{num(value)}</Tip>.
+        {best && best.value > value && ` The most he’d ever have said is ${num(best.value)}, in ${seasonText(best.n)}.`}
       </p>
       <Press can go={() => handOver(name, () => act({ t: 'retire' }))}>
         Hand over the keys

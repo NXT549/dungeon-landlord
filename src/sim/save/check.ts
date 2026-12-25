@@ -7,7 +7,7 @@ import {
 } from '../../data';
 import { HEXES } from '../hex';
 import { STREAMS } from '../rng';
-import type { Building, Caller, Caravan, Contract, GameState, Happening, Loan, Masterpiece, Resolve, Seat, Settler, Wait } from '../types';
+import type { Building, Caller, Caravan, Contract, GameState, Happening, Loan, Masterpiece, Resolve, SeasonBook, Seat, Settler, Wait } from '../types';
 import { clash } from './mend';
 
 type Test = (x: unknown) => boolean;
@@ -108,7 +108,7 @@ const game: { [K in keyof Required<GameState>]: Test } = {
   resolve: maybe(promise),
   ledger: shape({
     today: values(num), yesterday: values(num), season: values(num),
-    past: list(shape({ n: whole, book: values(num), coin: num, worth: num, people: whole })),
+    past: list(shape<SeasonBook>({ n: whole, book: values(num), coin: num, worth: num, people: whole, value: some(num) })),
     coin: list(num), worth: list(num), people: list(num), mood: list(num),
   }),
   flows: keyed(GOOD_IDS, flow),

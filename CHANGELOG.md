@@ -10,6 +10,10 @@ A new game, Freehold, took the place of Dungeon Landlord on 2026-12-23. Entries 
 left alone but don't carry over.
 
 ### Added
+- Messages that say what would help, and take you there. The advice walks back along the chain, so that nobody's told to build a bakery
+  when it's the mill that's slow, and if you've built one before, pressing the message puts the pencil in your hand. (2026-12-25)
+- Once an island's yours, the steward says when the valuer has started to go off it, and the Crown page says what the most was that he'd
+  ever have given. (2026-12-25)
 - Playing without the internet. After the first visit the whole game is on the player's device. The page still comes fresh whenever
   there's a connection, so an update is there on the next visit, and *Settings* has a button to install it where the browser makes the
   offer. (2026-12-25)
@@ -84,6 +88,13 @@ left alone but don't carry over.
   save code to send to somebody. It used to carry on from half-way through an hour, and save that. (2026-12-24)
 
 ### Changed
+- Building something takes two or three presses, down from five. The best place for it is picked out already, and the pencil's put down
+  once whoever sent you has what they wanted. (2026-12-25)
+- Jobs are sorted by trade, a line to each, with all its hands on one button. Press it for each place in it, and to improve the next of
+  them. (2026-12-25)
+- Hold down + or − to go on pressing it. (2026-12-25)
+- The steward's suggestions say how far along they are, a charter's says what you're still short of, and each opens the right part of its
+  page. (2026-12-25)
 - A big town runs as smoothly as it did before there was any weather in it, and a season turns without a hitch. Pages with a lot of
   people on them open at once, and the faces follow. (2026-12-25)
 - A workplace says it's short of something when it's spent more time waiting than working, and its file says how much of its time it's

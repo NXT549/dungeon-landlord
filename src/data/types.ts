@@ -485,7 +485,6 @@ export type Condition =
   /** Things on show in the Hall. */
   | { shown: number }
   /** The island handed over, which is the last thing anybody does with one. */
-  | { given: true }
   | { not: Condition };
 
 export interface GoalDef {

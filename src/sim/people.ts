@@ -141,10 +141,12 @@ export function feeling(sim: Sim, p: Settler, lines?: Line[]): number {
 export const shopPrice = (sim: Sim, g: GoodId): number =>
   priceOf(sim, 'home', g) * (g === 'cloth' || g === 'ale' ? 1 : B.PROVISIONS[sim.s.policy.provisions]);
 
+/** How much more firewood somebody gets through than they would with a roof and a coat. */
+const shivers = (p: Pick<Settler, 'home' | 'coat'>): number => (p.home === null ? B.FUEL_HOMELESS : 1) * (p.coat <= 0 ? B.FUEL_NO_COAT : 1);
 /** Firewood somebody needs to get through the night. */
-export function fuelNeed(sim: Sim, p: Pick<Settler, 'home' | 'coat'>): number {
-  return B.FUEL[now(sim)] * times(sim, 'fuel') * (p.home === null ? B.FUEL_HOMELESS : 1) * (p.coat <= 0 ? B.FUEL_NO_COAT : 1);
-}
+export const fuelNeed = (sim: Sim, p: Pick<Settler, 'home' | 'coat'>): number => B.FUEL[now(sim)] * times(sim, 'fuel') * shivers(p);
+/** What everybody needs between them, to be multiplied by what one of them needs at whatever time of year. */
+export const hearths = (sim: Sim): number => times(sim, 'fuel') * sim.s.settlers.reduce((n, p) => n + shivers(p), 0);
 
 /** Sells them something over the counter, at so many times the price, on the slate if it has to be. Returns how much they got. */
 function shop(sim: Sim, p: Settler, g: GoodId, n: number, slate: boolean, dear = 1): number {

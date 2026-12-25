@@ -1,7 +1,7 @@
 /** The file on whatever has been pressed: a building, somebody, or a bit of ground. */
 import type { ComponentChildren } from 'preact';
 import { setUi, ui } from '../app/store';
-import { B, BUILDABLE, BUILDINGS, CHARTERS, EVENTS, GOODS, SEASONS, TERRAINS, type BuildingId, type Price } from '../data';
+import { B, BUILDABLE, BUILDINGS, CHARTERS, EVENTS, GOODS, SEASONS, TERRAINS, type BuildingId } from '../data';
 import { Badge } from '../render/art/Badge';
 import { settlerArt } from '../render/art/cast';
 import { Good } from '../render/art/goods';
@@ -9,17 +9,17 @@ import { goingOnAt } from '../render/board/Land';
 import { sceneOf } from '../render/board/news';
 import {
   afford, allowed, bentOf, canBuyDeed, canImprove, canMend, comfort, crewOf, crewPace, dayOf, deedPrice, entries, feeling, felled, fits, jobOf, learns, listed, living, lower, mastered, num, output,
-  paceOf, places, plural, priceToBuild, priceToImprove, priceToMend, rate, recipeOf, remains, salvage, seasonOf, sentence, shortfall, snag, spirits, stageOf, steps, upkeepOf, upper, wanted, yearOf,
-  type Building, type Line, type Result, type Settler, type Sim,
+  paceOf, places, plural, priceToBuild, priceToImprove, priceToMend, rate, recipeOf, remains, salvage, seasonOf, sentence, snag, spirits, stageOf, steps, upkeepOf, upper, wanted, yearOf,
+  type Building, type Line, type Settler, type Sim,
 } from '../sim';
-import { Bust, Clears, Cost, Fact, Meter, Part, Press, Stepper, Tick } from './bits';
+import { Bust, Clears, Cost, Fact, Meter, Part, Stepper, Tick } from './bits';
 import { partyAt } from './Cheer';
 import { act, eventBadge, pick } from './control';
 import { Icon } from './Icon';
 import { Plot } from './pages/Build';
 import { born, doing } from './pages/People';
-import { a, about, bundle, forMore, marks, prospect, status, tenth } from './say';
-import { Short } from './Short';
+import { a, about, better, bundle, forMore, marks, prospect, status, tenth } from './say';
+import { Pay } from './Short';
 import { Sum, Tip } from './Tip';
 
 const close = (): void => setUi({ picked: null });
@@ -37,16 +37,6 @@ const File = ({ title, under, wrong = false, children }: { title: string; under:
     </header>
     {children}
   </section>
-);
-
-/** Something to spend on, with a word about it, or the reason it can't be done. */
-const Pay = ({ sim, label, can, price, go, note, main = false }: { sim: Sim; label: string; can: Result; price: Price; go: () => void; note: string; main?: boolean }) => (
-  <>
-    <Press main={main} can={can.ok} sum={<Cost sim={sim} price={price} />} go={go}>
-      {label}
-    </Press>
-    <p class="soft">{can.ok ? note : shortfall(sim, price) ? <Short sim={sim} price={price} /> : can.why}</p>
-  </>
 );
 
 // ---------------------------------------------------------------------------------------------
@@ -259,7 +249,7 @@ function BuildingFile({ sim, b }: { sim: Sim; b: Building }) {
             can={canImprove(sim, b)}
             price={priceToImprove(sim, b)}
             go={() => act({ t: 'improve', id: b.id })}
-            note={def.recipes ? `${Math.round(B.IMPROVE * 100)}% more an hour, and room for one more hand. It stays open meanwhile.` : def.store ? `Room for ${B.IMPROVE_STORE} more of everything.` : `Room for ${B.CARAVAN_IMPROVE} more loads on the carts.`}
+            note={better(b.what)}
           />
         )}
         {b.what !== 'hall' && (

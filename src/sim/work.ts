@@ -202,6 +202,18 @@ function conditions(sim: Sim, b: { what: BuildingId; at: number | null; level: n
   return mul;
 }
 
+/** How much gets done there by anybody who works there, against anywhere else in the trade. */
+export function strength(sim: Sim, b: Building): number {
+  const r = recipeOf(sim, b);
+  return r ? conditions(sim, b, r) : 1;
+}
+
+/** Which of several should have one more pair of hands: the best of them with a place going. Or which would miss one least. */
+export function nextHand(sim: Sim, works: readonly Building[], more: boolean): Building | undefined {
+  const list = works.filter((b) => (more ? wanted(b) < places(b) : wanted(b) > 0)).sort((a, b) => strength(sim, b) - strength(sim, a) || a.id - b.id);
+  return more ? list[0] : list.at(-1);
+}
+
 /** Worker-hours it gets through in an hour of daylight. */
 export function rate(sim: Sim, b: Building, lines?: Line[], crew: readonly Settler[] = atWork(sim, b.id)): number {
   const r = recipeOf(sim, b);

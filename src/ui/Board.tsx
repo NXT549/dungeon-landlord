@@ -16,7 +16,7 @@ import { Weather } from '../render/board/Weather';
 import { BOARD, centre, hexFrom, wayTo } from '../render/board/geometry';
 import { chartOf } from '../render/board/Sea';
 import { skyOf } from '../render/weather';
-import { NEXT, another, canPlace, clamp, colOf, dayOf, deedPrice, entries, fits, hexAt, now, recipeOf, rowOf, suits, toward, within, type Sim } from '../sim';
+import { NEXT, another, asked, clamp, colOf, dayOf, deedPrice, entries, fits, hexAt, now, ordered, recipeOf, rowOf, steps, suits, toward, within, type Sim } from '../sim';
 import { act, pick, showIn } from './control';
 import { partyAt } from './Cheer';
 import { board } from './till';
@@ -41,6 +41,8 @@ interface Room {
   spots: string;
   /** If there aren't any, every hex that would do if it were bought, and what the deed costs. */
   sale: string;
+  /** Where your steward would put it, or the deed they'd buy first. -1 if there's nowhere on the island. */
+  first: number;
 }
 
 let sums: { key: string; room: Room } | undefined;
@@ -55,7 +57,11 @@ function roomFor(sim: Sim, what: BuildingId, seen: string): Room {
   const best = list.filter((p) => p.n > top - 1e-6).length;
   const star = best <= 3 && best < list.length && top > 0;
   const spots = list.map((p) => `${p.at}:${p.show}:${star && p.n > top - 1e-6 ? 1 : 0}`).join(' ');
-  sums = { key, room: { spots, sale: spots ? '' : forSale(sim, what) } };
+  // Out of the best, whichever's nearest the Hall, and on ground that's good for nothing else.
+  const hall = sim.s.buildings.find((b) => b.what === 'hall')!.at;
+  const waste = (at: number): number => steps(at, hall) + (sim.s.land[at]!.t === 'meadow' ? 0 : 3);
+  const [first] = list.filter((p) => p.n > top - 1e-6).sort((a, b) => waste(a.at) - waste(b.at) || a.at - b.at);
+  sums = { key, room: { spots, sale: spots ? '' : forSale(sim, what), first: first?.at ?? toward(sim, what)?.at ?? -1 } };
   return sums.room;
 }
 
@@ -71,8 +77,6 @@ function forSale(sim: Sim, what: BuildingId): string {
     })
     .join(' ');
 }
-
-const hexesIn = (list: string): number[] => list.split(' ').filter(Boolean).map((s) => parseInt(s));
 
 // ---------------------------------------------------------------------------------------------
 // The board
@@ -93,7 +97,7 @@ export function Board() {
   /** Pixels to a unit, or null for whatever suits the window. */
   const [zoom, setZoom] = useState<number | null>(null);
   const [hover, setHover] = useState(-1);
-  /** Where the arrow keys are, or the last tap. */
+  /** Where the arrow keys are, or the last tap, or somewhere that was suggested. */
   const [cursor, setCursor] = useState(-1);
   const [keys, setKeys] = useState(false);
   /** How many of whatever's in hand have gone up since it was picked. */
@@ -192,13 +196,14 @@ export function Board() {
     return hexFrom((e.clientX - at.left - ox) / scale, (e.clientY - at.top - oy) / scale);
   };
 
-  const place = (at: number, more: boolean): void => {
+  /** Puts one up, and perhaps goes on holding the pencil: not if somebody sent you to do it, and they've got what they wanted. */
+  const place = (at: number, more: boolean, unless = false): void => {
     const what = ui.placing;
-    if (!what || at < 0 || !act({ t: 'place', what, at }).ok) return;
-    if (!more || !another(sim, what)) return setUi({ placing: null });
-    setPut((n) => n + 1);
-    // Nothing's chosen again, unless it's the keyboard's, which stays where it was and goes on from there.
-    if (!keys) setCursor(-1);
+    if (!what || at < 0) return;
+    const sent = unless && (ui.errand === what || ordered(sim, what));
+    if (!act({ t: 'place', what, at }).ok) return;
+    if (more && another(sim, what) && (!sent || asked(sim, what))) setPut((n) => n + 1);
+    else setUi({ placing: null, errand: null });
   };
   const press = (at: number): void => {
     const b = sim.plan.at[at];
@@ -233,7 +238,8 @@ export function Board() {
   const onClick = (e: MouseEvent): void => {
     if (drag.current?.far) return;
     const at = hexAtPoint(e);
-    if (!ui.placing) return press(at);
+    // Once one's gone up, pressing anything that's there already is as good as saying that's enough.
+    if (!ui.placing || (put > 0 && sim.plan.at[at])) return press(at);
     // With a finger there's no pointing first, so the first tap says where and the second says yes. Land has to be bought before
     // anything else, so that's only ever chosen.
     const tile = sim.s.land[at];
@@ -319,20 +325,22 @@ export function Board() {
   const moving = !reducedMotion(game.settings);
   const { placing } = ui;
   const at = hover >= 0 ? hover : cursor;
-  const seen = view.works + view.own + view.letters;
+  const room = placing && roomFor(sim, placing, view.works + view.own + view.letters);
+  // Somewhere's suggested as soon as the pencil's in hand, and again once that's been built on, or bought and was only on the way. The
+  // keyboard stays where it was after the first of them, and goes on from there.
+  const had = useRef<BuildingId | null>(null);
   useEffect(() => {
-    // Nothing left over from the last building.
-    if (!keys) setCursor(-1);
-    setPut(0);
-  }, [placing]);
-  // If everywhere it could go is out of sight, go and look at the nearest. That's most likely to be the next deed.
-  useEffect(() => {
-    if (!placing || !ready) return;
-    const { spots, sale } = roomFor(sim, placing, seen);
-    const next = toward(sim, placing)?.at;
-    const [nearest] = (spots || next === undefined ? hexesIn(spots || sale) : [next]).sort((a, b) => outBy(a) - outBy(b));
-    if (nearest !== undefined && outBy(nearest) > 0) show(nearest, true);
-  }, [placing, ready, view.own]);
+    const fresh = had.current !== placing;
+    had.current = placing;
+    if (fresh) setPut(0);
+    if (!room || !placing) {
+      if (!keys) setCursor(-1);
+      return;
+    }
+    if (!fresh && cursor >= 0 && (keys || fits(sim, placing, cursor).ok)) return;
+    setCursor(room.first);
+    if (ready && room.first >= 0 && outBy(room.first) > 0) show(room.first, true);
+  }, [placing, ready, view.own, view.works]);
 
   // People keep pace with the clock, and stop when it does.
   const quick = useRef(false);
@@ -364,7 +372,7 @@ export function Board() {
     };
   }, [rate]);
 
-  const marks = placing ? <Placing sim={sim} what={placing} at={at} seen={seen} letters={view.letters} /> : shown(sim, at, keys && hover < 0, view.letters);
+  const marks = room && placing ? <Placing sim={sim} what={placing} at={at} room={room} letters={view.letters} /> : shown(sim, at, keys && hover < 0, view.letters);
   const text = at < 0 ? '' : at === partyAt(sim) ? 'A party. It’s for you.' : describe(sim, at, view.letters);
   return (
     <div class={`map ${placing ? 'placing' : ''}`}>
@@ -412,7 +420,7 @@ export function Board() {
       <button type="button" class="zoom" onClick={() => zoomTo(!far ? whole : usual > whole * 1.2 ? usual : whole * 2)} aria-label={far ? 'Closer' : 'The whole island'}>
         <Icon name={far ? 'more' : 'whole'} size={20} />
       </button>
-      {placing && <BuildBar bar={bar} sim={sim} what={placing} at={at} put={put} build={() => place(at, true)} />}
+      {room && placing && <BuildBar bar={bar} sim={sim} what={placing} at={at} first={room.first} put={put} build={() => place(at, true, true)} />}
     </div>
   );
 }
@@ -463,16 +471,18 @@ function placeOf(sim: Sim, picked: Pick | null): number | undefined {
 const describe = (sim: Sim, at: number, letters: string): string => (chartOf(letters).sea[at] ? '' : hexText(sim, at));
 
 /** While something's being placed: everywhere it could go, and what it would look like under the pointer. */
-function Placing({ sim, what, at, seen, letters }: { sim: Sim; what: BuildingId; at: number; seen: string; letters: string }) {
+function Placing({ sim, what, at, room, letters }: { sim: Sim; what: BuildingId; at: number; room: Room; letters: string }) {
   const def = BUILDINGS[what];
   const makes = def.recipes && entries((def.pick ? def.recipes[0]! : (def.recipes.find((r) => (r.season?.[now(sim)] ?? 1) > 0) ?? def.recipes[0]!)).makes)[0]?.[0];
   const land = at >= 0 && !chartOf(letters).sea[at];
   const reach = def.reach ?? (def.nuisance ? 1 : 0);
+  // What it costs is the bar's business.
+  const ok = land && fits(sim, what, at).ok;
   return (
     <>
-      <Choices letters={letters} good={makes} {...roomFor(sim, what, seen)} />
-      {land && reach > 0 && fits(sim, what, at).ok && <Reach hexes={within(at, reach).join(' ')} />}
-      {land && <Ghost what={what} at={at} ok={canPlace(sim, what, at).ok} deed={!sim.s.land[at]!.own && suits(sim, what, at).ok} />}
+      <Choices letters={letters} good={makes} spots={room.spots} sale={room.sale} />
+      {land && reach > 0 && ok && <Reach hexes={within(at, reach).join(' ')} />}
+      {land && <Ghost what={what} at={at} ok={ok} deed={!sim.s.land[at]!.own && suits(sim, what, at).ok} />}
     </>
   );
 }

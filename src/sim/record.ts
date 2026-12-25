@@ -90,6 +90,14 @@ export function valuation(sim: Sim, lines?: Line[]): number {
   return Math.max(0, Math.round(sum));
 }
 
+/** The most he'd have given since you won it, and at the end of which season. Nothing until one's gone by. */
+export function heyday(sim: Sim): { value: number; n: number } | null {
+  const { won, ledger } = sim.s;
+  const since = ledger.past.filter((p) => won && p.value !== undefined && p.n >= Math.floor(won.day / B.DAYS));
+  const best = since.reduce<(typeof since)[number] | null>((a, b) => (a && a.value! > b.value! ? a : b), null);
+  return best && { value: best.value!, n: best.n };
+}
+
 /** And what he'd call it. */
 export const inOtherWords = (value: number): string => VALUERS.findLast(([from]) => value >= from)![1];
 

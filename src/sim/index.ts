@@ -1,5 +1,6 @@
 /** Everything the interface, the tools and the tests are allowed to use. */
 export * from './actions';
+export * from './advice';
 export * from './alerts';
 export * from './build';
 export * from './callers';

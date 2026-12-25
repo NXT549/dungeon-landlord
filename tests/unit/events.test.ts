@@ -252,8 +252,8 @@ describe('alerts', () => {
     expect(foodDays(sim)).toBe(0.5);
     expect(said(sim, 'food')).toMatch(/no supper/);
     expect(said(sim, 'broke')).toMatch(/in 12 days/);
-    expect(said(sim, 'tools')).toMatch(/no tools/);
-    expect(list.find((a) => a.id === 'withoutmill')).toMatchObject({ text: 'The mill is short of grain.', page: 'trade', building: mill.id });
+    expect(said(sim, 'tools')).toMatch(/^No tools in the stores/);
+    expect(list.find((a) => a.id === 'withoutmill')).toMatchObject({ text: 'The mill is short of grain. A farm would help.', page: 'build', building: mill.id });
     sim.s.loans.push({ id: 90, lender: 'abbey', borrowed: 300, owed: 330.2, rate: 0.05, due: sim.s.tick + hours(4) });
     expect(alerts(sim).find((a) => a.id === 'loan90')).toMatchObject({ how: 3, text: 'The Abbey want 331 marks back in 4 days.' });
   });
@@ -261,16 +261,16 @@ describe('alerts', () => {
   it('say when people are going hungry beside a full store, and which way to put it right', () => {
     const sim = game();
     sim.s.policy.wage = B.WAGE.start - 0.5;
-    expect(alerts(sim).find((a) => a.id === 'wages')).toMatchObject({ how: 1, page: 'people', text: 'People expect 5 marks a day in a place like this. You pay 4.5, and they’re getting better offers.' });
+    expect(alerts(sim).find((a) => a.id === 'wages')).toMatchObject({ how: 1, page: 'people', text: 'You pay 4.5 a day, and people here expect 5. They’re getting better offers.' });
     sim.s.policy.wage = B.WAGE.min;
     expect(alerts(sim).find((a) => a.id === 'wages')).toMatchObject({ how: 1 });
     sim.s.policy.wage = B.WAGE.start;
     expect(said(sim, 'wages')).toBe('');
-    expect(alerts(sim).find((a) => a.id === 'idle')).toMatchObject({ how: 1, page: 'build', text: '6 settlers have nothing to do. Another workplace would fix that.' });
+    expect(alerts(sim).find((a) => a.id === 'idle')).toMatchObject({ how: 1, page: 'build', text: expect.stringMatching(/^6 settlers have nothing to do\. (A|An|Another) [a-z ]+ would clear \d+ a day\.$/) });
     for (const p of sim.s.settlers) Object.assign(p, { coin: 0, slate: B.SLATE, supper: null, since: -1 });
     // Two of them have jobs, so it's the prices. The other six need work.
     expect(alerts(sim).find((a) => a.id === 'skint')).toMatchObject({ page: 'people', text: '2 settlers went to bed hungry. They can’t pay for supper at these prices.' });
-    expect(alerts(sim).find((a) => a.id === 'idle')).toMatchObject({ how: 2, page: 'build', text: '6 settlers have no work, no credit and no supper, and will be leaving.' });
+    expect(alerts(sim).find((a) => a.id === 'idle')).toMatchObject({ how: 2, page: 'build', text: expect.stringMatching(/^6 settlers have no work and no supper, and will be leaving\. .* would clear/) });
   });
 
   it('only ask for beds when there’s work for whoever sleeps in them', () => {
@@ -285,12 +285,12 @@ describe('alerts', () => {
   it('send you to the market for tonight’s supper and to the builders for next month’s', () => {
     const sim = game();
     stock(sim, { bread: 20, fish: 10 });
-    expect(alerts(sim).find((a) => a.id === 'food')).toMatchObject({ page: 'build', text: '3 days of food left, and you’re eating more than you make.' });
-    stock(sim, { bread: 10, fish: 2 });
-    expect(alerts(sim).find((a) => a.id === 'food')).toMatchObject({ page: 'trade' });
-    stock(sim, { bread: 20, fish: 10 });
+    expect(alerts(sim).find((a) => a.id === 'food')).toMatchObject({ how: 2, page: 'build', text: 'You make no suppers, and eat 8 a day. A fishery would help.' });
+    stock(sim, { bread: 5, fish: 2 });
+    expect(alerts(sim).find((a) => a.id === 'food')).toMatchObject({ how: 3, page: 'trade' });
+    // Somewhere that eats what it makes needn't have a week of it in the stores.
     sim.s.pace.fish.made = 9;
-    expect(alerts(sim).find((a) => a.id === 'food')).toMatchObject({ page: 'trade', text: '3 days of food left.' });
+    expect(said(sim, 'food')).toBe('');
   });
 });
 
@@ -301,6 +301,9 @@ describe('the money', () => {
     sim.s.ledger.past.push({ n: 0, book: { wages: -240 }, coin: 500, worth: 1000, people: 8 });
     sim.s.ledger.season = { wages: -120, building: -500 };
     sim.s.coin = 190;
+    expect(alerts(sim).find((a) => a.id === 'losing')).toMatchObject({ how: 2, page: 'trade', text: expect.stringMatching(/^9 days of money left, at this rate\. The timber would fetch \d+\.$/) });
+    // Without two days' worth of anything to sell, it's a matter for the books.
+    stock(sim, { timber: 0, stone: 0, firewood: 0, ale: 0, cloth: 0, tools: 0 });
     expect(alerts(sim).find((a) => a.id === 'losing')).toMatchObject({ how: 2, page: 'accounts', text: '9 days of money left, and you’re losing 20 marks a day.' });
     sim.s.coin = 15;
     expect(said(sim, 'losing')).toMatch(/^No money for tomorrow/);

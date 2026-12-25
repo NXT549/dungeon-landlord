@@ -4,7 +4,7 @@ import { memento } from '../../src/app/showpiece';
 import { B, BUILDINGS, CLAUSES, GOALS, HEIRLOOMS, HEIRLOOM_LIST, LEASES, TRAIT_LIST, type HeirloomId } from '../../src/data';
 import { viewOf } from '../../src/render/board/Land';
 import {
-  NEXT, create, deedOf, dispatch, goals, hint, inFull, inOtherWords, keep, mapOf, noRecords, readRecords, record, refresh, seasoned, strike, times, traitOf, valuation, win,
+  NEXT, create, deedOf, dispatch, goals, heyday, hint, inFull, inOtherWords, keep, mapOf, noRecords, readRecords, record, refresh, seasoned, strike, times, traitOf, valuation, win,
   writeRecords, type Deed, type Line, type Sim,
 } from '../../src/sim';
 import { broken, built, days, game, ok, why } from './helpers';
@@ -154,6 +154,32 @@ describe('handing over', () => {
     expect(at(B.VALUE.years) - at(B.VALUE.years + 3)).toBe(3 * B.VALUE.year);
     valuation(sim, lines);
     expect(lines.find((l) => l.text === 'How long you’ve had it')?.add).toBe(-3 * B.VALUE.year);
+  });
+
+  it('had its best days, and somebody was writing down when they were', () => {
+    const sim = owned();
+    sim.s.ledger.past = [];
+    sim.s.won!.day = 2 * B.DAYS;
+    /** A season's end, as the books have it. */
+    const past = (n: number, value?: number): void => void sim.s.ledger.past.push({ n, book: {}, coin: 0, worth: 0, people: 10, ...(value === undefined ? {} : { value }) });
+    expect(heyday(sim)).toBeNull();
+    // It wasn't yours to hand over, and nobody kept a note of it before there was a valuer to.
+    past(1, 900);
+    past(2);
+    expect(heyday(sim)).toBeNull();
+    past(3, 300);
+    past(4, 420);
+    past(5, 410);
+    expect(heyday(sim)).toEqual({ n: 4, value: 420 });
+    sim.s.won = null;
+    expect(heyday(sim)).toBeNull();
+  });
+
+  it('is valued at the end of every season', () => {
+    const sim = game();
+    days(sim, B.DAYS * 2);
+    expect(sim.s.ledger.past).toHaveLength(2);
+    expect(sim.s.ledger.past.at(-1)!.value).toBe(valuation(sim));
   });
 
   it('counts every stage of every great work', () => {

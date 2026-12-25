@@ -1,6 +1,6 @@
 /** Small shared pieces: money, goods, portraits, meters, steppers, and the lines that pages are made of. */
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { GOODS, type BuildingId, type Bundle, type GoodId, type Price } from '../data';
 import { Badge, type BadgeName } from '../render/art/Badge';
 import { Good } from '../render/art/goods';
@@ -234,6 +234,48 @@ export const Tick = ({ on, set, children }: { on: boolean; set: (on: boolean) =>
   </button>
 );
 
+/** How long a button's held down before it starts to repeat itself, and how often it does. */
+const [HELD_MS, AGAIN_MS] = [400, 90];
+
+/** A button that goes on doing it for as long as it's held down. */
+function Nudge({ go, label, disabled, children }: { go: () => void; label: string; disabled: boolean; children: ComponentChildren }) {
+  const latest = useRef({ go, disabled });
+  latest.current = { go, disabled };
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const held = useRef(false);
+  const stop = (): void => clearTimeout(timer.current);
+  const start = (e: PointerEvent): void => {
+    stop();
+    held.current = false;
+    if (e.button !== 0) return;
+    const again = (): void => {
+      if (latest.current.disabled) return;
+      held.current = true;
+      latest.current.go();
+      timer.current = setTimeout(again, AGAIN_MS);
+    };
+    timer.current = setTimeout(again, HELD_MS);
+    addEventListener('pointerup', stop, { once: true });
+    addEventListener('pointercancel', stop, { once: true });
+  };
+  useEffect(() => stop, []);
+  return (
+    <button
+      type="button"
+      onPointerDown={start}
+      onPointerLeave={stop}
+      onClick={(e) => {
+        // Letting go of it counts as a press, and it's had those.
+        if (e.detail === 0 || !held.current) go();
+      }}
+      disabled={disabled}
+      aria-label={label}
+    >
+      {children}
+    </button>
+  );
+}
+
 interface StepperProps {
   label: string;
   value: number;
@@ -244,18 +286,18 @@ interface StepperProps {
   set: (n: number) => void;
 }
 
-/** Less, how much, more. */
+/** Less, how much, more. Hold either end down for a lot less, or a lot more. */
 export function Stepper({ label, value, min, max, step = 1, show, set }: StepperProps) {
   const to = (n: number): void => set(Math.round(Math.max(min, Math.min(max, n)) * 100) / 100);
   return (
     <span class="stepper" role="group" aria-label={label}>
-      <button type="button" onClick={() => to(value - step)} disabled={value <= min + 1e-9} aria-label={`${label}: less`}>
+      <Nudge go={() => to(value - step)} disabled={value <= min + 1e-9} label={`${label}: less`}>
         −
-      </button>
+      </Nudge>
       <output>{show ?? num(value)}</output>
-      <button type="button" onClick={() => to(value + step)} disabled={value >= max - 1e-9} aria-label={`${label}: more`}>
+      <Nudge go={() => to(value + step)} disabled={value >= max - 1e-9} label={`${label}: more`}>
         +
-      </button>
+      </Nudge>
     </span>
   );
 }

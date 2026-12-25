@@ -24,7 +24,6 @@ export function progress(sim: Sim, c: Condition): [number, number] {
   if ('seat' in c) return [freeSeats(sim), 1];
   if ('great' in c) return [greatWork(sim)?.level ?? 0, c.great];
   if ('shown' in c) return [s.shown.length, c.shown];
-  if ('given' in c) return [Number(s.over === 'given'), 1];
   return [Number(!met(sim, c.not)), 1];
 }
 
@@ -48,7 +47,7 @@ function barred(sim: Sim, c: Condition): boolean {
 }
 
 /** Whether you've been told often enough. Nobody lets you forget a charter, though. */
-const dropped = (sim: Sim, c: Condition): boolean => !('rank' in c || 'great' in c || 'given' in c) && dayOf(sim.s.tick) - sim.s.goalSince >= B.NAG;
+const dropped = (sim: Sim, c: Condition): boolean => !('rank' in c || 'great' in c) && dayOf(sim.s.tick) - sim.s.goalSince >= B.NAG;
 
 /** Every hour: moves on down the list, past whatever's done, can't be, or plainly isn't going to be. */
 export function goals(sim: Sim): void {

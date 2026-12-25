@@ -1,5 +1,5 @@
 /** The Crown: contracts, dues, charters and favour. */
-import { B, CHARTERS, FIRST_ASKED, GOODS, LEASES, LIBERTIES, LIBERTY_LIST, PATRON_LIST, PATRONS, type LibertyId, type PatronId } from '../data';
+import { B, BUILDINGS, CHARTERS, FIRST_ASKED, GOODS, GREAT, LEASES, LIBERTIES, LIBERTY_LIST, PATRON_LIST, PATRONS, type LibertyId, type PatronId } from '../data';
 import { greatWork, stageOf } from './build';
 import { OK, afford, at, clamp, dayOf, hours, no, pay, refresh, take, tally } from './core';
 import { times } from './force';
@@ -174,14 +174,37 @@ export function isGreat(sim: Sim): boolean {
   return work !== undefined && work.level > 0 && !stageOf(work);
 }
 
+/** Something a charter takes, and how much of it there is. A great work goes by stages. */
+export interface Need {
+  id: 'settlers' | 'standing' | 'great' | 'marks';
+  has: number;
+  needs: number;
+}
+
+export function needsOf(sim: Sim, rank: number): Need[] {
+  const { settlers, standing, great } = CHARTERS[rank]!;
+  const work = greatWork(sim);
+  const list: Need[] = [
+    { id: 'settlers', has: sim.s.settlers.length, needs: settlers },
+    { id: 'standing', has: sim.s.standing, needs: standing },
+    { id: 'great', has: work?.level ?? 0, needs: great ? BUILDINGS[work?.what ?? GREAT[0]!].stages!.length + 1 : 0 },
+    { id: 'marks', has: sim.s.coin, needs: charterFee(sim, rank) },
+  ];
+  return list.filter((n) => n.needs > 0);
+}
+
+/** Whichever of them is furthest behind, or nothing if the Crown would say yes. */
+export const wanting = (sim: Sim, rank: number): Need | undefined =>
+  needsOf(sim, rank).filter((n) => n.has < n.needs).sort((a, b) => a.has / a.needs - b.has / b.needs)[0];
+
 export function canPetition(sim: Sim): Result {
-  const { s } = sim;
-  const next = CHARTERS[s.rank + 1];
-  if (!next) return no('There’s nothing above a freeholder. You could try being King, but it’s mostly meetings.');
-  if (s.settlers.length < next.settlers) return no(`That takes ${next.settlers} settlers. You have ${s.settlers.length}.`);
-  if (s.standing < next.standing) return no(`That takes ${next.standing} standing. You have ${Math.floor(s.standing)}.`);
-  if (next.great && !isGreat(sim)) return no('The King would like to see something first. Finish a great work.');
-  return afford(sim, charterFee(sim, s.rank + 1));
+  const rank = sim.s.rank + 1;
+  if (!CHARTERS[rank]) return no('There’s nothing above a freeholder. You could try being King, but it’s mostly meetings.');
+  const short = needsOf(sim, rank).find((n) => n.has < n.needs);
+  if (!short) return OK;
+  if (short.id === 'marks') return afford(sim, short.needs);
+  if (short.id === 'great') return no('The King would like to see something first. Finish a great work.');
+  return no(`That takes ${short.needs} ${short.id}. You have ${Math.floor(short.has)}.`);
 }
 
 export function petition(sim: Sim): Result {

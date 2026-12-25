@@ -120,7 +120,7 @@ test('buys its way to a mountain, when nothing in the lease will take a mine', a
   await shoot(page, 'deeds-1280');
 
   // Press the star, then the button. Pressing the ground alone buys nothing.
-  for (const says of ['This is on the way, though', 'It would do, but it isn’t in your lease']) {
+  for (const says of ['2 deeds away, and this is the first', 'This would, if you bought it']) {
     const { at } = toward(sim, 'mine')!;
     const box = (await page.locator(`.marks [data-sale="${at}"]`).boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
@@ -350,9 +350,9 @@ test.describe('with a finger', () => {
     const bar = page.locator('.build-bar');
     await expect(bar.getByRole('button', { name: 'Cancel' })).toBeVisible();
     // Ten timber each, so there's enough for two.
-    for (const said of ['That’s one. Choose a hex for another.', 'You’re 6 timber short.']) {
+    for (const [button, said] of [['Build here', 'That’s one.'], ['Another here', 'That’s 2. You’re 6 timber short.']] as const) {
       await page.touchscreen.tap(...(await handy(page)));
-      await bar.getByRole('button', { name: 'Build here' }).tap();
+      await bar.getByRole('button', { name: button }).tap();
       await expect(bar).toContainText(said);
     }
     await shoot(page, 'short-375');
@@ -362,9 +362,8 @@ test.describe('with a finger', () => {
     const stocked = await state(page);
     expect(stocked.stock.timber).toBeCloseTo(poor.stock.timber + 6, 6);
     expect(stocked.coin).toBeLessThan(poor.coin);
-    await expect(bar).toContainText('That’s 2. Choose a hex for another.');
     await page.touchscreen.tap(...(await handy(page)));
-    await bar.getByRole('button', { name: 'Build here' }).tap();
+    await bar.getByRole('button', { name: 'Another here' }).tap();
     await bar.getByRole('button', { name: 'Done' }).tap();
     await expect(bar).toHaveCount(0);
     expect((await state(page)).buildings.filter((b) => b.what === 'cottage')).toHaveLength(before + 3);

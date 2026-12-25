@@ -316,6 +316,25 @@
   margin-left: 6px;
 }
 
+.work b small {
+  display: inline;
+  font-size: 1em;
+}
+
+.work small {
+  text-wrap: balance;
+}
+
+/* Each of a trade, under the line for all of it. */
+.work .more {
+  grid-column: 1 / -1;
+  padding-left: 14px;
+}
+
+.work .work .plot {
+  width: 40px;
+}
+
 .folk .row > :nth-child(3) {
   max-width: 46%;
 }

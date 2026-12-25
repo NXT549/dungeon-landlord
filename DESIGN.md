@@ -615,7 +615,8 @@ Crown's valuer puts a figure on the island (`valuation` in `src/sim/record.ts`),
 
 and then all of it times 0.8 on a peppercorn lease or 1.3 on a hard one, and more for any small print. The best an island can do is
 open-ended, so there's always a better. But it gives up 20 for every year you hang on, so there's a best day to go as well, a couple of
-years after it's yours, when you've put up what you want to be remembered for.
+years after it's yours, when you've put up what you want to be remembered for. The valuer looks in at the end of every season (`value` in
+the books), so once his figure has slipped by 5 the steward mentions it, and when it was at its best.
 
 <!-- table:valuers -->
 | From | The valuer calls it |
@@ -727,20 +728,26 @@ A list of goals leads through the game, one at a time, each with a small payment
 | Get a great work out of the ground | 300 |
 | Buy the freehold |  |
 | Get six things on show |  |
-| Hand over the keys, when you’ve had enough |  |
 <!-- /table -->
 
 Nobody's held up by one they don't care for. A suggestion that's been ignored for a year is dropped, without its payment, unless it's a
 charter or what comes after. If you've left orders to sell something the steward wants you to keep, the suggestion says so.
 
-**Alerts** are worked out from the state, never stored: food and firewood in days, money that won't last the season at
-the rate it's going, idle hands, short-handed or starved workplaces, full stores, homeless settlers, people who can't pay
-for supper, deadlines, debts due, insolvency. Each one opens the page that fixes it.
+**Alerts** are worked out from the state, never stored: food and firewood that won't last at the rate they're made and used, money that
+won't last the season, idle hands, short-handed or starved workplaces, full stores, homeless settlers, people who can't pay
+for supper, deadlines, debts due, insolvency.
+
+**An alert says what would put it right** (`src/sim/advice.ts`), and pressing it goes there. To find out, the advice walks back along
+the chain from whatever's short to the first place that isn't keeping up. If the bakery is waiting for flour and the mill for grain, it's
+the farm that wants another pair of hands, or a bed for them, or mending; and only if everywhere there is is busy is it another farm. If
+somebody's already seeing to it, it says so, and if it's no trouble it says nothing. The steward in the soak does whatever it says, which
+is how it's kept honest.
 
 **The board says one thing at a time,** the most pressing: trouble, then the steward's suggestion, then whatever's only worth
 knowing. A number beside it says how many more there are, and opens them. The suggestion is explained, with what it pays, at the
 top of the page it's about, and there the building it wants is already open. The steward goes into it once. After you've turned the
-page, it's a line, until he thinks of something else or you press it.
+page, it's a line, until he thinks of something else or you press it. If it takes a while, the line says how far along it is, and for a
+charter that's whatever you're furthest from having.
 
 **Every number has a tooltip,** and one with parts has the sum, built from the same lines the rule used, so the two can't
 disagree. A row that opens is a button, so for a finger they're on the figures inside it.
@@ -761,15 +768,15 @@ the window's, and nothing you'd press goes under a notch.
 | Page | A line for each | Behind it, and beside it |
 |---|---|---|
 | Build | Building, in seven groups: what a day's work makes, or what it's for, and what it costs | What it needs, uses, clears and goes on, and the button that builds it, or why not |
-| People | Workplace: what's wrong, if anything is, and how many hands it gets | Its file. Then a list of the settlers and theirs; the terms: wages, rent, and what you charge for food and fuel; and the Hall: who has a seat, who'd like one, this year's resolution, and what's on show |
+| People | Trade: what's wrong, if anything is, and how many hands it gets | Each place in it and its file, and a button that improves the next of them. Then a list of the settlers and theirs; the terms: wages, rent, and what you charge for food and fuel; and the Hall: who has a seat, who'd like one, this year's resolution, and what's on show |
 | Trade | Good: how much there is, and the price | Buying, selling, standing orders, its pace and a year of its price. Then towns and caravans, stalls and tolls, and a visiting caravan while there is one |
 | Crown | Letter: who it's from, what they want, and how long there is | The contract, signed or not. Below, standing, dues and gifts, and what each patron thinks of you. Then the next charter, your liberties, and the other way to win |
 | Accounts | Kind of income or cost: what it came to, by season or by day | What it's all worth. Then the charts, and three lenders, a line each with the terms behind it |
 
-- **Building.** Pick a building and the board is pencilled with what it would make on every hex it could go on. A click
-  puts it there; a tap shows it first and a button confirms, and then offers another until you say you're done (with a mouse, hold
-  Shift). If nothing in the lease will take one, the board shows the ground that would, what each deed costs, and which to buy
-  first to get there.
+- **Building.** Pick a building and the board is pencilled with what it would make on every hex it could go on, and the best of them is
+  picked out: one press and it's done. A click puts it somewhere else; a tap shows it there first. Then it offers another, until you say
+  you're done, or it was somebody else's idea and they've got what they wanted. If nothing in the lease will take one, the board shows
+  the ground that would, what each deed costs, and picks out the one to buy first to get there.
 - **Being short of something.** Wherever a price asks for goods you haven't got, whether it's for a building, a repair or a contract, it says
   what's missing, and if the merchants have it, one press buys the rest.
 - **Callers** stand outside the Hall with a question mark, and the message over the board says who they are. Press either to see them.
@@ -799,14 +806,14 @@ the checks on GitHub do too. It takes about a minute.
 | Who | Peppercorn | Fair | Hard |
 |---|---|---|---|
 | `bot`, somebody who can play | Owns it in the middle of year 4 | Early in year 5 | Middle of year 6 |
-| `steward`, somebody who only does what the list says | Late in year 5 | Late in year 6 | A borough in year 5, and not the freehold in nine years |
+| `steward`, somebody who only does what the list and the messages say | Late in year 5 | Early in year 7 | A borough in year 5, and not the freehold in nine years |
 | `nobody` | Deserted, mostly in year 3 | Deserted late in year 2 | Deserted, or broke, early in year 2 |
 
 What it holds the game to:
 
 - **It can always be finished, and never by accident.** Anybody who can play owns the place on every lease. Somebody who isn't there
   loses it, though not at once. Money alone keeps a place going and gets it nowhere: two people after six years.
-- **The list is a way to win, not the best one.** Following it takes nearly two years longer than thinking. On a hard lease it isn't enough.
+- **The list is a way to win, not the best one.** Following it takes two years longer than thinking. On a hard lease it isn't enough.
 - **A harder lease takes longer,** for both of them.
 - **There's no trick.** Eighteen people think they've found one: borrow everything, flatter the court, sell nothing till it's dear, let rooms,
   buy cheap and carry, change the prices twice a day, buy all the land, or make only one thing. None gets there sooner, or leaves an
@@ -1003,5 +1010,12 @@ isn't there is out of work, not a crash. A damaged save falls back to the backup
     next time anybody opens the game, and it's all or nothing: a copy that isn't complete is never used.
 55. **One file.** The game could be cut up, so that the first visit fetched less. It's 266 kB as it is, mostly drawings and what people say, it
     only comes once, and a page that's been open since before an update can't then ask for a piece that isn't there any more.
+56. **Advice has to be about the thing that's wrong.** "Four days of food left" is true, and it was on the screen for most of every year
+    without telling anybody what to do about it. Now it says how much supper you make, how much gets eaten, and what to put up. The proof
+    is the player who only does as they're told. From the fourth year on they used to be warned about food on 30 days of every 48, and now
+    it's six.
+57. **The game goes first.** There's a best place for most things, and the game knew where it was and left you to press it. So it's
+    chosen, and you can choose again. What's left to decide is whether to, and what, which are the parts worth anybody's time. For the
+    same reason twenty-eight workplaces are a dozen trades, and "one more farmer" goes to whichever farm would make most of them.
 
 **Sub-agents consulted:** none, of at most four. No question came up that measuring couldn't settle.

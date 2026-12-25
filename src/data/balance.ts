@@ -174,6 +174,16 @@ export const B = {
   PAST: 40,
   PACE_KEEP: 0.3,
 
+  // --- Advice ---------------------------------------------------------------------------------
+  /**
+   * When your steward says something: with so many days of supper left, or nights of firewood, at the rate they're going; when one in so
+   * many people has nothing to do; and when there's `egg` days' loss to be had for what's lying about in the stores. Then how they decide
+   * what would help. `plenty` of one thing is enough to be making another. A store that's `full` has enough. A new workplace has to have
+   * this much of what it needs going spare already: `fed` if it's for supper, and `busy` if it's for the money. And there's no call for a
+   * baker until there are this many `boats`.
+   */
+  WARN: { food: 8, fuel: 6, idle: 20, egg: 2, plenty: 20, full: 0.8, fed: 0.3, busy: 0.6, boats: 2, faded: 5 },
+
   // --- Policy ---------------------------------------------------------------------------------
   WAGE: { min: 2, max: 10, start: 5, step: 0.5 },
   RENT: { min: 0, max: 2, start: 0.4, step: 0.1 },

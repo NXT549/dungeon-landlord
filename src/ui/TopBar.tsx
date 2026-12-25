@@ -6,7 +6,7 @@ import { B, EVENTS, FOODS, GOODS, SEASONS, SEASON_TEXT, TOWNS } from '../data';
 import { Dial } from '../render/art/Dial';
 import { SKIES, skyOf } from '../render/weather';
 import {
-  HEADINGS, HEADING_IDS, YEAR, arrivals, beds, dateOf, dayOf, doingOf, foodDays, freeBeds, fuelDays, fuelNeed, grievance, hourOf, inDays, lower, mood, now, num, plural,
+  HEADINGS, HEADING_IDS, YEAR, arrivals, beds, dateOf, dayOf, doingOf, foodDays, freeBeds, fuelDays, grievance, hearths, hourOf, inDays, lower, mood, now, num, plural,
   portion, profit, sentence, spirits, yearOf, type Line, type Sim,
 } from '../sim';
 import { Stat } from './bits';
@@ -136,6 +136,9 @@ function Purse({ sim }: { sim: Sim }) {
   );
 }
 
+/** Whether there's anything being said about it, so that the bar and the message never disagree. */
+const amiss = (sim: Sim, id: string): boolean => game.alerts(sim).some((a) => a.id === id);
+
 function Larder({ sim }: { sim: Sim }) {
   const { stock, settlers } = sim.s;
   const days = foodDays(sim);
@@ -143,7 +146,7 @@ function Larder({ sim }: { sim: Sim }) {
     <Stat
       badge="food"
       name="days of food"
-      low={days < 5}
+      low={amiss(sim, 'food')}
       tip={() => (
         <Sum
           title="Food in the stores"
@@ -164,21 +167,18 @@ function Woodpile({ sim }: { sim: Sim }) {
     <Stat
       badge="fuel"
       name="nights of fuel"
-      low={nights < 6}
-      tip={() => {
-        const tonight = sim.s.settlers.reduce((n, p) => n + fuelNeed(sim, p), 0);
-        return (
-          <>
-            <h4>Firewood in the stores</h4>
-            <p>
-              {num(Math.floor(sim.s.stock.firewood))} in the stores, and tonight takes {tenth(tonight)}.
-            </p>
-            <p>
-              A settler burns {B.FUEL[3]} a night in winter and {B.FUEL[1]} in summer. The figure looks ahead through the seasons, as far as 60 nights.
-            </p>
-          </>
-        );
-      }}
+      low={amiss(sim, 'fuel')}
+      tip={() => (
+        <>
+          <h4>Firewood in the stores</h4>
+          <p>
+            {num(Math.floor(sim.s.stock.firewood))} in the stores, and tonight takes {tenth(hearths(sim) * B.FUEL[now(sim)])}. Lately you’ve cut {tenth(sim.s.pace.firewood.made)} a day.
+          </p>
+          <p>
+            A settler burns {B.FUEL[3]} a night in winter and {B.FUEL[1]} in summer. The figure looks ahead through the seasons, as far as 60 nights.
+          </p>
+        </>
+      )}
     >
       {nights === Infinity ? '–' : nights >= 60 ? '60+' : num(nights)}
     </Stat>

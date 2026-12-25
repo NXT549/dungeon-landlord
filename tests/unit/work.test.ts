@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { B, BUILDINGS, GOODS, GOOD_LIST, ON_SHOW, TRADES, type BuildingId } from '../../src/data';
 import {
-  NEXT, atHome, atWork, bentOf, buildHour, canBuyDeed, canImprove, changePlaces, count, dispatch, fits, forecast, haul, idle, learns, mastered, output, paceOf, places, plus, rate, raise, refresh, remains,
-  shareOut, shifts, siting, snag, toward, vacancies, wearOut, workHour, type Building, type Settler, type Sim,
+  NEXT, atHome, atWork, bentOf, buildHour, canBuyDeed, canImprove, changePlaces, count, dispatch, fits, forecast, haul, idle, learns, mastered, nextHand, nextToImprove, output, paceOf, places, plus, rate, raise, refresh, remains,
+  shareOut, shifts, siting, snag, strength, toward, vacancies, wanted, wearOut, workHour, type Building, type Settler, type Sim,
 } from '../../src/sim';
 import { play } from '../../tools/sim/bot';
 import { built, days, game, ok, stock, why } from './helpers';
@@ -308,6 +308,28 @@ describe('hands', () => {
     expect(a!.job).toBe(mill.id);
   });
 
+  it('go where they’d do most good when you only say how many you want in the trade, and leave where they’d be missed least', () => {
+    const sim = game();
+    const farms = Array.from({ length: 3 }, () => built(sim, 'farm'));
+    const byBest = [...farms].sort((a, b) => strength(sim, b) - strength(sim, a) || a.id - b.id);
+    for (const b of farms) ok(sim, { t: 'hands', id: b.id, want: 0 });
+    /** One more, or one fewer, the way the Jobs page does it. */
+    const nudge = (more: boolean): void => {
+      const b = nextHand(sim, farms, more)!;
+      ok(sim, { t: 'hands', id: b.id, want: wanted(b) + (more ? 1 : -1) });
+    };
+    const room = farms.reduce((n, b) => n + places(b), 0);
+    nudge(true);
+    expect(wanted(byBest[0]!)).toBe(1);
+    for (let i = 1; i < room; i++) nudge(true);
+    expect(farms.map(wanted)).toEqual(farms.map(places));
+    expect(nextHand(sim, farms, true)).toBeUndefined();
+    nudge(false);
+    expect(wanted(byBest[2]!)).toBe(places(byBest[2]!) - 1);
+    for (let i = 1; i < room; i++) nudge(false);
+    expect(nextHand(sim, farms, false)).toBeUndefined();
+  });
+
   it('can be moved by name, and stay moved', () => {
     const sim = game();
     const mill = built(sim, 'mill');
@@ -513,6 +535,27 @@ describe('a building site', () => {
         if (each === 1000 && b.what === 'storehouse') expect(said.lost.stone).toBeGreaterThan(50);
       }
     }
+  });
+
+  it('starts with whichever of a trade has had least done to it, and is best placed', () => {
+    const sim = game();
+    const farms = Array.from({ length: 3 }, () => built(sim, 'farm'));
+    expect(nextToImprove(sim, farms), 'before there’s a charter').toBeUndefined();
+    sim.s.rank = 2;
+    refresh(sim);
+    // It doesn't wait for the money, so that somebody can be told what it would take.
+    sim.s.coin = 0;
+    const best = nextToImprove(sim, farms)!;
+    expect(strength(sim, best)).toBe(Math.max(...farms.map((b) => strength(sim, b))));
+    best.level = 2;
+    refresh(sim);
+    const next = nextToImprove(sim, farms)!;
+    expect(next).not.toBe(best);
+    next.todo = 1;
+    expect(nextToImprove(sim, farms)!.level).toBe(1);
+    expect(nextToImprove(sim, farms)).not.toBe(next);
+    for (const b of farms) Object.assign(b, { level: B.LEVELS, todo: 0 });
+    expect(nextToImprove(sim, farms)).toBeUndefined();
   });
 
   it('has to be somewhere sensible', () => {

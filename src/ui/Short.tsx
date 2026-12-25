@@ -1,6 +1,7 @@
 /** What you're short of for something, and one word to press that puts it right. */
 import { GOODS, type Price } from '../data';
-import { listed, lower, num, shortfall, type Shortfall, type Sim } from '../sim';
+import { listed, lower, num, shortfall, type Result, type Shortfall, type Sim } from '../sim';
+import { Cost, Press } from './bits';
 import { act } from './control';
 import { marks } from './say';
 
@@ -23,3 +24,25 @@ export function Short({ sim, price }: { sim: Sim; price: Price }) {
     )
   );
 }
+
+interface PayProps {
+  sim: Sim;
+  label: string;
+  can: Result;
+  price: Price;
+  go: () => void;
+  note: string;
+  main?: boolean;
+  /** For one that leaves another to pay for in its place. */
+  once?: boolean;
+}
+
+/** Something to spend on, with a word about it, or the reason it can't be done. */
+export const Pay = ({ sim, label, can, price, go, note, main = false, once = false }: PayProps) => (
+  <>
+    <Press main={main} once={once} can={can.ok} sum={<Cost sim={sim} price={price} />} go={go}>
+      {label}
+    </Press>
+    <p class="soft">{can.ok ? note : shortfall(sim, price) ? <Short sim={sim} price={price} /> : can.why}</p>
+  </>
+);

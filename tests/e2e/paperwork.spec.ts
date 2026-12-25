@@ -217,8 +217,8 @@ test.describe('on a phone', () => {
     expect(await widthOf(page)).toBeGreaterThan(wide * 1.3);
     const after = await under(page, x, y);
     expect(Math.hypot(after[0] - before[0], after[1] - before[1])).toBeLessThan(3);
-    // Two fingers going up aren't a tap, so nobody's said where.
-    await expect(page.locator('.build-bar').getByRole('button', { name: 'Build here' })).toHaveCount(0);
+    // Two fingers going up aren't a tap, so it's still where it was suggested.
+    await expect(page.locator('.build-bar')).toContainText('Or try another hex.');
   });
 });
 

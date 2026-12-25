@@ -5,7 +5,8 @@
  */
 import { BUILDINGS, CHARTERS, GOALS, GOODS, GOOD_LIST, GREAT, LIBERTY_LIST, type BuildingId, type GoodId } from '../../src/data';
 import {
-  alerts, allowed, answers, beds, canHire, canImprove, canPetition, dispatch, freeBeds, goingWage, greatWork, hasSquare, isGreat, offers, owed, signed, toward, vacancies, type Sim,
+  alerts, allowed, answers, beds, canHire, canImprove, canPetition, dispatch, freeBeds, goingWage, greatWork, hasSquare, isGreat, offers, owed, places, signed, toward, vacancies,
+  wanted, type Fix, type Sim,
 } from '../../src/sim';
 import { bestFor, caravans, flatter, has, monument, plot, put } from './bot';
 
@@ -74,14 +75,29 @@ function list(sim: Sim): void {
   else if ('count' in next && next.count === 'caravans' && has(sim, 'yard') === 0) raise(sim, 'yard');
 }
 
-/** Only what's broken, or has run out. */
+/** Whatever the message says would help, done as it says. */
+function heed(sim: Sim, fix: Fix): void {
+  if (fix.k === 'build') return raise(sim, fix.what);
+  if (fix.k === 'buy') return void dispatch(sim, { t: 'buy', good: fix.good, qty: 10 });
+  if (fix.k === 'sell') return void dispatch(sim, { t: 'order', good: fix.good, order: { keep: sim.plan.room * 0.4, sell: true, buy: false } });
+  if (!('id' in fix)) return;
+  const { id } = fix;
+  if (fix.k === 'recipe') dispatch(sim, { t: 'recipe', id, recipe: fix.recipe });
+  else if (fix.k === 'hands') dispatch(sim, { t: 'hands', id, want: places(sim.plan.byId.get(id)!) });
+  else if (fix.k === 'short') dispatch(sim, { t: 'first', id, on: true });
+  else if (fix.k === 'spare') dispatch(sim, { t: 'hands', id, want: wanted(sim.plan.byId.get(id)!) - 1 });
+  else if (fix.k === 'mend' || fix.k === 'improve') dispatch(sim, { t: fix.k, id });
+}
+
+/** Only what's broken, or has run out, or somebody's said something about. */
 function remedies(sim: Sim): void {
   const { s } = sim;
   for (const b of s.buildings) if (b.hurt && b.todo === 0) dispatch(sim, { t: 'mend', id: b.id });
-  for (const { id } of alerts(sim)) {
+  for (const { id, fix } of alerts(sim)) {
     if (id === 'food') dispatch(sim, { t: 'buy', good: 'bread', qty: 10 });
     if (id === 'fuel') dispatch(sim, { t: 'buy', good: 'firewood', qty: 10 });
     if (id === 'wages') dispatch(sim, { t: 'policy', set: { wage: goingWage(sim) } });
+    if (fix) heed(sim, fix);
   }
   const hut = s.buildings.find((b) => b.what === 'woodcutter');
   const recipe = s.stock.firewood < 20 ? 1 : s.stock.timber < 20 ? 0 : hut?.recipe;

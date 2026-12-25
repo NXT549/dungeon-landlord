@@ -7,7 +7,7 @@ import { NEXT, flood } from './hex';
 import { house } from './homes';
 import { shortfall } from './market';
 import type { Building, Line, Result, Sim } from './types';
-import { places, shareOut } from './work';
+import { places, shareOut, strength } from './work';
 
 /** So much of a price. Marks can be argued down. Stone can't. */
 const share = (sim: Sim, { marks, goods }: Price, by: number): Price => ({
@@ -133,16 +133,26 @@ export function raise(sim: Sim, what: BuildingId, at: number, todo: number): Bui
   return b;
 }
 
-export function canImprove(sim: Sim, b: Building): Result {
+/** Whether it could be made better. Money aside. */
+function betters(sim: Sim, b: Building): Result {
   const def = BUILDINGS[b.what];
   if (!def.improves && !def.stages) return no('There’s nothing to improve on.');
   if (def.stages ? b.level > 0 && !stageOf(b) : b.level >= B.LEVELS) return no('It doesn’t get any better than this.');
   if (b.hurt) return no('Mend it first.');
   if (b.todo > 0) return no('There’s a crew in there already.');
-  if (b.level > sim.s.rank) return no(`That takes a ${lower(CHARTERS[b.level]!.name)}.`);
+  return b.level > sim.s.rank ? no(`That takes a ${lower(CHARTERS[b.level]!.name)}.`) : OK;
+}
+
+export function canImprove(sim: Sim, b: Building): Result {
+  const can = betters(sim, b);
+  if (!can.ok) return can;
   const { marks, goods } = priceToImprove(sim, b);
   return afford(sim, marks, goods);
 }
+
+/** Which of several to make better next: whichever's had least done to it, and is best placed. */
+export const nextToImprove = (sim: Sim, works: readonly Building[]): Building | undefined =>
+  works.filter((b) => betters(sim, b).ok).sort((a, b) => a.level - b.level || strength(sim, b) - strength(sim, a) || a.id - b.id)[0];
 
 export function improve(sim: Sim, b: Building): Result {
   const can = canImprove(sim, b);

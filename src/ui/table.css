@@ -372,6 +372,11 @@
   margin-left: auto;
 }
 
+/* No word on a line by itself. */
+.word button > span {
+  text-wrap: balance;
+}
+
 .word-3 button {
   background: var(--tomato);
   color: #fff;
@@ -415,6 +420,7 @@
 .build-bar p {
   margin: 0;
   line-height: 1.24;
+  text-wrap: balance;
 }
 
 .build-do {

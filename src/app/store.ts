@@ -59,6 +59,8 @@ export const ui = {
   crown: 'contracts' as 'contracts' | 'charters',
   /** The contract that's open on the Crown page. Nothing yet, and it's the most pressing. */
   letter: null as number | 'none' | null,
+  /** The trade that's open under Jobs. */
+  works: null as BuildingId | null,
   /** The patron who's open under Standing. */
   patron: null as PatronId | null,
   accounts: 'books' as 'books' | 'charts' | 'loans',
@@ -74,8 +76,9 @@ export const ui = {
   lot: '10' as '1' | '10' | '50' | 'most',
   /** The caravan being planned, and the yard it would go from. */
   trip: null as { yard: number; plan: TripPlan } | null,
-  /** The building being placed. */
+  /** The building being placed, and what a message sent you off to build, so that the pencil can be put down once there are enough of them. */
   placing: null as BuildingId | null,
+  errand: null as BuildingId | null,
   picked: null as Picked | null,
   modal: null as ModalId,
   /** Whoever has been shown in, or nothing for whoever has waited longest, and what came of the last answer. */
@@ -114,7 +117,7 @@ export function setUi(patch: Partial<Ui>): void {
 }
 
 /** Opens a page, with nothing in the way of it. */
-export const goTo = (page: Page, also: Partial<Ui> = {}): void => setUi({ page, map: false, picked: null, placing: null, ...also });
+export const goTo = (page: Page, also: Partial<Ui> = {}): void => setUi({ page, map: false, picked: null, placing: null, errand: null, ...also });
 
 export function notice(kind: NoticeKind, picture: Notice['picture'], title: string, text = '', seconds = 5, page?: Page, also?: Partial<Ui>): void {
   const now = performance.now();
@@ -135,7 +138,7 @@ export const dropNotice = (id: number): void => setUi({ notices: ui.notices.filt
 /** Everything as it was before anybody touched it, for a new game or a loaded one. */
 export const tidyUi = (): void =>
   setUi({
-    page: 'build', map: true, group: 'food', deed: null, people: 'work', officer: null, trade: 'market', crown: 'contracts', letter: null, patron: null, accounts: 'books', lender: null,
-    good: null, trip: null, placing: null, picked: null, modal: null, caller: null, said: null, confirm: null, notices: [], told: '',
+    page: 'build', map: true, group: 'food', deed: null, people: 'work', works: null, officer: null, trade: 'market', crown: 'contracts', letter: null, patron: null, accounts: 'books', lender: null,
+    good: null, trip: null, placing: null, errand: null, picked: null, modal: null, caller: null, said: null, confirm: null, notices: [], told: '',
     rung: [], cheer: 0, party: 0, asking: false, clauses: [], heirloom: null,
   });

@@ -119,9 +119,9 @@ export function closeDay(sim: Sim): void {
 }
 
 /** The end of a season, once its dues are paid. */
-export function closeSeason(sim: Sim, n: number): void {
+export function closeSeason(sim: Sim, n: number, value: number): void {
   const { ledger, coin, settlers } = sim.s;
-  ledger.past.push({ n, book: ledger.season, coin, worth: netWorth(sim), people: settlers.length });
+  ledger.past.push({ n, book: ledger.season, coin, worth: netWorth(sim), people: settlers.length, value });
   if (ledger.past.length > B.PAST) ledger.past.shift();
   ledger.season = {};
 }

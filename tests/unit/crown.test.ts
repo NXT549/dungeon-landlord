@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { B, CALLERS, CHARTERS, GOODS, LEASES, LIBERTIES, LIBERTY_LIST, PATRONS, PATRON_LIST } from '../../src/data';
+import { B, BUILDINGS, CALLERS, CHARTERS, GOODS, LEASES, LIBERTIES, LIBERTY_LIST, PATRONS, PATRON_LIST } from '../../src/data';
 import {
-  callerAt, charterFee, court, dispatch, dues, forget, friendly, giftPrice, happen, hours, letter, levy, netWorth, offers, owed, payDues, post, signed, step, times, win, write,
+  callerAt, canPetition, charterFee, court, dispatch, dues, forget, friendly, giftPrice, happen, hours, join, letter, levy, needsOf, netWorth, offers, owed, payDues, post, signed, step, times, wanting, win, write,
   type Contract, type Line, type Sim,
 } from '../../src/sim';
 import { built, days, game, ok, stock, why } from './helpers';
@@ -180,6 +180,31 @@ describe('the Crown', () => {
     payDues(sim);
     expect(sim.s.coin).toBe(coin);
     expect(sim.s.over).toBeNull();
+  });
+
+  it('says which of the things a charter takes is furthest behind, until there’s nothing left to say', () => {
+    const sim = game();
+    expect(needsOf(sim, 1).map((n) => n.id)).toEqual(['settlers', 'marks']);
+    sim.s.coin = 0;
+    expect(wanting(sim, 1)).toEqual({ id: 'marks', has: 0, needs: charterFee(sim, 1) });
+    sim.s.coin = 1e6;
+    expect(wanting(sim, 1)).toEqual({ id: 'settlers', has: 8, needs: CHARTERS[1]!.settlers });
+    for (let i = 0; i < 20; i++) built(sim, 'cottage');
+    join(sim, 70 - sim.s.settlers.length, 0);
+    expect(wanting(sim, 1)).toBeUndefined();
+    expect(canPetition(sim).ok).toBe(true);
+    // A great work goes by stages, and nothing counts until there's one.
+    sim.s.rank = 3;
+    sim.s.standing = 100;
+    const [great] = needsOf(sim, 4).filter((n) => n.id === 'great');
+    expect(great).toEqual({ id: 'great', has: 0, needs: BUILDINGS.minster.stages!.length + 1 });
+    const minster = built(sim, 'minster');
+    minster.level = 1;
+    expect(wanting(sim, 4)).toEqual({ ...great, has: 1 });
+    expect(why(canPetition(sim))).toBe('The King would like to see something first. Finish a great work.');
+    minster.level = great!.needs;
+    expect(wanting(sim, 4)).toBeUndefined();
+    expect(canPetition(sim).ok).toBe(true);
   });
 
   it('charges more for them on a harder lease', () => {
