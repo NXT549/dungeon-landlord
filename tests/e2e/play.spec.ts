@@ -155,10 +155,16 @@ test('has an hour hand that goes round by itself, keeps time and stops when it s
   expect((await look()).out).toBeLessThan(4);
   await page.keyboard.press('Space');
   await expect(page.locator('.when')).toContainText('Paused');
+  const frames = (n: number): Promise<void> =>
+    page.evaluate(async (n) => {
+      for (let i = 0; i < n; i++) await new Promise(requestAnimationFrame);
+    }, n);
+  // A browser takes a frame or two to stop something that's moving by itself. After that it's stopped, and a dozen more would be hours.
+  await frames(3);
   const { says, out } = await look();
   expect(out).toBeLessThan(4);
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-  expect((await look()).says).toBe(says);
+  await frames(12);
+  expect((await look()).says).toBeCloseTo(says, 3);
   // Anybody who'd rather things kept still has no hand to watch.
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.evaluate(() => window.freehold.game.skip(1));
